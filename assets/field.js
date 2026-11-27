@@ -1,0 +1,342 @@
+/*
+  Masthead art. Every page has <div class="field" data-art="..."><canvas></canvas></div>.
+  One shared loop (resize, pause offscreen, reduced motion, theme colors);
+  each project can register its own art with Field.register(name, factory).
+
+    factory(ctx, api) returns { resize(w, h), draw(dt, t) -> boolean keepAnimating, pointer(p), tap(x, y) }
+
+  Colors come from the element's CSS custom properties, so art always matches today's theme.
+*/
+(function () {
+  'use strict';
+  var ARTS = {};
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function seeded(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var a = h >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hexToRgb(hex) {
+    hex = (hex || '#000000').trim().replace('#', '');
+    if (hex.length === 3) hex = hex.split('').map(function (c) { return c + c; }).join('');
+    var n = parseInt(hex, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  function mix(a, b, t) { return [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }); }
+
+  function mount(el) {
+    var canvas = el.querySelector('canvas');
+    var factory = ARTS[el.getAttribute('data-art')];
+    if (!canvas || !factory) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    var host = el.closest('.masthead') || el;
+    var api = {
+      colors: {}, rgba: rgba, mix: mix, reduced: reduced,
+      rand: seeded((window.Theme ? Theme.current.date : 'x') + ':' + el.getAttribute('data-art'))
+    };
+    function readColors() {
+      var cs = getComputedStyle(el);
+      ['ink', 'muted', 'accent', 'accent-2', 'paper', 'line'].forEach(function (k) {
+        api.colors[k] = hexToRgb(cs.getPropertyValue('--' + k));
+      });
+    }
+    readColors();
+    var art = factory(ctx, api);
+    var w = 0, h = 0, raf = 0, last = 0, elapsed = 0, visible = true;
+    var paused = reduced, activeDate = window.Theme ? Theme.current.date : '';
+    var toggle = host.querySelector('[data-field-toggle]');
+    function sizeArt() {
+      var r = el.getBoundingClientRect(); w = r.width; h = r.height;
+      var d = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(w * d)); canvas.height = Math.max(1, Math.round(h * d));
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      art.resize(w, h);
+    }
+    function render(dt) {
+      elapsed += dt;
+      ctx.clearRect(0, 0, w, h);
+      return art.draw(dt, elapsed);
+    }
+    function frame(now) {
+      raf = 0;
+      var dt = Math.min(36, Math.max(0, now - (last || now))); last = now;
+      var more = render(api.reduced ? 0 : dt);
+      if (more && visible && !paused && !api.reduced) raf = requestAnimationFrame(frame);
+      else last = 0;
+    }
+    function kick(force) {
+      if (!raf && visible && (force || !paused)) raf = requestAnimationFrame(frame);
+    }
+    function resize() { sizeArt(); kick(true); }
+    if (toggle) {
+      function updateButton() {
+        toggle.textContent = paused ? 'Play motion' : 'Pause motion';
+        toggle.setAttribute('aria-pressed', String(paused));
+        toggle.setAttribute('aria-label', paused ? 'Play animated geometry' : 'Pause animated geometry');
+      }
+      updateButton();
+      toggle.addEventListener('click', function () {
+        paused = !paused;
+        // Respect reduced motion by default, but allow an explicit opt-in.
+        if (!paused) api.reduced = false;
+        if (paused && raf) { cancelAnimationFrame(raf); raf = 0; }
+        last = 0; updateButton(); if (!paused) kick();
+      });
+    }
+    function pos(e) { var r = el.getBoundingClientRect(); return { x: e.clientX-r.left, y: e.clientY-r.top }; }
+    host.addEventListener('pointermove', function (e) {
+      var xy = pos(e); art.pointer({ x: xy.x, y: xy.y, active: true, pressed: e.buttons === 1, time: e.timeStamp });
+      kick();
+    }, { passive: true });
+    host.addEventListener('pointerleave', function () { art.pointer({active:false}); kick(); });
+    host.addEventListener('pointerup', function (e) { var xy=pos(e); art.pointer({x:xy.x,y:xy.y,active:true,pressed:false,time:e.timeStamp});kick(); });
+    host.addEventListener('pointercancel', function () { art.pointer({active:false});kick(); });
+    host.addEventListener('pointerdown', function (e) {
+      if (e.target.closest('a, button, input, select')) return;
+      var xy=pos(e);
+      art.pointer({x:xy.x,y:xy.y,active:true,pressed:true,time:e.timeStamp});
+      if (art.tap) art.tap(xy.x,xy.y);
+      if (window.CustomEvent) window.dispatchEvent(new CustomEvent('geometrygesture', {detail:{type:'ripple',x:xy.x,y:xy.y}}));
+      kick();
+    });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(el);
+    else window.addEventListener('resize', resize);
+    if (typeof IntersectionObserver !== 'undefined') new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      if (!visible && raf) { cancelAnimationFrame(raf); raf=0; last=0; }
+      if (visible) kick(true);
+    }).observe(el);
+    window.addEventListener('visibilitychange', function () {
+      if (document.hidden && raf) { cancelAnimationFrame(raf); raf=0; last=0; }
+      else if (!document.hidden) kick(true);
+    });
+    window.addEventListener('themechange', function () {
+      readColors();
+      // The palette AND the geometry seed change when previewing a new date.
+      var nextDate = window.Theme ? Theme.current.date : '';
+      if (nextDate !== activeDate) {
+        activeDate = nextDate;
+        api.rand = seeded(nextDate + ':' + el.getAttribute('data-art'));
+        art = factory(ctx, api); art.resize(w, h);
+      }
+      kick(true);
+    });
+    sizeArt();kick(true);
+  }
+
+  // ---------- Site art: playful kinetic geometry with a subtle idle state ----------
+  ARTS.flow = function (ctx, api) {
+    var R = api.rand;
+    var spacing = 27 + Math.floor(R() * 6);
+    var fx = .008 + R() * .010, fy = .009 + R() * .010;
+    var bias = R() * Math.PI * 2, pts = [], ripples = [], trail = [];
+    var w = 0, h = 0;
+    var p = {active:false,pressed:false,x:-2000,y:-2000,vx:0,vy:0,speed:0,time:0};
+    var motion = 0;
+    function clamp(n,lo,hi){ return Math.max(lo,Math.min(hi,n)); }
+    function ease(a,b,f){ return a+(b-a)*f; }
+    function addRipple(x,y,strength){
+      ripples.push({x:x,y:y,r:0,strength:strength});
+      if(ripples.length>6)ripples.shift();
+    }
+    return {
+      resize: function (W,H) {
+        w=W;h=H;pts=[];
+        for(var y=spacing/2;y<h;y+=spacing)for(var x=spacing/2;x<w;x+=spacing){
+          var ph=Math.sin(x*.017+y*.026)+R()*1.7;
+          pts.push({x:x,y:y,dx:0,dy:0,vx:0,vy:0,angle:bias,energy:0,phase:ph});
+        }
+      },
+      pointer: function (np) {
+        if(!np.active){p.active=false;p.pressed=false;p.speed=0;return;}
+        var delta=np.time-p.time;
+        if(p.active && delta>0 && delta<280){
+          var vx=clamp((np.x-p.x)/delta,-5,5),vy=clamp((np.y-p.y)/delta,-5,5);
+          p.vx=ease(p.vx,vx,.45);p.vy=ease(p.vy,vy,.45);
+          p.speed=clamp(Math.hypot(p.vx,p.vy)/1.5,0,1.8);
+          var dist=Math.hypot(np.x-p.x,np.y-p.y);
+          if(dist>10){trail.push({x:np.x,y:np.y,life:1,vx:p.vx,vy:p.vy});if(trail.length>32)trail.shift();}
+          // Fast swipes fling a visible wave across nearby strokes.
+          if(p.speed>.95 && dist>27 && motion>180) { addRipple(np.x,np.y,Math.min(.7,p.speed*.25));motion=0; }
+        } else {p.vx=0;p.vy=0;p.speed=0;}
+        p.x=np.x;p.y=np.y;p.time=np.time;p.active=true;p.pressed=!!np.pressed;
+      },
+      tap: function (x,y) {addRipple(x,y,1.5);},
+      draw: function (dt,t) {
+        var factor=api.reduced?0:Math.min(1.8,dt/16.667);
+        var ink=api.colors.ink,accent=api.colors.accent,second=api.colors['accent-2'];
+        motion+=dt;
+        var now=t*.001;
+        var radius=p.pressed?205:165;
+        for(var k=ripples.length-1;k>=0;k--){
+          var rr=ripples[k];rr.r+=dt*.62;rr.strength*=Math.pow(.993,factor);
+          if(rr.r>Math.max(w,h)*1.4 || rr.strength<.06)ripples.splice(k,1);
+        }
+        for(var j=trail.length-1;j>=0;j--){
+          trail[j].life-=dt*.0017;
+          if(trail[j].life<=0)trail.splice(j,1);
+        }
+        // A soft halo makes the active cursor easy to find even between strokes.
+        if(p.active && !api.reduced){
+          var halo=ctx.createRadialGradient(p.x,p.y,10,p.x,p.y,radius*1.25);
+          halo.addColorStop(0,api.rgba(accent,p.pressed?.115:.075));
+          halo.addColorStop(1,api.rgba(accent,0));
+          ctx.fillStyle=halo;ctx.fillRect(p.x-radius*1.25,p.y-radius*1.25,radius*2.5,radius*2.5);
+        }
+        for(var i=0;i<pts.length;i++){
+          var q=pts[i], x=q.x+q.dx,y=q.y+q.dy, px=p.x-x,py=p.y-y;
+          var dist2=px*px+py*py, dist=Math.sqrt(dist2)+.0001;
+          var near=p.active?Math.exp(-dist2/(2*radius*radius)):0;
+          var push=0, twist=0;
+          for(var ri=0;ri<ripples.length;ri++){
+            var ripple=ripples[ri],rd=Math.abs(Math.hypot(x-ripple.x,y-ripple.y)-ripple.r);
+            var wave=Math.exp(-(rd*rd)/(2*24*24))*ripple.strength;
+            push+=wave;twist+=wave*(Math.sin(now*2+q.phase)*1.3);
+          }
+          var idle=bias+Math.sin(q.x*fx+q.y*fy+now*.37+q.phase)*.58;
+          var tangent=Math.atan2(py,px)+Math.PI/2;
+          var attraction=near*(p.pressed?1.4:.8);
+          var dynamic=near*clamp(p.speed,0,1.8)*2;
+          var aim=idle+Math.sin(tangent-idle)*attraction + dynamic*Math.cos(tangent-idle)+twist;
+          var turn=Math.atan2(Math.sin(aim-q.angle),Math.cos(aim-q.angle));
+          q.angle+=turn*(api.reduced?1:Math.min(.42,.09*factor+.015));
+          var force=(p.pressed?-2.4:1.4)*near+push*2.5;
+          var dirx=px/dist,diry=py/dist;
+          var wx=(p.vx*.85+dirx*force)*near+dirx*push*2.2;
+          var wy=(p.vy*.85+diry*force)*near+diry*push*2.2;
+          q.vx=(q.vx+wx*factor-q.dx*.035*factor)*Math.pow(.85,factor);
+          q.vy=(q.vy+wy*factor-q.dy*.035*factor)*Math.pow(.85,factor);
+          q.dx=clamp(q.dx+q.vx*factor,-39,39);
+          q.dy=clamp(q.dy+q.vy*factor,-39,39);
+          var brightness=clamp(near*(.75+p.speed*.75)+push*.95,0,1.9);
+          q.energy=ease(q.energy,brightness,api.reduced?1:Math.min(1,.17*factor));
+          var len=7+q.energy*16+Math.sin(now*.85+q.phase)*1.5;
+          var cx=Math.cos(q.angle)*len/2,cy=Math.sin(q.angle)*len/2;
+          var color=api.mix(ink,accent,clamp(q.energy*.75,0,1));
+          ctx.strokeStyle=api.rgba(color,clamp(.14+q.energy*.53,.08,.96));
+          ctx.lineWidth=1.05+Math.min(1.9,q.energy*1.1);
+          ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-cx,y-cy);ctx.lineTo(x+cx,y+cy);ctx.stroke();
+          if(q.energy>.63){
+            ctx.strokeStyle=api.rgba(second,clamp((q.energy-.63)*.40,0,.35));
+            ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-cx*1.45,y-cy*1.45);ctx.lineTo(x+cx*1.45,y+cy*1.45);ctx.stroke();
+          }
+        }
+        // Visible shockwaves travel outward on clicks and rapid swipes.
+        for(var r=0;r<ripples.length;r++){
+          var rp=ripples[r];
+          ctx.strokeStyle=api.rgba(accent,clamp(rp.strength*.28,0,.42));
+          ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(rp.x,rp.y,rp.r,0,2*Math.PI);ctx.stroke();
+        }
+        if(trail.length>1){
+          for(var n=1;n<trail.length;n++){
+            var a=trail[n-1],b=trail[n];
+            ctx.strokeStyle=api.rgba(second,Math.min(.6,a.life*b.life*.45));
+            ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+          }
+        }
+        return true; // A gentle idle drift, paused outside the viewport.
+      }
+    };
+  };
+
+  // ---------- NBA art: half court + hex shot chart (illustrative, seeded daily) ----------
+  ARTS.court = function (ctx, api) {
+    var R = api.rand, hexes = [], w = 0, h = 0, s = 1, ox = 0, oy = 0, p = { active: false };
+    var seed = R() * 1000;
+    var hoop = { x: 5.25, y: 0 }; // feet from baseline, feet from centre line
+    function density(x, y) {
+      var d = Math.hypot(x - hoop.x, y), v = 0;
+      v += 3.0 * Math.exp(-(d * d) / (2 * 2.6 * 2.6));                    // at the rim
+      if (d > 4 && d < 22) v += 0.22;                                       // midrange (rare now)
+      if (Math.abs(y) > 21 && x < 14) v += 1.25;                            // corner threes
+      else v += 1.0 * Math.exp(-Math.pow(d - 25, 2) / (2 * 1.7 * 1.7));     // above the break
+      if (d > 28) v *= Math.exp(-(d - 28) / 2.5);
+      var n = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453;
+      return v * (0.8 + (n - Math.floor(n)) * 0.4);   // daily jitter, stable across resizes
+    }
+    function efficiency(x, y) {
+      var d = Math.hypot(x - hoop.x, y);
+      if (d < 5) return 1;
+      if (Math.abs(y) > 21 && x < 14) return 0.9;
+      if (d > 23) return 0.75;
+      return 0.15;
+    }
+    function toPx(x, y) { return [ox - x * s, oy + y * s]; } // baseline on the right edge
+    return {
+      resize: function (W, H) {
+        w = W; h = H; s = Math.min((h - 52) / 50, (w * 0.5) / 47);
+        ox = w - 24; oy = 14 + 25 * s; hexes = [];   // leaves room for the note underneath
+        var r = 1.35, dx = r * Math.sqrt(3), max = 0;
+        for (var row = 0, y = -25; y <= 25; y += r * 1.5, row++) {
+          for (var x = (row % 2 ? dx / 2 : 0) + 0.8; x <= 40; x += dx) {
+            var v = density(x, y); max = Math.max(max, v);
+            hexes.push({ x: x, y: y, v: v, eff: efficiency(x, y), k: 1 });
+          }
+        }
+        hexes.forEach(function (hx) { hx.v = Math.sqrt(hx.v / max); });
+        this.r = r;
+      },
+      pointer: function (np) { p = np; },
+      draw: function (dt) {
+        var c = api.colors, moving = false, r = this.r * s;
+        // Painted key in today's team color
+        var k0 = toPx(19, -8);
+        ctx.fillStyle = api.rgba(c.accent, 0.16);
+        ctx.fillRect(k0[0], k0[1], 19 * s, 16 * s);
+        // Hexes
+        for (var i = 0; i < hexes.length; i++) {
+          var hx = hexes[i], pt = toPx(hx.x, hx.y);
+          if (pt[0] < -r) continue;
+          var near = p.active ? Math.exp(-(Math.pow(p.x - pt[0], 2) + Math.pow(p.y - pt[1], 2)) / (2 * 60 * 60)) : 0;
+          var goal = 1 + near * 0.55;
+          hx.k += api.reduced ? goal - hx.k : (goal - hx.k) * Math.min(1, dt * 0.012);
+          if (Math.abs(goal - hx.k) > 0.005) moving = true;
+          var size = Math.max(0, hx.v * r * 0.95 * hx.k);
+          if (size < 0.6) continue;
+          ctx.fillStyle = api.rgba(api.mix(c['accent-2'], c.accent, hx.eff), 0.35 + hx.v * 0.45 + near * 0.2);
+          ctx.beginPath();
+          for (var a = 0; a < 6; a++) {
+            var ang = Math.PI / 6 + a * Math.PI / 3;
+            ctx[a ? 'lineTo' : 'moveTo'](pt[0] + Math.cos(ang) * size, pt[1] + Math.sin(ang) * size);
+          }
+          ctx.closePath(); ctx.fill();
+        }
+        // Court lines
+        ctx.strokeStyle = api.rgba(c.ink, 0.55); ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        var a0 = toPx(0, -25), a1 = toPx(47, 25);
+        ctx.rect(a1[0], a0[1], a0[0] - a1[0], a1[1] - a0[1]);              // half court
+        ctx.rect(k0[0], k0[1], 19 * s, 16 * s);                            // key
+        var hp = toPx(hoop.x, 0);
+        ctx.moveTo(hp[0] + 0.75 * s, hp[1]); ctx.arc(hp[0], hp[1], 0.75 * s, 0, Math.PI * 2); // rim
+        var ft = toPx(19, 0);
+        ctx.moveTo(ft[0], ft[1] - 6 * s); ctx.arc(ft[0], ft[1], 6 * s, -Math.PI / 2, Math.PI / 2, true);
+        var c1 = toPx(0, -22), c2 = toPx(14, -22), c3 = toPx(0, 22), c4 = toPx(14, 22);
+        ctx.moveTo(c1[0], c1[1]); ctx.lineTo(c2[0], c2[1]);                // corner threes
+        ctx.moveTo(c3[0], c3[1]); ctx.lineTo(c4[0], c4[1]);
+        var th = Math.asin(22 / 23.75);
+        ctx.stroke();
+        // Three-point arc drawn explicitly from corner to corner, bulging away from the baseline
+        ctx.beginPath();
+        ctx.arc(hp[0], hp[1], 23.75 * s, Math.PI / 2 + (Math.PI / 2 - th), Math.PI * 1.5 - (Math.PI / 2 - th), false);
+        ctx.stroke();
+        var mc = toPx(47, 0);
+        ctx.beginPath(); ctx.arc(mc[0], mc[1], 6 * s, -Math.PI / 2, Math.PI / 2, false); ctx.stroke(); // centre circle
+        return moving;
+      }
+    };
+  };
+
+  window.Field = { register: function (name, f) { ARTS[name] = f; }, mount: mount };
+  function init() { document.querySelectorAll('.field[data-art]').forEach(mount); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

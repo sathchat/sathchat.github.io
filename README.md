@@ -1,2 +1,51 @@
-# sathvikchatta.github.io
-All about Sathvik Chatta
+# Sathvik Chatta — personal website
+
+Static site for GitHub Pages. No build step and no dependencies. Fonts are loaded via Google Fonts with system fallbacks; no font binaries are bundled.
+
+## Structure
+- `index.html`, `projects/`, `about/`: site pages (site theme)
+- `projects/nba/`: NBA Market Lab (nba theme)
+- `projects/nba/schedule-builder/`: schedule builder nested under NBA Market Lab, not listed as a standalone project. It writes the same CSV columns, game IDs and filename as the original.
+- `nba_game_input.html`: the original schedule builder, unchanged, so old links keep working
+- `colophon/`: explains the daily color formula and lets you preview any date
+- `projects/_template/`: starting point for a new project page
+- `assets/theme.js`: daily theme engine and **all theme specs**
+- `assets/field.js`: interactive masthead art (mouse-driven field, click ripples, shared loop, one art per theme)
+- `assets/site.css`: shared structure; `assets/projects/<name>.css`: per-project type and layout
+
+## How the daily theme works
+`theme.js` runs in `<head>` before first paint. It takes the visitor's local date and the page's
+`<html data-theme="...">`, then generates a palette:
+
+1. `baseHue = (daysSince1970 × 137.508 + spec.hueOffset) mod 360`. This is the golden angle, so consecutive days land far apart.
+2. Each color role picks lightness and chroma (OKLCH) from the spec's ranges, using a PRNG seeded with the date and spec name.
+3. Guards: chroma is reduced until the color fits sRGB, then text colors are pushed until they meet WCAG contrast
+   (text 7:1, muted text, accent and button labels 4.5:1).
+4. Headline width and weight also vary inside the spec's ranges.
+
+Dark mode follows the visitor's system setting. Preview any day with `?theme-date=2027-03-14`.
+All dates in 2026–2028 × every spec × light/dark (4,384 palettes) were all unique, and none failed a contrast check.
+
+## Adding a project with its own style
+1. Copy `projects/_template/` to `projects/<name>/`.
+2. In `assets/theme.js`, copy the `nba` entry in `SPECS` to a new `<name>` entry and change its ranges.
+   - `h: 'base'` follows the daily hue, `h: [lo, hi]` pins a hue range, `h: { shift: [lo, hi] }` offsets from the daily hue.
+   - Use a different `hueOffset` so the project's daily hue differs from the site's.
+   - Set `fonts` (add the font files to `assets/fonts/` and `assets/fonts.css`).
+3. Set `<html data-theme="<name>">` on the project's pages.
+4. Optional: `assets/projects/<name>.css` for type and layout, scoped with `[data-theme="<name>"]`.
+5. Optional: masthead art. Call `Field.register('<art>', factory)` (see `ARTS.flow` and `ARTS.court` in `field.js`), then set `data-art="<art>"`.
+6. Add a row to `projects/index.html` with `data-theme-scope="<name>"` so the row shows the project's own style.
+
+## Preview locally
+`python -m http.server 8000` from the repo root, then open http://localhost:8000/.
+
+## Data integrity
+No live predictions, betting odds, model returns or APIs are included. The NBA shot chart in the masthead is
+illustrative art, labelled as such on the page. Don't publish private datasets, API credentials or unverified results.
+
+## Animation and accessibility
+On the homepage, the art reacts to cursor velocity and held clicks; click empty masthead space to send waves. A play/pause control can stop the animation. Device reduced-motion preferences default to still imagery; visitors can opt in manually. Animations pause offscreen or when the browser tab is hidden. The `geometrygesture` browser event is an optional hook for a future Easter egg.
+
+## Safe local upgrade
+Extract into a separate folder first. The archive is a full static site; review it before copying it to the separate `sathchat.github.io` repository. Do not force-push. The original `nba_game_input.html` has been preserved.

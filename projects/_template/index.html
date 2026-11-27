@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-theme="site">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project name · Sathvik Chatta</title>
+<meta name="description" content="One sentence describing the project.">
+<meta property="og:title" content="Project name · Sathvik Chatta">
+<meta property="og:description" content="One sentence describing the project.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="../../assets/fonts.css">
+<!-- theme.js runs before first paint so there is no flash of the wrong colors -->
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/field.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="shell">
+<a class="brand" href="../../">SC<span>.</span></a>
+<nav class="main" aria-label="Main"><a href="../../">Home</a><a href="../../projects/" aria-current="page">Projects</a><a href="../../about/">About</a></nav>
+</div></header>
+<main id="main">
+<!--
+  New project checklist
+  1. Copy this folder to projects/your-project/
+  2. Add a spec called "your-project" to SPECS in assets/theme.js (copy "nba" and change the ranges)
+  3. Change data-theme="site" on <html> above to data-theme="your-project"
+  4. Optional: add assets/projects/your-project.css for type and layout, and link it in <head>
+  5. Optional: register custom masthead art with Field.register('your-art', factory) and set data-art below
+  6. Add a row to projects/index.html with data-theme-scope="your-project"
+-->
+<div class="masthead">
+<div class="field" data-art="flow" aria-hidden="true"><canvas></canvas></div>
+<div class="shell">
+<p class="crumbs"><a href="../">Projects</a> / Project name</p>
+<h1>Project name</h1>
+<p class="lead">One or two sentences on the question this project answers.</p>
+</div>
+</div>
+<div class="shell">
+<section><div class="prose">
+<h2>What it does</h2>
+<p>Write the project here.</p>
+</div></section>
+</div>
+</main>
+<footer class="site"><div class="shell footer-row">
+<span>© 2026 Sathvik Chatta. Code on <a href="https://github.com/sathchat">GitHub</a>.</span>
+<a href="../../colophon/"><span class="swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-theme-kind>Today’s colors</span>: <span data-theme-readout>generated daily</span></a>
+</div></footer>
+</body>
+</html>

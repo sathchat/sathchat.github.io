@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-theme="nba">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schedule Builder · NBA Market Lab</title>
+<meta name="description" content="Build a custom list of NBA matchups and export it as a CSV.">
+<meta property="og:title" content="Schedule Builder · NBA Market Lab">
+<meta property="og:description" content="Build a custom list of NBA matchups and export it as a CSV.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="../../../assets/fonts.css">
+<!-- theme.js runs before first paint so there is no flash of the wrong colors -->
+<script src="../../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/projects/nba.css">
+<script src="../../../assets/field.js" defer></script>
+<script src="../../../assets/projects/nba-schedule.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="shell">
+<a class="brand" href="../../../">SC<span>.</span></a>
+<nav class="main" aria-label="Main"><a href="../../../">Home</a><a href="../../../projects/" aria-current="page">Projects</a><a href="../../../about/">About</a></nav>
+</div></header>
+<main id="main">
+<div class="masthead">
+<div class="field" data-art="court" aria-hidden="true"><canvas></canvas></div>
+<p class="field-note">Illustrative shot chart, regenerated daily. Not real data.</p>
+<div class="shell">
+<p class="crumbs"><a href="../../">Projects</a> / <a href="../">NBA Market Lab</a> / Schedule builder</p>
+<h1>Schedule builder</h1>
+<p class="lead">Add matchups, then export them as a CSV with gameId, gameDate, hometeamId and awayteamId.</p>
+</div>
+</div>
+<div class="shell">
+<section>
+<form id="form" class="builder" novalidate>
+<div><label for="home">Home team</label><select id="home"></select></div>
+<div><label for="away">Away team</label><select id="away"></select></div>
+<div><label for="date">Date</label><input id="date" type="date" required></div>
+<div><label for="time">Tip-off</label><input id="time" type="time" value="19:30" step="60"></div>
+<button class="btn" type="submit">Add game</button>
+</form>
+<p id="msg" class="form-msg" role="status" aria-live="polite"></p>
+<div class="games">
+<table>
+<thead><tr><th>gameId</th><th>gameDate</th><th>hometeamId</th><th>awayteamId</th><th>Home</th><th>Away</th><th><span class="sr-only">Actions</span></th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="export-bar">
+<button id="export" class="btn" type="button">Export CSV</button>
+<button id="clear" class="btn ghost" type="button">Clear all</button>
+<span id="count" class="muted"></span>
+<span class="muted">Your list stays in this browser until you clear it.</span>
+</div>
+</div>
+<p class="notice mt-m">Generated game IDs are local custom identifiers. Don’t treat them as official NBA game IDs when joining to historical datasets.</p>
+</section>
+</div>
+</main>
+<footer class="site"><div class="shell footer-row">
+<span>© 2026 Sathvik Chatta. Code on <a href="https://github.com/sathchat">GitHub</a>.</span>
+<a href="../../../colophon/"><span class="swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-theme-kind>Today’s colors</span>: <span data-theme-readout>generated daily</span></a>
+</div></footer>
+</body>
+</html>

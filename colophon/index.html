@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-theme="site">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the colors work · Sathvik Chatta</title>
+<meta name="description" content="How this site generates a new, readable color scheme every day.">
+<meta property="og:title" content="How the colors work · Sathvik Chatta">
+<meta property="og:description" content="How this site generates a new, readable color scheme every day.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="../assets/fonts.css">
+<!-- theme.js runs before first paint so there is no flash of the wrong colors -->
+<script src="../assets/theme.js"></script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/projects/nba.css">
+<script src="../assets/field.js" defer></script>
+<script src="../assets/colophon.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="shell">
+<a class="brand" href="../">SC<span>.</span></a>
+<nav class="main" aria-label="Main"><a href="../">Home</a><a href="../projects/">Projects</a><a href="../about/">About</a></nav>
+</div></header>
+<main id="main">
+<div class="masthead">
+<div class="field" data-art="flow" aria-hidden="true"><canvas></canvas></div>
+<div class="shell">
+<h1>A new palette every day.</h1>
+<p class="lead">The colors on this site are generated from the date. Everyone sees the same palette on the same day, and it’s always checked for readability before it reaches the page.</p>
+</div>
+</div>
+<div class="shell">
+<section>
+<div class="section-head"><h2>Preview any day</h2><p class="muted">Pick a date to repaint this page with that day’s theme.</p></div>
+<div class="day-picker">
+<button class="btn ghost" type="button" id="prev">Previous day</button>
+<input type="date" id="day" aria-label="Theme date">
+<button class="btn ghost" type="button" id="next">Next day</button>
+<button class="btn ghost" type="button" id="reset">Back to today</button>
+</div>
+<div class="readout" id="readout"></div>
+<h3 class="mt-l">The next two weeks</h3>
+<div class="strip" id="strip" data-spec="site"></div>
+<h3 class="mt-m">NBA Market Lab, same days</h3>
+<div class="strip" id="strip-nba" data-spec="nba"></div>
+</section>
+<section><div class="prose">
+<h2>The formula</h2>
+<p><strong>Hue.</strong> Each day gets a number (days since 1 January 1970). The base hue is that number times 137.5°, the golden angle, wrapped to 360°. Consecutive days land far apart on the color wheel, and the pattern never settles into an obvious cycle.</p>
+<p><strong>Lightness and saturation.</strong> Every color role (background, text, muted text, accent, and so on) has a fixed range for lightness and chroma in the OKLCH color space. A random number generator seeded with the date picks a value inside each range. OKLCH is perceptual, so the same lightness looks equally light at every hue.</p>
+<p><strong>Guards.</strong> After the palette is picked, two checks run. Any color outside the sRGB gamut has its chroma reduced until it fits. Then text colors are pushed darker (or lighter in dark mode) until they meet WCAG contrast: 7:1 for body text, 4.5:1 for muted text, links and button labels.</p>
+<p><strong>Type.</strong> The headline face is variable, so its width and weight shift a little each day too, inside a range that stays readable.</p>
+<p><strong>Projects.</strong> Each project has its own set of ranges. NBA Market Lab keeps a hardwood floor and arena navy every day; only the accent, like a team’s painted key, follows the daily hue.</p>
+<p>I tested every date from 2026 through 2028 for both themes in light and dark mode: 4,384 palettes, all different, none failing a contrast check.</p>
+</div></section>
+</div>
+</main>
+<footer class="site"><div class="shell footer-row">
+<span>© 2026 Sathvik Chatta. Code on <a href="https://github.com/sathchat">GitHub</a>.</span>
+<a href="../colophon/"><span class="swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-theme-kind>Today’s colors</span>: <span data-theme-readout>generated daily</span></a>
+</div></footer>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-theme="nba">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Market Lab · Sathvik Chatta</title>
+<meta name="description" content="NBA basketball forecasting and probabilistic modeling research.">
+<meta property="og:title" content="NBA Market Lab · Sathvik Chatta">
+<meta property="og:description" content="NBA basketball forecasting and probabilistic modeling research.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="../../assets/fonts.css">
+<!-- theme.js runs before first paint so there is no flash of the wrong colors -->
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/projects/nba.css">
+<script src="../../assets/field.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="shell">
+<a class="brand" href="../../">SC<span>.</span></a>
+<nav class="main" aria-label="Main"><a href="../../">Home</a><a href="../../projects/" aria-current="page">Projects</a><a href="../../about/">About</a></nav>
+</div></header>
+<main id="main">
+<div class="masthead">
+<div class="field" data-art="court" aria-hidden="true"><canvas></canvas></div>
+<p class="field-note">Illustrative shot chart, regenerated daily. Not real data.</p>
+<div class="shell">
+<p class="crumbs"><a href="../">Projects</a> / NBA Market Lab</p>
+<h1>NBA Market Lab</h1>
+<p class="lead">Research on basketball prediction, uncertainty, and the difference between a good forecast and a useful market price.</p>
+<div class="actions"><a class="btn" href="https://github.com/sathchat/nba-betting-pipeline">View source code</a><a class="btn ghost" href="schedule-builder/">Schedule builder</a></div>
+</div>
+</div>
+<div class="shell">
+<section>
+<h2>From games to probabilities</h2>
+<ol class="pipeline">
+<li><span class="num">1</span><h3>Historical context</h3><p>Team performance, player histories, evolving team strength, and pregame features.</p></li>
+<li><span class="num">2</span><h3>Game outcomes</h3><p>Home win probability, scoring margin, and combined points, evaluated walk-forward.</p></li>
+<li><span class="num">3</span><h3>Distributions</h3><p>Poisson, negative binomial, Gamma, Tweedie, normal and empirical distributions, compared with proper probabilistic scores.</p></li>
+<li><span class="num">4</span><h3>Market evaluation</h3><p>Next: compare forecasts with historical sportsbook quotes and test whether any measurable edge exists.</p></li>
+</ol>
+</section>
+<section>
+<h2>Research, not betting advice</h2>
+<p class="notice">This page does not publish live picks, verified returns, or claims of profitable betting performance. The models are under development, and historical bookmaker odds are still needed for reliable market evaluation.</p>
+<div class="details"><strong>Existing pipeline</strong><p>Python, DuckDB, feature engineering, historical backtests, and market-model experiments.</p></div>
+<div class="details"><strong>Next experiment</strong><p>Fit and validate alternative scoring distributions, comparing MAE, RMSE, MAPE, log likelihood, CRPS, coverage, and threshold calibration.</p></div>
+<div class="details"><strong>Website integration</strong><p>Publish verified, timestamped model outputs as static JSON first; add a separately hosted API only when necessary.</p></div>
+</section>
+<section>
+<h2>Schedule builder</h2>
+<p class="muted">Build a list of matchups and export a CSV. Generated IDs are custom identifiers, not official NBA game IDs.</p>
+<a class="btn ghost" href="schedule-builder/">Open the schedule builder</a>
+</section>
+</div>
+</main>
+<footer class="site"><div class="shell footer-row">
+<span>© 2026 Sathvik Chatta. Code on <a href="https://github.com/sathchat">GitHub</a>.</span>
+<a href="../../colophon/"><span class="swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-theme-kind>Today’s colors</span>: <span data-theme-readout>generated daily</span></a>
+</div></footer>
+</body>
+</html>
