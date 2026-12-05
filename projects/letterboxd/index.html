@@ -83,13 +83,14 @@
 <h2>Data and consent</h2>
 <div class="prose">
 <p>Recommendations work without saving anything. If you opt in, your ratings help improve the model for everyone; you can withdraw and delete them anytime from a form on this page. Consents are separate (ratings for training, reviews for text models, appearing in “Did you mean” suggestions), each unchecked by default. No ads, no third-party trackers; the things stored in your browser (last username, slider settings, seen/not-interested) stay there and get a “clear my data on this device” button.</p>
-<p><strong>Where the data comes from, and what Letterboxd allows.</strong> I read Letterboxd’s terms before building anything. Their terms (§6) prohibit any automated tool that accesses, copies or monitors the site, with no research or polite-rate exception, and their API page says they aren’t currently granting access for recommendation, data-analysis or personal projects. So this project is built on data people hand me on purpose:</p>
+<p><strong>Where the data comes from, and what each source allows.</strong> Every source gets checked against its own terms before it’s used, and this list says what I skipped and why. I read Letterboxd’s terms before building anything. Their terms (§6) prohibit any automated tool that accesses, copies or monitors the site, with no research or polite-rate exception, and their API page says they aren’t currently granting access for recommendation, data-analysis or personal projects. So this project is built on data people hand me on purpose:</p>
 </div>
 <ol class="ladder">
 <li><div><strong>Your own Letterboxd export</strong><p>Letterboxd lets every member download their ratings as CSV. Uploading yours is consent by design, needs no scraping, and can’t be broken by site changes. This is the main path.</p></div><span class="tag yes">Primary</span></li>
-<li><div><strong>TMDB</strong><p>Film metadata: genres, countries, languages, runtime, people, overviews. Letterboxd itself points developers here.</p></div><span class="tag yes">In use</span></li>
-<li><div><strong>Official Letterboxd API</strong><p>Applied for. Their page says recommendation projects aren’t being granted access right now, so I plan as if the answer is no.</p></div><span class="tag wait">Applied</span></li>
+<li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors, cast, runtime. Public domain (CC0), so it can be used for machine learning, and it even records each film’s Letterboxd ID.</p></div><span class="tag yes">Primary</span></li>
+<li><div><strong>Official Letterboxd API</strong><p>Their API page says they aren’t granting access to recommendation or personal projects right now. I’m not asking until there’s a finished product worth showing them.</p></div><span class="tag wait">Not yet</span></li>
 <li><div><strong>Archived research datasets</strong><p>Published ratings datasets (Kaggle, Hugging Face) are used offline only, to train a bootstrap model and benchmark methods on the same data. Those users’ ratings never enter the live database and their usernames are never shown. Each dataset’s license is checked first.</p></div><span class="tag wait">Offline only</span></li>
+<li><div><strong>TMDB</strong><p>The obvious film database, but its API terms don’t allow its data in machine-learning applications, and a recommender is one. So no TMDB data, posters included.</p></div><span class="tag no">Not used</span></li>
 <li><div><strong>Scraping public pages</strong><p>Not allowed by the terms, so not done, and no tooling that works around bot protection.</p></div><span class="tag no">Not used</span></li>
 </ol>
 <div class="prose mt-m">
@@ -104,7 +105,7 @@
 <li>Data for some film cultures will be thin for a long time, so recommendations there are less certain and the model will miss.</li>
 <li>Popular films still have an edge: more ratings means more signal. The diversity slider trades some accuracy for coverage, and I’ll publish how much.</li>
 <li>The slate covers <em>your</em> taste. It doesn’t push any particular cinema on anyone; a stretch pick is one adjacent step, never a lecture.</li>
-<li>Titles TMDB marks as adult are excluded from the catalog in version one. Posters TMDB flags as explicit are blurred until clicked. Nothing illegal is ever shown, under any setting.</li>
+<li>Adult-industry titles are excluded from the catalog in version one, and cards are text-only for now (no posters). Nothing illegal is ever shown, under any setting.</li>
 <li>Everything on this page about terms and law is my reading as a student, not legal advice; I’ll re-check before launch.</li>
 </ul>
 </div>
@@ -113,7 +114,7 @@
 <section>
 <h2>How this was built</h2>
 <div class="prose">
-<p>Static page on this site (plain HTML, CSS and JS, no build step). The model and anything with a secret key will live in a small Python API; the page only calls it. Collaborative filtering (SVD with fold-in for new users) plus content features from TMDB and TF-IDF “unique word anchors”, then the balancing step above. Evaluation: RMSE, NDCG@12, recall@12, miscalibration (KL), intra-list diversity, catalog coverage and Disparate Impact Ratio.</p>
+<p>Static page on this site (plain HTML, CSS and JS, no build step). The model and anything with a secret key will live in a small Python API; the page only calls it. Collaborative filtering (SVD with fold-in for new users) plus content features from Wikidata and TF-IDF “unique word anchors” from openly licensed film descriptions, then the balancing step above. Evaluation: RMSE, NDCG@12, recall@12, miscalibration (KL), intra-list diversity, catalog coverage and Disparate Impact Ratio.</p>
 </div>
 <div class="disclosure mt-m">
 <p><strong>Built with AI.</strong> I build my projects with help from AI assistants (Claude and ChatGPT). They help me write code, draft text, and iterate on designs. The ideas, the data science decisions, the evaluation, and the final calls are mine, and I review what ships. I say this up front because how something was made should be easy to know, especially when you’re interacting with it. Where a feature itself uses AI, it’s labeled where you see it.</p>
@@ -128,7 +129,7 @@
 <li><strong>moviedisco.com</strong>: the idea of a group room for a household’s movie night.</li>
 <li><strong><em>Decolonization Through Film Recommendation Systems</em></strong> by Sidhak Arneja, Vaidehi Zanwar, Sathvik Chatta and Soham Joshi (DATA 120), and the follow-up <em>Fairness-Aware Film Recommendation System</em> proposal: the equity layer this project finally tests.</li>
 <li><strong>Harald Steck</strong>, <em>Calibrated Recommendations</em> (RecSys 2018): version two of the slate.</li>
-<li>Film data from <a href="https://www.themoviedb.org/">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</li>
+<li>Film data from <a href="https://www.wikidata.org/">Wikidata</a> (CC0).</li>
 <li>Three dots and a slate background are a nod to Letterboxd. <strong>Not affiliated with Letterboxd.</strong></li>
 </ul>
 </div>
@@ -137,10 +138,11 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-05">Dec 5, 2026</time><span>Read TMDB’s API terms: no machine-learning use, so film data moves to Wikidata. Holding off on the Letterboxd API request until there’s a working product.</span></li>
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Project page live. Read Letterboxd’s terms and API policy; decided on an upload-first, consent-only data plan. Daily palette and the dots art shipped.</span></li>
 </ul>
 <div class="prose mt-m">
-<p><strong>Next:</strong> apply for the API, build the CSV-upload path and the TMDB catalog, then the baseline model for my own account.</p>
+<p><strong>Next:</strong> build the CSV-upload path and the Wikidata film catalog, then the baseline model for my own account.</p>
 </div>
 </section>
 
