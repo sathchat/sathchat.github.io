@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var input = document.getElementById('day'), readout = document.getElementById('readout');
-  var strips = [document.getElementById('strip'), document.getElementById('strip-nba')];
+  var strips = [document.getElementById('strip'), document.getElementById('strip-nba'), document.getElementById('strip-letterboxd')].filter(Boolean);
   var ROLES = [['paper', 'Background'], ['surface', 'Surface'], ['ink', 'Text'], ['muted', 'Muted text'], ['accent', 'Accent'], ['accent-2', 'Art accent']];
   var today = Theme.today();
 
