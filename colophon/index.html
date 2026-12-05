@@ -13,6 +13,7 @@
 <script src="../assets/theme.js"></script>
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../assets/projects/nba.css">
+<link rel="stylesheet" href="../assets/projects/letterboxd.css">
 <script src="../assets/field.js" defer></script>
 <script src="../assets/colophon.js" defer></script>
 </head>
@@ -44,6 +45,8 @@
 <div class="strip" id="strip" data-spec="site"></div>
 <h3 class="mt-m">NBA Market Lab, same days</h3>
 <div class="strip" id="strip-nba" data-spec="nba"></div>
+<h3 class="mt-m">Letterboxd Recs, same days</h3>
+<div class="strip" id="strip-letterboxd" data-spec="letterboxd"></div>
 </section>
 <section><div class="prose">
 <h2>The formula</h2>
@@ -51,8 +54,8 @@
 <p><strong>Lightness and saturation.</strong> Every color role (background, text, muted text, accent, and so on) has a fixed range for lightness and chroma in the OKLCH color space. A random number generator seeded with the date picks a value inside each range. OKLCH is perceptual, so the same lightness looks equally light at every hue.</p>
 <p><strong>Guards.</strong> After the palette is picked, two checks run. Any color outside the sRGB gamut has its chroma reduced until it fits. Then text colors are pushed darker (or lighter in dark mode) until they meet WCAG contrast: 7:1 for body text, 4.5:1 for muted text, links and button labels.</p>
 <p><strong>Type.</strong> The headline face is variable, so its width and weight shift a little each day too, inside a range that stays readable.</p>
-<p><strong>Projects.</strong> Each project has its own set of ranges. NBA Market Lab keeps a hardwood floor and arena navy every day; only the accent, like a team’s painted key, follows the daily hue.</p>
-<p>I tested every date from 2026 through 2028 for both themes in light and dark mode: 4,384 palettes, all different, none failing a contrast check.</p>
+<p><strong>Projects.</strong> Each project has its own set of ranges. NBA Market Lab keeps a hardwood floor and arena navy every day; only the accent, like a team’s painted key, follows the daily hue. Letterboxd Recs keeps a blue-leaning slate and draws its accents from three fixed hue bands (orange, green, blue); the date decides which of the three leads.</p>
+<p>I tested every date from 2026 through 2028 for all three themes in light and dark mode: 6,576 palettes, all different, none failing a contrast check.</p>
 </div></section>
 </div>
 </main>

@@ -94,7 +94,49 @@
         accent:  { h: 'base',     L: [0.72, 0.80],   C: [0.11, 0.16] },
         accent2: { h: { shift: [150, 210] }, L: [0.60, 0.70], C: [0.10, 0.14] }
       }
+    },
+
+    // Letterboxd Recs: blue-leaning slate (never a true neutral gray) with three "dots":
+    // orange, green and blue hue bands. Each day one band leads (accent), the other two
+    // fill accent-2 and accent-3, so the trio is always present and never the same order.
+    letterboxd: {
+      label: 'Letterboxd Recs',
+      hueOffset: 211,
+      fonts: {
+        display: "'Archivo', ui-sans-serif, system-ui, sans-serif",
+        body: "'Archivo', ui-sans-serif, system-ui, sans-serif",
+        wdth: [96, 118],
+        wght: [640, 800]
+      },
+      light: {
+        paper:   { h: [240, 262], L: [0.955, 0.970], C: [0.006, 0.014] },
+        surface: { h: [240, 262], L: [0.985, 0.995], C: [0.002, 0.006] },
+        wash:    { h: [240, 262], L: [0.925, 0.945], C: [0.012, 0.024] },
+        line:    { h: [240, 262], L: [0.850, 0.880], C: [0.012, 0.022] },
+        ink:     { h: [245, 262], L: [0.17, 0.22],   C: [0.020, 0.035] },
+        muted:   { h: [245, 262], L: [0.43, 0.48],   C: [0.020, 0.040] },
+        accent:  { h: { bands: 'dots' },                     L: [0.46, 0.54], C: [0.13, 0.19] },
+        accent2: { h: { bands: 'dots', avoid: ['accent'] },  L: [0.58, 0.68], C: [0.11, 0.16] },
+        accent3: { h: { bands: 'dots', avoid: ['accent', 'accent2'] }, L: [0.58, 0.68], C: [0.11, 0.16] }
+      },
+      dark: {
+        paper:   { h: [240, 262], L: [0.18, 0.21],   C: [0.010, 0.018] },
+        surface: { h: [240, 262], L: [0.23, 0.26],   C: [0.012, 0.022] },
+        wash:    { h: [240, 262], L: [0.27, 0.30],   C: [0.015, 0.025] },
+        line:    { h: [240, 262], L: [0.33, 0.37],   C: [0.015, 0.025] },
+        ink:     { h: [240, 262], L: [0.93, 0.96],   C: [0.006, 0.014] },
+        muted:   { h: [240, 262], L: [0.70, 0.75],   C: [0.015, 0.030] },
+        accent:  { h: { bands: 'dots' },                     L: [0.74, 0.82], C: [0.15, 0.22] },
+        accent2: { h: { bands: 'dots', avoid: ['accent'] },  L: [0.66, 0.74], C: [0.12, 0.18] },
+        accent3: { h: { bands: 'dots', avoid: ['accent', 'accent2'] }, L: [0.66, 0.74], C: [0.12, 0.18] }
+      }
     }
+  };
+
+  // Named hue bands a role can draw from: { bands: 'dots' } picks one band for the day,
+  // { bands: 'dots', avoid: ['accent'] } picks a band those roles are not already using.
+  var BANDS = {
+    dots: [[48, 62], [142, 156], [226, 240]]   // orange, green, blue (OKLCH hue degrees)
   };
 
   // Minimum WCAG contrast ratios: [foreground, background, ratio]
@@ -196,6 +238,12 @@
       var r = roles[name], h;
       if (r.h === 'base') h = baseHue;
       else if (Array.isArray(r.h)) h = pick(rand, r.h);
+      else if (r.h.bands) {
+        var all = BANDS[r.h.bands] || [], taken = (r.h.avoid || []).map(function (k) { return out[k] ? out[k].h : -1; });
+        var free = all.filter(function (b) { return !taken.some(function (t) { return t >= b[0] && t <= b[1]; }); });
+        if (!free.length) free = all;
+        h = pick(rand, free[Math.floor(rand() * free.length)]);
+      }
       else h = (baseHue + pick(rand, r.h.shift)) % 360;
       var C = pick(rand, r.C);
       (spec.chromaCaps || []).forEach(function (cap) {
@@ -227,6 +275,11 @@
       ink: toHex(out.ink), muted: toHex(out.muted), accent: toHex(out.accent), 'accent-strong': toHex(strong),
       'on-accent': toHex(onAccent), 'accent-2': toHex(out.accent2)
     };
+    // Extra roles a spec declares (e.g. accent3) are exposed too, as --accent-3.
+    Object.keys(out).forEach(function (k) {
+      var css = k.replace(/(\d+)$/, '-$1');
+      if (!(css in palette)) palette[css] = toHex(out[k]);
+    });
     return {
       spec: specName, label: spec.label, date: dateStr, mode: mode, hue: Math.round(baseHue),
       palette: palette, oklch: out,

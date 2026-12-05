@@ -1,0 +1,65 @@
+/* Letterboxd Recs: blue-leaning slate and three dots (orange, green, blue), one leading each day.
+   Colors come from the "letterboxd" spec in theme.js; this file only adds the project's shape and type. */
+[data-theme="letterboxd"] body { font-size: 17px; }
+[data-theme="letterboxd"] h1, [data-theme="letterboxd"] h2, [data-theme="letterboxd"] h3,
+[data-theme-scope="letterboxd"] h3 { letter-spacing: -0.02em; line-height: 1.02; }
+[data-theme="letterboxd"] h1 { font-size: clamp(44px, 6.4vw, 84px); }
+[data-theme="letterboxd"] h2 { font-size: clamp(28px, 3.6vw, 40px); }
+[data-theme="letterboxd"] .brand { font-family: var(--font-display); }
+
+/* The three dots as an inline mark (used in the crumbs, status and footer) */
+.dots-mark { display: inline-flex; align-items: center; margin-right: 8px; vertical-align: -2px; }
+.dots-mark i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; opacity: .9; }
+.dots-mark i + i { margin-left: -4px; }
+.dots-mark i:nth-child(1) { background: var(--accent); }
+.dots-mark i:nth-child(2) { background: var(--accent-2); }
+.dots-mark i:nth-child(3) { background: var(--accent-3); }
+
+/* Status pill */
+.status-pill { display: inline-block; padding: 7px 14px; line-height: 1.4; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--muted); background: var(--surface); margin-top: 18px; }
+.status-pill b { color: var(--ink); font-weight: 600; }
+
+/* The slate: 12 slots laid out as a grid of cards, each with a "why" chip */
+.slate { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.slate li { aspect-ratio: 2 / 3; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); padding: 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; position: relative; overflow: hidden; }
+.slate li::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--dot, var(--accent)) 18%, transparent), transparent 60%); }
+.slate li[data-slot="score"] { --dot: var(--accent); }
+.slate li[data-slot="genre"] { --dot: var(--accent-2); }
+.slate li[data-slot="people"], .slate li[data-slot="place"], .slate li[data-slot="theme"] { --dot: var(--accent-3); }
+.slate li[data-slot="stretch"] { --dot: var(--accent); border-style: dashed; }
+.slate .why { position: relative; font-size: 12px; line-height: 1.25; color: var(--ink); background: color-mix(in srgb, var(--dot, var(--accent)) 16%, var(--surface)); border-radius: 6px; padding: 5px 7px; }
+.slate .why b { display: block; color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .02em; text-transform: uppercase; margin-bottom: 2px; }
+
+/* Slot legend under the slate */
+.slots { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: var(--muted); }
+.slots li { display: flex; align-items: center; gap: 8px; }
+.slots i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+/* Data-source ladder */
+.ladder { list-style: none; margin: 0; padding: 0; counter-reset: rung; border-top: 3px solid var(--ink); }
+.ladder li { counter-increment: rung; display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 16px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.ladder li::before { content: counter(rung); font-family: var(--font-display); font-weight: 800; font-size: 28px; line-height: 1; color: var(--accent); }
+.ladder li p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.ladder .tag { font-size: 12px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; padding: 4px 8px; border-radius: 6px; white-space: nowrap; }
+.ladder .tag.yes { background: color-mix(in srgb, var(--accent-2) 22%, var(--surface)); color: var(--ink); }
+.ladder .tag.wait { background: var(--wash); color: var(--muted); }
+.ladder .tag.no { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); color: var(--ink); }
+
+/* Changelog */
+.changelog { list-style: none; margin: 0; padding: 0; }
+.changelog li { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.changelog time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 15px; }
+
+/* About-template sections share a quiet rhythm */
+[data-theme="letterboxd"] section + section { margin-top: 56px; }
+.disclosure { padding: 18px 22px; border: 1px solid var(--line); border-left: 3px solid var(--accent-2); border-radius: 0 var(--radius-m, 10px) var(--radius-m, 10px) 0; background: var(--surface); }
+.disclosure p { margin: 0; }
+
+@media (max-width: 900px) { .slate { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .slate { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .slate .why { font-size: 11px; }
+  .ladder li { grid-template-columns: 2em minmax(0, 1fr); }
+  .ladder .tag { grid-column: 2; justify-self: start; }
+  .changelog li { grid-template-columns: 1fr; gap: 2px; }
+}

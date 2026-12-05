@@ -336,6 +336,76 @@
     };
   };
 
+  // ---------- Letterboxd Recs: three translucent dots that chase the cursor ----------
+  // Each dot has its own spring, so a fast move strings them out and a stop stacks them.
+  // Idle, they drift on slow orbits around a home point (deliberately not a straight row).
+  // Click: a ripple. Reduced motion: the three dots sit still at home.
+  ARTS.dots = function (ctx, api) {
+    var R = api.rand, w = 0, h = 0, home = { x: 0, y: 0 }, ripples = [];
+    var p = { active: false, x: 0, y: 0, time: 0 };
+    var dots = [
+      { key: 'accent',   k: 0.16, r: 0.36, phase: R() * 6.283, orbit: 0.9,  x: 0, y: 0, vx: 0, vy: 0 },
+      { key: 'accent-2', k: 0.09, r: 0.32, phase: R() * 6.283, orbit: 1.0,  x: 0, y: 0, vx: 0, vy: 0 },
+      { key: 'accent-3', k: 0.05, r: 0.29, phase: R() * 6.283, orbit: 1.15, x: 0, y: 0, vx: 0, vy: 0 }
+    ];
+    var spin = R() < 0.5 ? 1 : -1, third = null;
+    function readThird() {
+      // accent-3 is specific to this theme, so it is not in api.colors; read it from the element.
+      var cs = getComputedStyle(ctx.canvas.parentNode).getPropertyValue('--accent-3').trim();
+      third = cs ? hexToRgb(cs) : api.mix(api.colors.accent, api.colors['accent-2'], 0.5);
+    }
+    window.addEventListener('themechange', readThird);
+    readThird();
+    function color(d) { return d.key === 'accent-3' ? third : api.colors[d.key]; }
+    function target(d, t) {
+      if (p.active) return { x: p.x, y: p.y };
+      var a = t * 0.00022 * spin * d.orbit + d.phase, rad = Math.min(w, h) * 0.11;
+      return { x: home.x + Math.cos(a) * rad, y: home.y + Math.sin(a * 0.8) * rad * 0.7 };
+    }
+    return {
+      resize: function (W, H) {
+        w = W; h = H; home = { x: w * 0.74, y: h * 0.5 };
+        dots.forEach(function (d, i) { d.x = home.x + (i - 1) * 40; d.y = home.y + (i % 2 ? 24 : -18); });
+      },
+      pointer: function (np) {
+        if (!np.active) { p.active = false; return; }
+        p.x = np.x; p.y = np.y; p.time = np.time; p.active = true;
+      },
+      tap: function (x, y) { ripples.push({ x: x, y: y, r: 0, a: 0.9 }); if (ripples.length > 5) ripples.shift(); },
+      draw: function (dt, t) {
+        var step = api.reduced ? 1 : Math.min(2, dt / 16.667);
+        var dark = document.documentElement.getAttribute('data-mode') === 'dark';
+        var size = Math.max(54, Math.min(w, h) * 0.5);
+        ctx.save();
+        ctx.globalCompositeOperation = dark ? 'lighter' : 'multiply';
+        for (var i = 0; i < dots.length; i++) {
+          var d = dots[i], g = target(d, t);
+          if (api.reduced) { d.x = g.x; d.y = g.y; }
+          else {
+            // Critically-ish damped spring: stiffness k, damping scaled to k.
+            var ax = (g.x - d.x) * d.k, ay = (g.y - d.y) * d.k;
+            d.vx = (d.vx + ax * step) * Math.pow(1 - d.k * 1.9, step);
+            d.vy = (d.vy + ay * step) * Math.pow(1 - d.k * 1.9, step);
+            d.x += d.vx * step; d.y += d.vy * step;
+          }
+          var rad = size * d.r;
+          ctx.fillStyle = api.rgba(color(d), dark ? 0.55 : 0.42);
+          ctx.beginPath(); ctx.arc(d.x, d.y, rad, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        for (var k = ripples.length - 1; k >= 0; k--) {
+          var rp = ripples[k]; rp.r += dt * 0.45; rp.a *= Math.pow(0.975, step);
+          ctx.strokeStyle = api.rgba(api.colors.accent, rp.a); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+          if (rp.a < 0.03) ripples.splice(k, 1);
+        }
+        // Idle orbits never settle, so the loop runs while visible (the shared loop already
+        // pauses offscreen and on hidden tabs). Reduced motion draws once and stops.
+        return !api.reduced;
+      }
+    };
+  };
+
   window.Field = { register: function (name, f) { ARTS[name] = f; }, mount: mount };
   function init() { document.querySelectorAll('.field[data-art]').forEach(mount); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

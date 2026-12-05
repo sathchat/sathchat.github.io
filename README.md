@@ -5,6 +5,7 @@ Static site for GitHub Pages. No build step and no dependencies. Fonts are loade
 ## Structure
 - `index.html`, `projects/`, `about/`: site pages (site theme)
 - `projects/nba/`: NBA Market Lab (nba theme)
+- `projects/letterboxd/`: Letterboxd Recs (letterboxd theme, `dots` art); `IDEAS_FROM_SAM.md` there tracks credited ideas
 - `projects/nba/schedule-builder/`: schedule builder nested under NBA Market Lab, not listed as a standalone project. It writes the same CSV columns, game IDs and filename as the original.
 - `nba_game_input.html`: the original schedule builder, unchanged, so old links keep working
 - `colophon/`: explains the daily color formula and lets you preview any date
@@ -24,12 +25,14 @@ Static site for GitHub Pages. No build step and no dependencies. Fonts are loade
 4. Headline width and weight also vary inside the spec's ranges.
 
 Dark mode follows the visitor's system setting. Preview any day with `?theme-date=2027-03-14`.
-All dates in 2026–2028 × every spec × light/dark (4,384 palettes) were all unique, and none failed a contrast check.
+All dates in 2026–2028 × every spec × light/dark (6,576 palettes) were all unique, and none failed a contrast check.
 
 ## Adding a project with its own style
 1. Copy `projects/_template/` to `projects/<name>/`.
 2. In `assets/theme.js`, copy the `nba` entry in `SPECS` to a new `<name>` entry and change its ranges.
-   - `h: 'base'` follows the daily hue, `h: [lo, hi]` pins a hue range, `h: { shift: [lo, hi] }` offsets from the daily hue.
+   - `h: 'base'` follows the daily hue, `h: [lo, hi]` pins a hue range, `h: { shift: [lo, hi] }` offsets from the daily hue,
+     `h: { bands: 'dots', avoid: ['accent'] }` picks one of a named set of hue bands (see `BANDS`) not already used by the listed roles.
+   - Extra roles beyond the standard set (e.g. `accent3`) are exposed as CSS variables too (`--accent-3`).
    - Use a different `hueOffset` so the project's daily hue differs from the site's.
    - Set `fonts` (add the font files to `assets/fonts/` and `assets/fonts.css`).
 3. Set `<html data-theme="<name>">` on the project's pages.
