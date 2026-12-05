@@ -6,7 +6,7 @@ on the About page, and benchmarked against an alternative. Fill in the last colu
 
 | Idea | His approach | Our alternative | Benchmark result |
 | --- | --- | --- | --- |
-| Rating model | SVD (Surprise) on scraped ratings | SVD++ / ALS (implicit) / LightFM with TMDB side features | — |
+| Rating model | SVD (Surprise) on scraped ratings | SVD++ / ALS (implicit) / LightFM with Wikidata side features | — |
 | New users without retraining | Fold-in: project a new user's ratings onto learned item factors | Fold-in vs. few-step ALS refit vs. item-kNN cold path; compare RMSE and latency | — |
 | Candidate size | Score all films, sort | ~500 candidates from CF + content similarity, then re-rank | — |
 | Popularity control | Slider that filters by number of ratings | Popularity slider kept; add diversity/equity slider (0 = his behavior) | — |
@@ -16,4 +16,5 @@ on the About page, and benchmarked against an alternative. Fill in the last colu
 | Username lookup | Exact match or fail | Fuzzy "Did you mean" over a consented index (RapidFuzz / SymSpell) | top-1 / top-3 hit rate, latency < 50 ms |
 
 Sources checked on 2026-12-05: Letterboxd Terms of Use §6 (no automated access), Letterboxd API page (no access for
-recommendation or personal projects at this time).
+recommendation or personal projects at this time), TMDB API Terms §1.C (no use in ML applications), so film metadata
+comes from Wikidata (CC0).
