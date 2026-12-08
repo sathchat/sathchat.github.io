@@ -46,6 +46,19 @@
     wake.querySelector('[data-embed-open]').href = src;
   }
 
+  // The dashboard reports its full height (a number only), and the frame grows to fit, so the
+  // page is the only thing that scrolls. Messages from anywhere but the dashboard are ignored.
+  window.addEventListener('message', function (e) {
+    var base = embed && embed.getAttribute('data-dash-url');
+    if (!base || e.origin !== new URL(base).origin) return;
+    var d = e.data;
+    if (!d || d.type !== 'job-search-dash:height' || typeof d.height !== 'number') return;
+    var h = Math.max(300, Math.min(20000, Math.round(d.height)));
+    var frame = embed.querySelector('iframe');
+    frame.style.height = h + 'px';
+    frame.setAttribute('scrolling', 'no');
+  });
+
   load();
   window.addEventListener('themechange', load);
 })();
