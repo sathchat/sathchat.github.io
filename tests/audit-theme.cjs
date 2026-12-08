@@ -4,7 +4,7 @@ const Theme = require('../assets/theme.js');
 let count=0;const unique=new Set();
 for(let d=new Date(Date.UTC(2026,0,1));d<new Date(Date.UTC(2029,0,1));d.setUTCDate(d.getUTCDate()+1)){
  const day=d.toISOString().slice(0,10);
- for(const s of ['site','nba','letterboxd']) for(const mode of ['light','dark']){
+ for(const s of ['site','nba','letterboxd','jobs']) for(const mode of ['light','dark']){
   const t=Theme.generate(s,day,mode);count++;
   const key=s+mode+JSON.stringify(t.palette);assert(!unique.has(key), 'Repeated palette '+day);unique.add(key);
   for(const [a,b,threshold] of Theme.RULES)
@@ -13,5 +13,5 @@ for(let d=new Date(Date.UTC(2026,0,1));d<new Date(Date.UTC(2029,0,1));d.setUTCDa
   assert(Theme.contrast(buttonFg,t.oklch.accent)>=4.5-0.00001, `${day} ${s} ${mode} button`);
  }
 }
-assert.equal(count,6576);
+assert.equal(count,8768);
 console.log('PASS',count,'distinct palettes and all declared contrast rules');
