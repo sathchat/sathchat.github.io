@@ -406,6 +406,76 @@
     };
   };
 
+
+  // ---------- Job Search art: banknote guilloche + a field of dollar signs ----------
+  // Behind: engraved-style wave bands like the border of a bill, drifting slowly.
+  // In front: a grid of $ glyphs. Near the cursor they grow and turn green; a click
+  // flips them like coins in a ring that spreads out. Seeded daily like the other art.
+  ARTS.money = function (ctx, api) {
+    var R = api.rand, w = 0, h = 0, cells = [], flips = [];
+    var spacing = 34 + Math.floor(R() * 8), bands = 3 + Math.floor(R() * 2);
+    var waves = [];
+    for (var b = 0; b < bands; b++) waves.push({ y: (b + 0.5) / bands, amp: 10 + R() * 14, k: 0.012 + R() * 0.01,
+      lines: 7 + Math.floor(R() * 4), phase: R() * 6.283, speed: (R() < 0.5 ? -1 : 1) * (0.00018 + R() * 0.0002) });
+    var p = { active: false, x: -999, y: -999 };
+    function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+    return {
+      resize: function (W, H) {
+        w = W; h = H; cells = [];
+        var row = 0;
+        for (var y = spacing * 0.6; y < h; y += spacing, row++)
+          for (var x = (row % 2 ? spacing : spacing / 2); x < w; x += spacing)
+            cells.push({ x: x, y: y, e: 0, spin: 0, tilt: (R() - 0.5) * 0.5, gold: R() < 0.08 });
+      },
+      pointer: function (np) { p.active = !!np.active; p.x = np.x; p.y = np.y; },
+      tap: function (x, y) { flips.push({ x: x, y: y, r: 0 }); if (flips.length > 5) flips.shift(); },
+      draw: function (dt, t) {
+        var step = api.reduced ? 1 : Math.min(2, dt / 16.667);
+        var ink = api.colors.ink, green = api.colors.accent, gold = api.colors['accent-2'];
+        // Guilloche bands: several phase-shifted sines per band, crossing into a lattice.
+        ctx.lineWidth = 1;
+        for (var i = 0; i < waves.length; i++) {
+          var wv = waves[i], cy = wv.y * h, ph = wv.phase + (api.reduced ? 0 : t * wv.speed);
+          for (var l = 0; l < wv.lines; l++) {
+            var off = (l / wv.lines) * Math.PI * 2;
+            ctx.strokeStyle = api.rgba(green, 0.14 + 0.06 * Math.sin(off));
+            ctx.beginPath();
+            for (var x = 0; x <= w; x += 6) {
+              var y = cy + Math.sin(x * wv.k + ph + off) * wv.amp + Math.sin(x * wv.k * 2.7 - ph * 1.3) * wv.amp * 0.35;
+              if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        }
+        for (var f = flips.length - 1; f >= 0; f--) { flips[f].r += dt * 0.5; if (flips[f].r > Math.max(w, h) * 1.3) flips.splice(f, 1); }
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var font = getComputedStyle(document.documentElement).getPropertyValue('--font-display').trim() || 'sans-serif';
+        for (var c = 0; c < cells.length; c++) {
+          var q = cells[c], dx = p.x - q.x, dy = p.y - q.y;
+          var near = p.active ? Math.exp(-(dx * dx + dy * dy) / (2 * 120 * 120)) : 0;
+          for (var k = 0; k < flips.length; k++) {
+            var d = Math.abs(Math.hypot(q.x - flips[k].x, q.y - flips[k].y) - flips[k].r);
+            if (d < 18 && q.spin <= 0) q.spin = 1;
+          }
+          q.e += (near - q.e) * (api.reduced ? 1 : Math.min(1, 0.15 * step));
+          if (q.spin > 0) q.spin = Math.max(0, q.spin - dt * 0.0016);
+          var bob = api.reduced ? 0 : Math.sin(t * 0.0011 + q.x * 0.03 + q.y * 0.05) * 1.5;
+          var size = 16 + q.e * 16;
+          var col = q.gold ? gold : api.mix(ink, green, clamp(q.e * 1.4 + q.spin, 0, 1));
+          ctx.save();
+          ctx.translate(q.x, q.y + bob);
+          ctx.rotate(q.tilt * (1 - q.e));
+          ctx.scale(Math.cos(q.spin * Math.PI * 2) || 0.05, 1);
+          ctx.fillStyle = api.rgba(col, clamp(0.22 + q.e * 0.7 + q.spin * 0.5, 0, 0.95));
+          ctx.font = '700 ' + size.toFixed(1) + 'px ' + font;
+          ctx.fillText('$', 0, 0);
+          ctx.restore();
+        }
+        return !api.reduced;
+      }
+    };
+  };
+
   window.Field = { register: function (name, f) { ARTS[name] = f; }, mount: mount };
   function init() { document.querySelectorAll('.field[data-art]').forEach(mount); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
