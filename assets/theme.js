@@ -96,6 +96,40 @@
       }
     },
 
+    // Job Search: ledger paper (faint green-gray, like a columnar pad) with ink-blue type.
+    // The accent is today's hue, so the Sankey and tiles change color with the site.
+    jobs: {
+      label: 'Job Search',
+      hueOffset: 113,
+      chromaCaps: [{ from: 85, to: 130, max: 0.11 }],
+      fonts: {
+        display: "'Archivo', ui-sans-serif, system-ui, sans-serif",
+        body: "'Archivo', ui-sans-serif, system-ui, sans-serif",
+        wdth: [88, 108],
+        wght: [620, 780]
+      },
+      light: {
+        paper:   { h: [150, 175], L: [0.960, 0.975], C: [0.010, 0.020] },
+        surface: { h: [150, 175], L: [0.988, 0.996], C: [0.003, 0.008] },
+        wash:    { h: [150, 175], L: [0.930, 0.948], C: [0.018, 0.030] },
+        line:    { h: [150, 175], L: [0.860, 0.890], C: [0.020, 0.035] },
+        ink:     { h: [250, 265], L: [0.20, 0.25],   C: [0.035, 0.060] },
+        muted:   { h: [230, 260], L: [0.46, 0.51],   C: [0.020, 0.040] },
+        accent:  { h: 'base',     L: [0.42, 0.50],   C: [0.10, 0.16] },
+        accent2: { h: { shift: [150, 210] }, L: [0.56, 0.66], C: [0.08, 0.13] }
+      },
+      dark: {
+        paper:   { h: [200, 240], L: [0.17, 0.20],   C: [0.012, 0.024] },
+        surface: { h: [200, 240], L: [0.21, 0.235],  C: [0.014, 0.026] },
+        wash:    { h: [200, 240], L: [0.245, 0.27],  C: [0.020, 0.035] },
+        line:    { h: [200, 240], L: [0.31, 0.345],  C: [0.016, 0.030] },
+        ink:     { h: [150, 175], L: [0.93, 0.96],   C: [0.006, 0.016] },
+        muted:   { h: [150, 200], L: [0.70, 0.75],   C: [0.012, 0.028] },
+        accent:  { h: 'base',     L: [0.72, 0.80],   C: [0.10, 0.15] },
+        accent2: { h: { shift: [150, 210] }, L: [0.60, 0.70], C: [0.08, 0.13] }
+      }
+    },
+
     // Letterboxd Recs: blue-leaning slate (never a true neutral gray) with three "dots":
     // orange, green and blue hue bands. Each day one band leads (accent), the other two
     // fill accent-2 and accent-3, so the trio is always present and never the same order.

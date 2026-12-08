@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en" data-theme="jobs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Search, in the Open · Sathvik Chatta</title>
+<meta name="description" content="A live dashboard of my 2026 job search: where every application went, how long replies take, and what I’m learning, with private details kept out.">
+<meta property="og:title" content="Job Search, in the Open · Sathvik Chatta">
+<meta property="og:description" content="Where every application went, how long replies take, and what I’m learning. Private details kept out.">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="../../assets/fonts.css">
+<!-- theme.js runs before first paint so there is no flash of the wrong colors -->
+<script src="../../assets/theme.js"></script>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/projects/jobs.css">
+<script src="../../assets/field.js" defer></script>
+<script src="job-search.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site"><div class="shell">
+<a class="brand" href="../../">SC<span>.</span></a>
+<nav class="main" aria-label="Main"><a href="../../">Home</a><a href="../../projects/" aria-current="page">Projects</a><a href="../../about/">About</a></nav>
+</div></header>
+<main id="main">
+<div class="masthead">
+<div class="field" data-art="flow" aria-hidden="true"><canvas></canvas></div>
+<div class="shell">
+<p class="crumbs"><a href="../">Projects</a> / Job Search, in the Open</p>
+<h1>Job search, in the open.</h1>
+<p class="lead">Every application I’ve sent this season, where it went, and how long the answers took. It’s the same data I use to plan my week, with anything private left out.</p>
+<p class="status-pill"><b>Status: live, updated weekly.</b> <span data-as-of>Data as of this week.</span></p>
+<div class="art-hint"><span>✳ &nbsp; Move your mouse: the lines bend · Click for a ripple</span><button type="button" class="motion-toggle" data-field-toggle aria-pressed="false">Pause motion</button></div>
+</div>
+</div>
+
+<div class="shell">
+
+<section aria-labelledby="numbers">
+<h2 id="numbers">The numbers so far</h2>
+<div class="tiles" data-tiles>
+<div class="tile"><b data-k="applications">72</b><span>applications sent</span></div>
+<div class="tile"><b data-k="still_open">39</b><span>still open</span></div>
+<div class="tile"><b data-k="heard_back_pct">40%</b><span>heard back at all</span></div>
+<div class="tile"><b data-k="past_application_stage">7</b><span>got past the application</span></div>
+<div class="tile"><b data-k="median_days_to_decision">5.5 days</b><span>median wait for a decision</span></div>
+</div>
+</section>
+
+<section aria-labelledby="dash">
+<h2 id="dash">The dashboard</h2>
+<div class="prose">
+<p>Filter by sector, role track or level. The headline chart is a Sankey: each band is one group of applications, flowing from role track through each stage it reached to where it stands now. The dashboard wears today’s site colors.</p>
+</div>
+<div class="embed" data-embed data-dash-url="">
+<p class="embed-note" data-embed-note>The live dashboard is on its way. The tiles above are current in the meantime.</p>
+<iframe title="Job search dashboard" loading="lazy" hidden></iframe>
+</div>
+<p class="small muted" data-embed-wake hidden>Hosted on a free server that naps when nobody’s looking. If it’s blank, give it about a minute to wake up. <a class="text-link" data-embed-open href="#" target="_blank" rel="noopener">Open it in its own tab</a>.</p>
+</section>
+
+<section>
+<h2>What you can see</h2>
+<div class="prose">
+<ul>
+<li><strong>Where every application went.</strong> A Sankey from role track to the furthest stage reached (online assessment, recruiter screen, interviews, offer) to the current outcome.</li>
+<li><strong>Pace.</strong> Applications sent per week, and how many were still open, rejected or closed at the end of each week.</li>
+<li><strong>Waiting.</strong> A “still waiting” curve: the share of applications with no reply of any kind after a given number of days.</li>
+<li><strong>Speed of decisions</strong> by sector, and <strong>outcomes</strong> by role track.</li>
+<li><strong>Posted pay ranges</strong> by track, from the ranges employers publish in their postings.</li>
+<li>A <strong>table view</strong> of every row behind the charts, for anyone who’d rather read numbers than colors.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>How it works</h2>
+<div class="prose">
+<p>I track the search in a Google Sheet: one row per application and an activity log with one row per email or event (applied, assessment invited, rejected and so on), linked by an ID. Once a week a script turns those two tabs into a small public snapshot, checks it for anything private, and the dashboard reads only that snapshot.</p>
+<p>The “still waiting” curve is a Kaplan–Meier estimate. An application that hasn’t heard back yet counts for as long as it has been open and no longer, so recent applications don’t make employers look slower or faster than they are. The curve stops once fewer than five applications are left to follow.</p>
+</div>
+</section>
+
+<section>
+<h2>Data and privacy</h2>
+<div class="prose">
+<p>The data is mine: my own tracker and my own inbox. Nothing is scraped from job boards or company sites. The public snapshot keeps only what the charts need:</p>
+<ul>
+<li>No job titles, requisition numbers, links, notes, recruiter names or salary asks.</li>
+<li>No exact dates. Everything is grouped by week, and durations are whole days.</li>
+<li>Sectors with fewer than three applications are folded into “Other”.</li>
+<li>Employers are listed below as plain names. Outcomes are shown by sector and track, never next to a company’s name.</li>
+</ul>
+<p>An automated test fails the build if the snapshot ever contains a date, link, email address, phone number, requisition number or a field it shouldn’t.</p>
+</div>
+<details class="employers mt-m">
+<summary>Employers I’ve applied to this season (<span data-employer-count>52</span>)</summary>
+<p class="employer-list" data-employers>Loading…</p>
+</details>
+</section>
+
+<section>
+<h2>Fairness and limitations</h2>
+<div class="prose">
+<ul>
+<li>This is one person’s search, not a sample of the market. Don’t read it as how any company treats applicants in general.</li>
+<li>Some application dates come from the first email I logged, so a few early weeks run slightly late; five applications have no known date and are left out of the timing charts.</li>
+<li>Groups are small. A sector with four applications can swing a lot on one reply.</li>
+<li>Pay ranges are what postings advertise, shown only where at least three postings in a track list one. They aren’t offers.</li>
+<li>“No reply” means no email I’ve logged yet. Some of those roles are still being reviewed.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>How this was built</h2>
+<div class="prose">
+<p>Python all the way through: a small snapshot script, Plotly for the charts and Dash for the filters, hosted on Render. This page is plain HTML, CSS and JS on GitHub Pages, and passes today’s palette to the dashboard so the two match. The categorical colors in the charts were checked for colorblind separation, and every chart has a table view. Dashboard code lives in its own repository.</p>
+</div>
+<div class="disclosure mt-m">
+<p><strong>Built with AI.</strong> I build my projects with help from AI assistants (Claude and ChatGPT). They help me write code, draft text, and iterate on designs. The ideas, the data science decisions, the evaluation, and the final calls are mine, and I review what ships. I say this up front because how something was made should be easy to know, especially when you’re interacting with it. Where a feature itself uses AI, it’s labeled where you see it.</p>
+</div>
+</section>
+
+<section>
+<h2>Credits and prior work</h2>
+<div class="prose">
+<ul>
+<li>The stage and keyword taxonomy started in an earlier class project of mine on student interview pipelines; the parts that held up were reused here.</li>
+<li>Charts by <a href="https://plotly.com/python/">Plotly</a> and <a href="https://dash.plotly.com/">Dash</a> (MIT license).</li>
+<li>Kaplan–Meier estimator: E. L. Kaplan and P. Meier, <em>Nonparametric Estimation from Incomplete Observations</em> (1958).</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>Status and changelog</h2>
+<ul class="changelog">
+<li><time datetime="2026-12-08">Dec 8, 2026</time><span>Page and dashboard built. Tracker cleaned up: every application and email now share an ID, with dropdowns for status, sector, track and level.</span></li>
+</ul>
+<div class="prose mt-m">
+<p><strong>Next:</strong> weekly refresh from my inbox, and an interviews view once interviews start.</p>
+</div>
+</section>
+
+<section>
+<h2>Contact</h2>
+<p><a class="text-link" href="https://github.com/sathchat">GitHub</a></p>
+</section>
+
+</div>
+</main>
+<footer class="site"><div class="shell footer-row">
+<span>© 2026 Sathvik Chatta. Code on <a href="https://github.com/sathchat">GitHub</a>.</span>
+<a href="../../colophon/"><span class="swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span data-theme-kind>Today’s colors</span>: <span data-theme-readout>generated daily</span></a>
+</div></footer>
+</body>
+</html>

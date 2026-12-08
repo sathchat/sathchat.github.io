@@ -1,0 +1,43 @@
+/* Job Search: ledger paper and a single accent that follows the day's hue.
+   Colors come from the "jobs" spec in theme.js; this file only adds the project's shape and type. */
+[data-theme="jobs"] h1, [data-theme="jobs"] h2, [data-theme="jobs"] h3,
+[data-theme-scope="jobs"] h3 { letter-spacing: -0.015em; line-height: 1.04; font-stretch: 92%; }
+[data-theme="jobs"] h1 { font-size: clamp(42px, 6vw, 80px); }
+[data-theme="jobs"] h2 { font-size: clamp(26px, 3.4vw, 38px); }
+[data-theme="jobs"] .brand { font-family: var(--font-display); }
+
+/* Ledger rule under the masthead: thin columns, like a bookkeeping pad */
+[data-theme="jobs"] .masthead { border-bottom: 3px double var(--line); }
+
+.status-pill { display: inline-block; padding: 7px 14px; line-height: 1.4; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; color: var(--muted); background: var(--surface); margin-top: 18px; }
+.status-pill b { color: var(--ink); font-weight: 600; }
+
+/* KPI tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 10px; padding: 14px 16px; }
+.tile b { display: block; font-family: var(--font-display); font-size: clamp(26px, 3vw, 36px); font-weight: 750; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink); line-height: 1.05; }
+.tile span { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
+
+/* Dashboard embed */
+.embed { position: relative; margin-top: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); overflow: hidden; min-height: 140px; }
+.embed iframe { display: block; width: 100%; height: 2050px; border: 0; }
+.embed-note { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; color: var(--muted); text-align: center; pointer-events: none; }
+.embed.loaded .embed-note { display: none; }
+.embed iframe[hidden] { display: none; }
+@media (max-width: 900px) { .embed iframe { height: 3900px; } }
+.small { font-size: 14px; }
+.muted { color: var(--muted); }
+
+/* Employers */
+.employers { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.employers summary { cursor: pointer; font-weight: 600; }
+.employer-list { margin: 10px 0 0; line-height: 1.8; color: var(--ink); }
+
+/* Changelog and AI disclosure (same shape as the other project pages) */
+.changelog { list-style: none; margin: 0; padding: 0; }
+.changelog li { display: grid; grid-template-columns: 7em minmax(0, 1fr); gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.changelog time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 15px; }
+.disclosure { padding: 18px 22px; border: 1px solid var(--line); border-left: 3px solid var(--accent-2); border-radius: 0 var(--radius-m, 10px) var(--radius-m, 10px) 0; background: var(--surface); }
+.disclosure p { margin: 0; }
+@media (max-width: 640px) { .changelog li { grid-template-columns: 1fr; gap: 2px; } }
+[data-theme="jobs"] section + section { margin-top: 56px; }
