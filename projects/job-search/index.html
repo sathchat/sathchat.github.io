@@ -36,6 +36,37 @@
 
 <div class="shell">
 
+<section aria-labelledby="loop">
+<h2 id="loop">The search loop</h2>
+<p>This isn&#8217;t only a scoreboard. Every round, what the applications and listings show decides what I search for next: which keywords, which cities, which job sites. Then a bot brings back 15 to 25 fresh postings. At least half are strict data science or quant roles, and the rest match my skills. Each recommendation says how strong its evidence is, with the counts behind it.</p>
+<figure class="loop">
+<svg class="loop-diagram" viewBox="0 0 760 316" role="img" aria-labelledby="loop-title">
+<title id="loop-title">The search loop: find leads, apply, hear back, analyse, recommend, search again</title>
+<defs><marker id="loop-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="loop-title" x="32" y="40">Every round of applications decides how the next round searches</text>
+<g class="loop-lines">
+<path d="M232 112H280"/><path d="M480 112H528"/><path d="M628 148V216"/>
+<path d="M528 252H480"/><path d="M280 252H232"/><path d="M132 216V148"/>
+</g>
+<g class="loop-step"><rect x="32" y="76" width="200" height="72" rx="8"/><text class="loop-name" x="132" y="100">Triage leads</text><text x="132" y="118">15 to 25 new postings a round;</text><text x="132" y="134">I pick the ones to apply to</text></g>
+<g class="loop-step"><rect x="280" y="76" width="200" height="72" rx="8"/><text class="loop-name" x="380" y="100">Apply</text><text x="380" y="118">One row per application</text><text x="380" y="134">in the tracker sheet</text></g>
+<g class="loop-step"><rect x="528" y="76" width="200" height="72" rx="8"/><text class="loop-name" x="628" y="100">Hear back</text><text x="628" y="118">Replies, tests, rejections</text><text x="628" y="134">logged in the activity log</text></g>
+<g class="loop-step"><rect x="528" y="216" width="200" height="72" rx="8"/><text class="loop-name" x="628" y="240">Analyse</text><text x="628" y="258">Listing text and outcomes:</text><text x="628" y="274">what replied, what didn&#8217;t</text></g>
+<g class="loop-step main"><rect x="280" y="216" width="200" height="72" rx="8"/><text class="loop-name" x="380" y="240">Recommend</text><text x="380" y="258">Keywords, metros, sources,</text><text x="380" y="274">each with its evidence</text></g>
+<g class="loop-step"><rect x="32" y="216" width="200" height="72" rx="8"/><text class="loop-name" x="132" y="240">Search bot</text><text x="132" y="258">Searches job sites with</text><text x="132" y="274">the new terms each round</text></g>
+</svg>
+<ol class="loop-steps">
+<li><b>Triage leads.</b> 15 to 25 new postings a round; I pick the ones to apply to.</li>
+<li><b>Apply.</b> One row per application in the tracker sheet.</li>
+<li><b>Hear back.</b> Replies, tests and rejections go in the activity log.</li>
+<li><b>Analyse.</b> Listing text and outcomes: what replied and what didn&#8217;t.</li>
+<li><b>Recommend.</b> Keywords, cities and job sites, each with its evidence.</li>
+<li><b>Search bot.</b> Searches job sites with the new terms, then the loop starts again.</li>
+</ol>
+<figcaption class="small muted">Round 1 is under way. The recommendations and the bot are being built now; this page will show each round as it lands.</figcaption>
+</figure>
+</section>
+
 <section aria-labelledby="numbers">
 <h2 id="numbers">The numbers so far</h2>
 <div class="tiles" data-tiles>
@@ -136,10 +167,11 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-08">Dec 8, 2026</time><span>Became a loop: the page now shows how each round of applications decides the next search. Added what the job listings ask for, a map of where the jobs are, and a money-green look.</span></li>
 <li><time datetime="2026-12-08">Dec 8, 2026</time><span>Page and dashboard built. Tracker cleaned up: every application and email now share an ID, with dropdowns for status, sector, track and level.</span></li>
 </ul>
 <div class="prose mt-m">
-<p><strong>Next:</strong> weekly refresh from my inbox, and an interviews view once interviews start.</p>
+<p><strong>Next:</strong> search recommendations with their evidence, a bot that brings back 15 to 25 postings each round, a list of the job sites that have produced roles, and an interviews view once interviews start.</p>
 </div>
 </section>
 
