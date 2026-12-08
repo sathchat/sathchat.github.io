@@ -41,3 +41,19 @@
 .disclosure p { margin: 0; }
 @media (max-width: 640px) { .changelog li { grid-template-columns: 1fr; gap: 2px; } }
 [data-theme="jobs"] section + section { margin-top: 56px; }
+
+/* Search loop diagram: drawn in today's palette; a numbered list replaces it on narrow screens */
+.loop { margin: 16px 0 0; }
+.loop-diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+.loop-title { font-family: var(--font-display); font-size: 17px; font-weight: 650; fill: var(--ink); }
+.loop-lines path { fill: none; stroke: var(--muted); stroke-width: 1.25; marker-end: url(#loop-arrow); }
+#loop-arrow path { fill: var(--muted); }
+.loop-step rect { fill: var(--surface); stroke: var(--line); stroke-width: 1.25; }
+.loop-step text { font-size: 12px; fill: var(--muted); text-anchor: middle; }
+.loop-step .loop-name { font-size: 14px; font-weight: 650; fill: var(--ink); }
+.loop-step.main rect { fill: color-mix(in srgb, var(--accent) 12%, var(--surface)); stroke: var(--accent); stroke-width: 2; }
+.loop-step.main text { fill: var(--ink); }
+.loop-steps { display: none; margin: 0; padding-left: 1.3em; line-height: 1.6; }
+.loop-steps li { padding: 4px 0; }
+.loop figcaption { margin-top: 8px; }
+@media (max-width: 640px) { .loop-diagram { display: none; } .loop-steps { display: block; } }
