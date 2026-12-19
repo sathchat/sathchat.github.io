@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Letterboxd Recs · Sathvik Chatta</title>
-<meta name="description" content="A Letterboxd movie recommender that covers all of your taste, not just the most predictable hits. Consent-first, with a group mode for movie night.">
+<meta name="description" content="A Letterboxd movie recommender: your 12 best matches, with guaranteed room for the directors, languages and genres you clearly love. Consent-first, with a group mode for movie night.">
 <meta property="og:title" content="Letterboxd Recs · Sathvik Chatta">
 <meta property="og:description" content="Recommendations that cover all of your taste. Consent-first, with a group mode for movie night.">
 <meta property="og:type" content="website">
@@ -27,7 +27,7 @@
 <div class="shell">
 <p class="crumbs"><a href="../">Projects</a> / <span class="dots-mark" aria-hidden="true"><i></i><i></i><i></i></span>Letterboxd Recs</p>
 <h1>Recommendations that cover all of your taste.</h1>
-<p class="lead">Twelve films picked to cover everything you love: your strongest matches, your favorite genres, directors, countries and languages, plus one step just outside your usual. Bring friends into a room and get a slate the whole group can agree on.</p>
+<p class="lead">Twelve films: your strongest matches first. If your history shows real range in directors, languages or genres, the slate guarantees a seat for the top one it would otherwise leave out. Bring friends into a room and get a slate the whole group can agree on.</p>
 <p class="status-pill"><b>Status: in progress.</b> Nothing to try yet. This page is the plan, kept honest as it changes.</p>
 <div class="art-hint"><span>✳ &nbsp; Move your mouse: the dots follow · Click for a ripple</span><button type="button" class="motion-toggle" data-field-toggle aria-pressed="false">Pause motion</button></div>
 </div>
@@ -40,6 +40,8 @@
 <div class="prose">
 <ul>
 <li>Upload your Letterboxd export (or, once you’ve done that, just type your username) and get a 12-film slate, each film with the reason it’s there.</li>
+<li>See your taste profile from the export alone: how you rate, which decades and years you watch, and your director, language and genre mix. It’s computed in your browser; the file never leaves your device unless you opt in.</li>
+<li>Get a “watch next” slate drawn from your own watchlist, which works before the model has learned from anyone else.</li>
 <li>Tune it: popularity, diversity, speed, max runtime.</li>
 <li>Find friends even if you misspell their username: <em>Did you mean @…?</em></li>
 <li>Plan movie night in a shared room: one slate for a house of six, with every member’s taste given a seat.</li>
@@ -51,31 +53,46 @@
 <section>
 <h2>How it works</h2>
 <div class="prose">
-<p>A collaborative-filtering model learns from rating patterns across consenting users, and a content model links films by genre, people, country, language and rare shared themes. A balancing step then builds your slate so no single part of your taste, and no single film industry, crowds out the rest. Someone who mostly watches Telugu or Korean films shouldn’t get buried under Hollywood.</p>
-<p>The starting slate template looks like this. The numbers are a first guess; they get tuned with data, and you’ll be able to move them yourself.</p>
+<p>A collaborative-filtering model learns from rating patterns across consenting users, and a content model links films by genre, people, country, language and rare shared themes. Those scores rank every film you haven’t seen. Then a light balancing step makes sure the parts of your taste you clearly care about aren’t crowded out by whichever film industry has the most data.</p>
+<p><strong>The slate starts as your 12 best matches</strong>, ranked purely by predicted score. Then three checks run, one each for directors, languages and genres. A check only does anything if your own history clears a <em>minimum</em> of variety in that area. When it does, the slate makes sure it includes the leading director, language or genre that the top 12 left out, using the best-scoring unseen film from it, in place of the lowest-ranked pick.</p>
+<p>So someone who mostly watches English films but also rates a lot of Telugu and Korean ones gets a Telugu pick guaranteed, even when the model’s raw scores favor Hollywood. Someone who only watches one kind of film just gets their 12 best matches, with nothing forced in.</p>
 </div>
-<ol class="slate" aria-label="Illustration of the 12-slot slate template">
-<li data-slot="score"><span class="why"><b>Best match</b>Predicted score</span></li>
-<li data-slot="score"><span class="why"><b>Best match</b>Predicted score</span></li>
-<li data-slot="score"><span class="why"><b>Best match</b>Predicted score</span></li>
-<li data-slot="score"><span class="why"><b>Best match</b>Predicted score</span></li>
-<li data-slot="score"><span class="why"><b>Best match</b>Predicted score</span></li>
-<li data-slot="genre"><span class="why"><b>Your genre</b>Top genre #1</span></li>
-<li data-slot="genre"><span class="why"><b>Your genre</b>Top genre #2</span></li>
-<li data-slot="genre"><span class="why"><b>Your genre</b>Top genre #3</span></li>
-<li data-slot="people"><span class="why"><b>Your people</b>Favorite director’s unseen films</span></li>
-<li data-slot="place"><span class="why"><b>Your cinema</b>Favorite country or industry</span></li>
-<li data-slot="theme"><span class="why"><b>Your themes</b>Language or rare shared theme</span></li>
-<li data-slot="stretch"><span class="why"><b>Stretch</b>One step outside, never random</span></li>
+<ol class="slate" aria-label="Illustration of the 12-slot slate: 9 to 12 best matches, plus up to 3 minimum slots">
+<li data-slot="score"><span class="why"><b>Best match</b>#1</span></li>
+<li data-slot="score"><span class="why"><b>Best match</b>#2</span></li>
+<li data-slot="score"><span class="why"><b>Best match</b>#3</span></li>
+<li data-slot="score"><span class="why"><b>Best match</b>#4</span></li>
+<li data-slot="score"><span class="why"><b>Best match</b>#5</span></li>
+<li data-slot="score"><span class="why"><b>Best match</b>#6</span></li>
+<li data-slot="score"><span class="why"><b>Best match</b>#7</span></li>
+<li data-slot="score"><span class="why"><b>Best match</b>#8</span></li>
+<li data-slot="score"><span class="why"><b>Best match</b>#9</span></li>
+<li data-slot="minimum"><span class="why"><b>Director minimum</b>Or best match #10</span></li>
+<li data-slot="minimum-2"><span class="why"><b>Language minimum</b>Or best match #11</span></li>
+<li data-slot="minimum-3"><span class="why"><b>Genre minimum</b>Or best match #12</span></li>
 </ol>
 <ul class="slots" aria-hidden="true">
-<li><i style="background:var(--accent)"></i>5 pure accuracy</li>
-<li><i style="background:var(--accent-2)"></i>3 top genres (or subgenres, if your taste is narrow)</li>
-<li><i style="background:var(--accent-3)"></i>1 director · 1 country · 1 language/theme</li>
-<li><i style="border:1.5px dashed var(--accent)"></i>1 stretch</li>
+<li><i style="background:var(--accent)"></i>Best matches by predicted score</li>
+<li><i style="border:1.5px dashed var(--accent-3)"></i>A minimum slot only appears when your history earns it; otherwise it stays a best match</li>
 </ul>
 <div class="prose mt-m">
-<p>Version two replaces the fixed slots with <em>calibrated recommendations</em> (Steck, 2018): pick the slate that maximizes predicted score while keeping its genre, country and language mix close to your own. I’ll compare the two offline and publish the trade-off as a curve: accuracy lost against coverage gained.</p>
+<p>Here is what each check looks for. The numbers are a first guess: they get tuned on real exports, and you’ll be able to move them yourself.</p>
+</div>
+<table class="rules">
+<thead><tr><th scope="col">Check</th><th scope="col">Your minimum of variety</th><th scope="col">What gets a guaranteed seat</th></tr></thead>
+<tbody>
+<tr><th scope="row">Directors</th><td>At least 3 directors you’ve watched 3 or more films by</td><td>Your top director (most watched, weighted by how you rate them) with no film in the top 12</td></tr>
+<tr><th scope="row">Languages</th><td>At least 2 languages besides your most-watched one, each 5% or more of what you watch</td><td>Your top language with no film in the top 12</td></tr>
+<tr><th scope="row">Genres</th><td>At least 4 genres, each 10% or more of what you watch</td><td>Your top genre with no film in the top 12</td></tr>
+</tbody>
+</table>
+<div class="prose mt-m">
+<ul>
+<li>At most one swap per check, so at least 9 of the 12 are always pure best matches.</li>
+<li>If the top 12 already includes your leader, nothing is swapped: the minimum is met.</li>
+<li>Every swapped film says so on its card (“here because you watch a lot of Telugu cinema”), so it’s never a mystery.</li>
+</ul>
+<p>I’ll compare this against two baselines offline: plain top 12, and <em>calibrated recommendations</em> (Steck, 2018), which keeps the whole slate’s mix close to yours. The result gets published as a curve: accuracy lost against coverage gained.</p>
 </div>
 </section>
 
@@ -104,7 +121,7 @@
 <ul>
 <li>Data for some film cultures will be thin for a long time, so recommendations there are less certain and the model will miss.</li>
 <li>Popular films still have an edge: more ratings means more signal. The diversity slider trades some accuracy for coverage, and I’ll publish how much.</li>
-<li>The slate covers <em>your</em> taste. It doesn’t push any particular cinema on anyone; a stretch pick is one adjacent step, never a lecture.</li>
+<li>The slate covers <em>your</em> taste. It doesn’t push any particular cinema on anyone: a minimum slot only ever comes from a director, language or genre you already watch a lot of.</li>
 <li>Adult-industry titles are excluded from the catalog in version one, and cards are text-only for now (no posters). Nothing illegal is ever shown, under any setting.</li>
 <li>Everything on this page about terms and law is my reading as a student, not legal advice; I’ll re-check before launch.</li>
 </ul>
@@ -128,7 +145,7 @@
 <li><strong>Sam Learner</strong>’s <a href="https://github.com/sdl60660/letterboxd_recommendations">Letterboxd Recommendations</a> (GPL-3.0): the baseline SVD approach, the opt-in consent pattern and the popularity slider. No code is copied; each idea taken is reimplemented, credited and benchmarked against an alternative.</li>
 <li><strong>moviedisco.com</strong>: the idea of a group room for a household’s movie night.</li>
 <li><strong><em>Decolonization Through Film Recommendation Systems</em></strong> by Sidhak Arneja, Vaidehi Zanwar, Sathvik Chatta and Soham Joshi (DATA 120), and the follow-up <em>Fairness-Aware Film Recommendation System</em> proposal: the equity layer this project finally tests.</li>
-<li><strong>Harald Steck</strong>, <em>Calibrated Recommendations</em> (RecSys 2018): version two of the slate.</li>
+<li><strong>Harald Steck</strong>, <em>Calibrated Recommendations</em> (RecSys 2018): the baseline the minimums slate is compared against.</li>
 <li>Film data from <a href="https://www.wikidata.org/">Wikidata</a> (CC0).</li>
 <li>Three dots and a slate background are a nod to Letterboxd. <strong>Not affiliated with Letterboxd.</strong></li>
 </ul>
@@ -138,11 +155,12 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-19">Dec 19, 2026</time><span>New slate design: 12 best matches, plus guaranteed seats for your leading director, language and genre, but only when your history shows that variety. Replaces the fixed genre, country and stretch slots. Profiled my own export to plan what the page can do from an upload alone.</span></li>
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Read TMDB’s API terms: no machine-learning use, so film data moves to Wikidata. Holding off on the Letterboxd API request until there’s a working product.</span></li>
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Project page live. Read Letterboxd’s terms and API policy; decided on an upload-first, consent-only data plan. Daily palette and the dots art shipped.</span></li>
 </ul>
 <div class="prose mt-m">
-<p><strong>Next:</strong> build the CSV-upload path and the Wikidata film catalog, then the baseline model for my own account.</p>
+<p><strong>Next:</strong> the upload path and taste profile (in your browser), the Wikidata film catalog, then the minimums slate on my own watchlist.</p>
 </div>
 </section>
 
