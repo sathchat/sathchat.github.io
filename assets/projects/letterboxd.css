@@ -73,3 +73,53 @@
   .rules { font-size: 14px; }
   .rules tbody th { white-space: normal; }
 }
+
+/* Try it: drop zone, file chooser and profile */
+.drop { margin-top: 18px; border: 2px dashed var(--line); border-radius: 14px; padding: 28px 20px; text-align: center; background: var(--surface); transition: border-color .15s, background .15s; }
+.drop.over { border-color: var(--accent); background: var(--wash); }
+.drop p { margin: 0; }
+.drop-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px !important; }
+.drop-buttons label { cursor: pointer; }
+.try-status { min-height: 1.4em; margin: 10px 0 0; color: var(--muted); font-size: 15px; }
+.try-status.bad { color: var(--ink); font-weight: 600; }
+.choose { margin-top: 10px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.choose h3, .results h3 { font-size: 22px; margin: 0 0 10px; }
+.results h3 { margin-top: 32px; }
+.results h4, .mincard h4 { font-size: 15px; margin: 0 0 8px; }
+.filepick { list-style: none; margin: 0 0 12px; padding: 0; }
+.filepick li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.filepick input { margin-top: 4px; }
+.filepick label b { margin-right: 8px; }
+.filepick label code { font-size: 12px; color: var(--muted); }
+.filepick label span { display: block; color: var(--muted); font-size: 14px; }
+.never { font-size: 14px; color: var(--muted); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.tile { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.tile b { display: block; font-family: var(--font-display); font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); font-size: 14px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 22px; }
+.hbars { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+.hbars li { display: grid; grid-template-columns: minmax(70px, 11em) minmax(40px, 1fr) auto; gap: 8px; align-items: center; padding: 3px 0; }
+.hbars .k { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hbars .track { height: 10px; }
+.hbars .track i { display: block; height: 100%; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.hbars .v { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hbars li.lead .k { font-weight: 700; }
+.hbars li.lead .track i { background: var(--accent-3); }
+.progress { display: grid; gap: 6px; color: var(--muted); font-size: 14px; }
+.progress progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.cover { font-size: 15px; color: var(--muted); }
+.cover b { color: var(--ink); }
+.mins { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 10px; }
+.mincard { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.mincard.on { border: 1.5px dashed var(--accent-3); }
+.mincard .badge { font-size: 11px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; padding: 3px 7px; border-radius: 6px; background: var(--wash); color: var(--muted); vertical-align: 2px; margin-left: 4px; }
+.mincard.on .badge { background: color-mix(in srgb, var(--accent-3) 22%, var(--surface)); color: var(--ink); }
+.mincard .rule { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+.mincard .leadline { font-size: 14px; margin: 0 0 10px; }
+.note, .fineprint { font-size: 13px; color: var(--muted); }
+.missbox { margin-top: 16px; }
+.missbox summary { cursor: pointer; font-weight: 600; }
+.misses { columns: 2 220px; font-size: 13px; padding-left: 18px; }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; }
+.results .btn.ghost { margin-top: 18px; }

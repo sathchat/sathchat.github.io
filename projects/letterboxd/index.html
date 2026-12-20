@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/projects/letterboxd.css">
 <script src="../../assets/field.js" defer></script>
+<script src="../../assets/projects/letterboxd/match.js" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -28,7 +30,7 @@
 <p class="crumbs"><a href="../">Projects</a> / <span class="dots-mark" aria-hidden="true"><i></i><i></i><i></i></span>Letterboxd Recs</p>
 <h1>Recommendations that cover all of your taste.</h1>
 <p class="lead">Twelve films: your strongest matches first. If your history shows real range in directors, languages or genres, the slate guarantees a seat for the top one it would otherwise leave out. Bring friends into a room and get a slate the whole group can agree on.</p>
-<p class="status-pill"><b>Status: in progress.</b> Nothing to try yet. This page is the plan, kept honest as it changes.</p>
+<p class="status-pill"><b>Status: first piece live.</b> Drop your Letterboxd export below to see your taste profile and which minimums you unlock. Recommendations come next.</p>
 <div class="art-hint"><span>✳ &nbsp; Move your mouse: the dots follow · Click for a ripple</span><button type="button" class="motion-toggle" data-field-toggle aria-pressed="false">Pause motion</button></div>
 </div>
 </div>
@@ -48,6 +50,25 @@
 <li>Mark films seen or not-for-me so your next slate gets sharper. That lives in your browser, not on my server.</li>
 </ul>
 </div>
+</section>
+
+<section id="try">
+<h2>Try it: your taste profile</h2>
+<div class="prose">
+<p>Download your data from Letterboxd (Settings → Data → Export your data), then drop the zip here. You can also drop the unzipped folder, or just the CSV files you’re happy to share. You pick which files get read; reviews, comments, deleted items and your profile are never opened.</p>
+<p>It all runs in this tab. The only thing that leaves your device is each film’s title and year, sent to <a href="https://www.wikidata.org/">Wikidata</a> to look up its director, language and genre. A big history takes a few minutes the first time.</p>
+</div>
+<div class="drop" id="drop" tabindex="-1">
+<p><strong>Drop your export here</strong><br>a .zip, the folder, or individual .csv files</p>
+<p class="drop-buttons">
+<label class="btn">Choose zip or CSVs<input type="file" id="pick" accept=".zip,.csv" multiple hidden></label>
+<label class="btn ghost">Choose a folder<input type="file" id="pick-dir" webkitdirectory multiple hidden></label>
+</p>
+</div>
+<p class="try-status" id="try-status" role="status" aria-live="polite"></p>
+<div class="choose" id="choose" hidden></div>
+<div class="results" id="results" aria-live="polite"></div>
+<p class="fineprint">Saved on this device: only the title-to-Wikidata matches, so a second visit is fast. <button type="button" class="linkish" id="forget">Forget them</button></p>
 </section>
 
 <section>
@@ -76,12 +97,12 @@
 <li><i style="border:1.5px dashed var(--accent-3)"></i>A minimum slot only appears when your history earns it; otherwise it stays a best match</li>
 </ul>
 <div class="prose mt-m">
-<p>Here is what each check looks for. The numbers are a first guess: they get tuned on real exports, and you’ll be able to move them yourself.</p>
+<p>Here is what each check looks for. The numbers are a first guess: they get tuned on real exports, and you’ll be able to move them yourself. “Top” means how often you watch it times how much you like it, with liking squared so enjoyment counts as much as habit. Liking is your average rating there compared with your overall average, pulled toward your overall average when you’ve only rated a few, so a single 5★ can’t crown a director.</p>
 </div>
 <table class="rules">
 <thead><tr><th scope="col">Check</th><th scope="col">Your minimum of variety</th><th scope="col">What gets a guaranteed seat</th></tr></thead>
 <tbody>
-<tr><th scope="row">Directors</th><td>At least 3 directors you’ve watched 3 or more films by</td><td>Your top director (most watched, weighted by how you rate them) with no film in the top 12</td></tr>
+<tr><th scope="row">Directors</th><td>At least 3 directors you’ve watched several films by. The bar rises with your history: 3 films each, or one per 200 films you’ve logged, whichever is higher</td><td>Your top director with no film in the top 12</td></tr>
 <tr><th scope="row">Languages</th><td>At least 2 languages besides your most-watched one, each 5% or more of what you watch</td><td>Your top language with no film in the top 12</td></tr>
 <tr><th scope="row">Genres</th><td>At least 4 genres, each 10% or more of what you watch</td><td>Your top genre with no film in the top 12</td></tr>
 </tbody>
@@ -104,9 +125,9 @@
 </div>
 <ol class="ladder">
 <li><div><strong>Your own Letterboxd export</strong><p>Letterboxd lets every member download their ratings as CSV. Uploading yours is consent by design, needs no scraping, and can’t be broken by site changes. This is the main path.</p></div><span class="tag yes">Primary</span></li>
-<li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors, cast, runtime. Public domain (CC0), so it can be used for machine learning, and it even records each film’s Letterboxd ID.</p></div><span class="tag yes">Primary</span></li>
+<li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors. Public domain (CC0). Your export only has titles and years, so each film is matched by title: exact first, then spelling variants (long vowels and the many ways a Telugu, Hindi or Japanese title gets romanized, like <em>Bāhubali</em> and <em>Baahubali</em>), then fuzzy search, with the year and film type checked. On my own 981 films that matches 93%.</p></div><span class="tag yes">Primary</span></li>
 <li><div><strong>Official Letterboxd API</strong><p>Their API page says they aren’t granting access to recommendation or personal projects right now. I’m not asking until there’s a finished product worth showing them.</p></div><span class="tag wait">Not yet</span></li>
-<li><div><strong>Archived research datasets</strong><p>Published ratings datasets (Kaggle, Hugging Face) are used offline only, to train a bootstrap model and benchmark methods on the same data. Those users’ ratings never enter the live database and their usernames are never shown. Each dataset’s license is checked first.</p></div><span class="tag wait">Offline only</span></li>
+<li><div><strong>Archived research datasets</strong><p>Published ratings datasets (Kaggle, Hugging Face). Dropped: Letterboxd exports from people who choose to share, plus Wikidata, cover what this project needs.</p></div><span class="tag no">Not used</span></li>
 <li><div><strong>TMDB</strong><p>The obvious film database, but its API terms don’t allow its data in machine-learning applications, and a recommender is one. So no TMDB data, posters included.</p></div><span class="tag no">Not used</span></li>
 <li><div><strong>Scraping public pages</strong><p>Not allowed by the terms, so not done, and no tooling that works around bot protection.</p></div><span class="tag no">Not used</span></li>
 </ol>
@@ -155,12 +176,13 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-20">Dec 20, 2026</time><span>Taste profile live: drop a zip, folder or single CSVs and choose which files are read. New title matcher (spelling variants and fuzzy search) raised Wikidata matches on my history from 81% to 93%. Director minimum now scales with history size. Dropped outside ratings datasets.</span></li>
 <li><time datetime="2026-12-19">Dec 19, 2026</time><span>New slate design: 12 best matches, plus guaranteed seats for your leading director, language and genre, but only when your history shows that variety. Replaces the fixed genre, country and stretch slots. Profiled my own export to plan what the page can do from an upload alone.</span></li>
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Read TMDB’s API terms: no machine-learning use, so film data moves to Wikidata. Holding off on the Letterboxd API request until there’s a working product.</span></li>
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Project page live. Read Letterboxd’s terms and API policy; decided on an upload-first, consent-only data plan. Daily palette and the dots art shipped.</span></li>
 </ul>
 <div class="prose mt-m">
-<p><strong>Next:</strong> the upload path and taste profile (in your browser), the Wikidata film catalog, then the minimums slate on my own watchlist.</p>
+<p><strong>Next:</strong> the minimums slate, starting with a “watch next” pick from your own watchlist.</p>
 </div>
 </section>
 
