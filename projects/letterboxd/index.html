@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="../../assets/projects/letterboxd.css">
 <script src="../../assets/field.js" defer></script>
 <script src="../../assets/projects/letterboxd/match.js" defer></script>
+<script src="../../assets/projects/letterboxd/network.js" defer></script>
 <script src="../../assets/projects/letterboxd/profile.js" defer></script>
 </head>
 <body>
@@ -30,7 +31,7 @@
 <p class="crumbs"><a href="../">Projects</a> / <span class="dots-mark" aria-hidden="true"><i></i><i></i><i></i></span>Letterboxd Recs</p>
 <h1>Recommendations that cover all of your taste.</h1>
 <p class="lead">Twelve films: your strongest matches first. If your history shows real range in directors, languages or genres, the slate guarantees a seat for the top one it would otherwise leave out. Bring friends into a room and get a slate the whole group can agree on.</p>
-<p class="status-pill"><b>Status: first piece live.</b> Drop your Letterboxd export below to see your taste profile and which minimums you unlock. Recommendations come next.</p>
+<p class="status-pill"><b>Status: version 0 live.</b> Drop your Letterboxd export below for 12 picks from your own watchlist, your taste profile and which minimums you unlock.</p>
 <div class="art-hint"><span>✳ &nbsp; Move your mouse: the dots follow · Click for a ripple</span><button type="button" class="motion-toggle" data-field-toggle aria-pressed="false">Pause motion</button></div>
 </div>
 </div>
@@ -53,7 +54,7 @@
 </section>
 
 <section id="try">
-<h2>Try it: your taste profile</h2>
+<h2>Try it: your 12 and your taste profile</h2>
 <div class="prose">
 <p>Download your data from Letterboxd (Settings → Data → Export your data), then drop the zip here. You can also drop the unzipped folder, or just the CSV files you’re happy to share. You pick which files get read; reviews, comments, deleted items and your profile are never opened.</p>
 <p>It all runs in this tab. The only thing that leaves your device is each film’s title and year, sent to <a href="https://www.wikidata.org/">Wikidata</a> to look up its director, language and genre. A big history takes a few minutes the first time.</p>
@@ -176,13 +177,14 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-20">Dec 20, 2026</time><span>Version 0 recommendations: your watchlist ranked by a film network built from your own history. Every pair of films gets links (same director, language, country, shared genres and topics, close in year), and each link’s weight comes from how close together your ratings land for pairs that share it. Then the minimum seats. On my ratings it predicts held-out films slightly better than my average (0.92★ error vs 0.94★); other people’s ratings should help most.</span></li>
 <li><time datetime="2026-12-20">Dec 20, 2026</time><span>Taste profile live: drop a zip, folder or single CSVs and choose which files are read. New title matcher (spelling variants and fuzzy search) raised Wikidata matches on my history from 81% to 93%. Director minimum now scales with history size. Dropped outside ratings datasets.</span></li>
 <li><time datetime="2026-12-19">Dec 19, 2026</time><span>New slate design: 12 best matches, plus guaranteed seats for your leading director, language and genre, but only when your history shows that variety. Replaces the fixed genre, country and stretch slots. Profiled my own export to plan what the page can do from an upload alone.</span></li>
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Read TMDB’s API terms: no machine-learning use, so film data moves to Wikidata. Holding off on the Letterboxd API request until there’s a working product.</span></li>
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Project page live. Read Letterboxd’s terms and API policy; decided on an upload-first, consent-only data plan. Daily palette and the dots art shipped.</span></li>
 </ul>
 <div class="prose mt-m">
-<p><strong>Next:</strong> the minimums slate, starting with a “watch next” pick from your own watchlist.</p>
+<p><strong>Next:</strong> saving uploads (with a consent box) so profiles can be looked up later and the model can learn from everyone, and a view of how your film network grew over time.</p>
 </div>
 </section>
 

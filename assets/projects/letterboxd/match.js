@@ -243,8 +243,9 @@
       const rows = await sparql(`SELECT ?f ?p ?vL WHERE { VALUES ?f { ${vals} }
         { ?f wdt:P57 ?v BIND("dir" AS ?p) } UNION { ?f wdt:P364 ?v BIND("lang" AS ?p) }
         UNION { ?f wdt:P136 ?v BIND("gen" AS ?p) } UNION { ?f wdt:P495 ?v BIND("cty" AS ?p) }
+        UNION { ?f wdt:P921 ?v BIND("top" AS ?p) }
         SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". ?v rdfs:label ?vL } }`);   // label service: a plain label join times out
-      for (const q of part) out.set(q, { dir: [], lang: [], gen: [], cty: [] });
+      for (const q of part) out.set(q, { dir: [], lang: [], gen: [], cty: [], top: [] });
       for (const r of rows) { const e = out.get(qid(r.f.value)), v = r.vL.value; if (/^Q\d+$/.test(v)) continue; if (!e[r.p.value].includes(v)) e[r.p.value].push(v); }
       done += part.length; onProgress({ stage: 'Reading directors, languages and genres', done, total: list.length });
     });
