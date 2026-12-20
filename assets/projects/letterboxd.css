@@ -134,3 +134,15 @@
 .rec .title:hover { text-decoration: underline; }
 .rec .yr { color: var(--muted); font-size: 13px; }
 .rec .why { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+
+/* Saving and lookup */
+.savebox { margin: 4px 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); display: grid; gap: 10px; font-size: 14px; }
+.savebox label { display: flex; gap: 8px; align-items: flex-start; }
+.savebox input[type=checkbox] { margin-top: 3px; }
+.savebox .userline { flex-wrap: wrap; align-items: center; }
+.savebox input[type=text], .lookup input { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); min-width: 220px; }
+.lookup { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; font-size: 15px; }
+.lookup-result { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.saved { margin: 12px 0; padding: 12px 14px; border: 1.5px dashed var(--accent-2); border-radius: 10px; background: var(--surface); font-size: 14px; }
+.saved p { margin: 0 0 6px; }
+.dellink { width: 100%; font: 13px ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }

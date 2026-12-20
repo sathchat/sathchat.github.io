@@ -127,7 +127,20 @@
     box.append(el('h3', { text: 'Choose what this reads' }), list);
     if (never.length) box.append(el('p', { class: 'never' }, el('b', { text: 'Never opened: ' }), never.join(', ') + '. Reviews, comments, deleted items, your profile and your lists aren’t needed, so they stay closed.'));
     const go = el('button', { type: 'button', class: 'btn', text: 'Build my profile' });
-    go.addEventListener('click', run);
+    // Save box: checked by default (owner's decision). Saving needs a username so the profile can be looked up.
+    const saveOn = window.LBStore && LBStore.on();
+    const user = el('input', { type: 'text', id: 'lb-user', placeholder: 'your Letterboxd username', autocomplete: 'off', spellcheck: 'false' });
+    const keep = el('input', { type: 'checkbox', id: 'lb-save' }); keep.checked = saveOn; keep.disabled = !saveOn;
+    box.append(el('div', { class: 'savebox' },
+      el('label', { for: 'lb-save' }, keep, el('span', {}, el('b', { text: 'Save my upload. ' }),
+        saveOn ? 'Keep this checked if you’re OK with your films and ratings being stored to train the recommender, and with your profile and picks being looked up by your username. Uncheck to keep everything on this device.'
+          : 'Saving isn’t switched on yet, so everything stays on this device.')),
+      el('label', { for: 'lb-user', class: 'userline' }, el('span', { text: 'Letterboxd username (needed to save)' }), user)));
+    go.addEventListener('click', () => {
+      const u = window.LBStore ? LBStore.cleanUser(user.value) : '';
+      if (keep.checked && !LBStore.validUser(u)) { say('Add your Letterboxd username to save, or uncheck “Save my upload”.', true); user.focus(); return; }
+      saveReq = keep.checked ? u : null; run();
+    });
     box.append(go); box.hidden = false;
   }
 
@@ -152,7 +165,7 @@
   const tile = (n, l) => el('div', { class: 'tile' }, el('b', { text: n }), el('span', { text: l }));
 
   async function run() {
-    const chosen = [...document.querySelectorAll('#choose input:checked')].map(c => c.dataset.path);
+    const chosen = [...document.querySelectorAll('#choose input[data-path]:checked')].map(c => c.dataset.path);
     const data = {};
     for (const p of chosen) data[p] = parseCSV(await sources.get(p)());
     $('#choose').hidden = true;
@@ -204,9 +217,24 @@
     out.insertBefore(head, dlg); out.insertBefore(holder, dlg);
     recState = { wl, holder };
     if (!(await attach(wl, holder, `Matching ${fmt.format(wl.length)} watchlist films to Wikidata…`))) return;
-    renderRecs(holder, wl, all, mean, checks);
+    const picks = renderRecs(holder, wl, all, mean, checks);
+    if (saveReq) await saveUpload(out, saveReq, all, mean, checks, picks);
   }
-  let recState = null;
+
+  async function saveUpload(out, username, all, mean, checks, picks) {
+    const box = el('div', { class: 'saved', role: 'status' }, el('p', { text: 'Saving…' }));
+    out.prepend(box);
+    const films = all.map(f => ({ name: f.name, year: f.year, qid: f.qid || null, rating: f.rating || null, liked: !!f.liked }));
+    const rated = all.filter(f => f.rating > 0);
+    const summary = { films: all.length, rated: rated.length, mean: +mean.toFixed(2), liked: all.filter(f => f.liked).length,
+      matched: all.filter(f => f.fac).length, leaders: Object.fromEntries(checks.map(c => [c.dim, c.ok ? c.order.slice(0, 3) : []])), picks: picks || [] };
+    try {
+      const r = await LBStore.save({ username, films, summary });
+      box.replaceChildren(el('p', {}, el('b', { text: `Saved as @${username}. ` }), 'Anyone can now look up your profile and picks by username (never your ratings). To delete this upload later, keep this private link:'),
+        el('p', {}, el('input', { type: 'text', readonly: '', value: r.link, class: 'dellink', 'aria-label': 'Private delete link' })));
+    } catch (err) { box.replaceChildren(el('p', { text: 'Couldn’t save right now (' + err.message + '). Your results above are unaffected.' })); }
+  }
+  let recState = null, saveReq = null;
 
   // Match films to Wikidata and attach director/language/genre/country (cached on this device). Shows progress in `where`.
   async function attach(list, where, label) {
@@ -358,6 +386,7 @@
         el('p', { class: 'why', text: (s.kind === 'best' ? '' : `Here because ${s.label.split(': ')[1]} is a leader in your history and your top 12 had none. `) + why(f.c, f.top) })));
     });
     holder.append(ol);
+    const picks = slate.map(s => ({ name: s.f.name, year: s.f.year, uri: s.f.uri || null, label: s.kind === 'best' ? 'Best match' : s.label }));
     // What the network learned
     const tb = el('table', { class: 'rules links' }, el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Link between two films' }),
       el('th', { scope: 'col', text: 'Pairs you rated' }), el('th', { scope: 'col', text: 'Your average rating gap' }), el('th', { scope: 'col', text: 'Weight' }))));
@@ -369,6 +398,7 @@
     holder.append(el('h4', { class: 'mt-m', text: 'How your films link up' }),
       el('p', { class: 'note', text: 'Every pair of films you rated, and how far apart your two ratings were. A link that comes with smaller gaps than any two films predicts your taste, so it gets more weight. Shared genres, shared topics and close in year count when they’re at least half. Weight is how much smaller the gap is, trusted more when more pairs back it up.' }),
       tb, el('p', { class: 'note', text: 'Version 0: built only from your own history and Wikidata, not yet from other people’s ratings. Titles link to Letterboxd.' }));
+    return picks;
   }
 
   // Director/language/genre lookups are cached per Wikidata item, so a repeat visit makes no requests at all.
@@ -385,5 +415,40 @@
   const CK = 'lbx-match-v1';
   function loadCache() { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } }
   function saveCache(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
+  /* ---------- Look up a saved profile; delete via private link ---------- */
+  const lk = $('#lookup');
+  if (lk && window.LBStore) {
+    const inp = $('#lookup-user'), res = $('#lookup-result');
+    if (!LBStore.on()) { lk.querySelector('button').disabled = true; inp.disabled = true; res.textContent = 'Lookups switch on once saving does.'; }
+    lk.addEventListener('submit', async e => {
+      e.preventDefault(); const u = LBStore.cleanUser(inp.value);
+      if (!LBStore.validUser(u)) { res.textContent = 'That doesn’t look like a Letterboxd username.'; return; }
+      res.textContent = 'Looking…';
+      try {
+        const r = await LBStore.lookup(u);
+        if (!r) { res.textContent = `Nothing saved for @${u} yet.`; return; }
+        const s = r.summary, d = new Date(r.uploaded_at);
+        const ol = el('ol', { class: 'recs' });
+        (s.picks || []).forEach(p => ol.append(el('li', { class: 'rec' + (p.label === 'Best match' ? '' : ' min') }, el('span', { class: 'tag', text: p.label }),
+          p.uri ? el('a', { class: 'title', href: p.uri, target: '_blank', rel: 'noopener', text: p.name }) : el('span', { class: 'title', text: p.name }), el('span', { class: 'yr', text: String(p.year || '') }))));
+        const lead = Object.entries(s.leaders || {}).filter(([, v]) => v.length).map(([k, v]) => `${{ dir: 'director', lang: 'language', gen: 'genre' }[k]}: ${v[0]}`).join(' · ');
+        res.replaceChildren(el('p', {}, el('b', { text: `@${u}` }), ` · saved ${d.toLocaleDateString()} · ${r.uploads} upload${r.uploads > 1 ? 's' : ''}`),
+          el('div', { class: 'tiles' }, tile(fmt.format(s.films), 'films logged'), tile(fmt.format(s.rated), 'rated'), tile(s.mean + '★', 'average')),
+          lead ? el('p', { class: 'note', text: 'Leaders: ' + lead }) : '', ol);
+      } catch (err) { res.textContent = 'Lookup didn’t work right now (' + err.message + ').'; }
+    });
+  }
+  const del = new URLSearchParams(location.search).get('delete');
+  if (del && window.LBStore && LBStore.on()) {
+    const [id, c] = del.split('.');
+    const btn = el('button', { type: 'button', class: 'btn', text: 'Delete my saved upload' });
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { const ok = await LBStore.remove(id, c); say(ok ? 'Deleted. It’s gone from the database.' : 'That link didn’t match a saved upload (maybe it’s already deleted).', !ok); }
+      catch (err) { say('Delete didn’t work right now (' + err.message + ').', true); btn.disabled = false; }
+    });
+    root.prepend(el('div', { class: 'saved' }, el('p', { text: 'You opened a private delete link.' }), btn));
+  }
+
   $('#forget').addEventListener('click', () => { localStorage.removeItem(CK); localStorage.removeItem(FK); say('Forgot the saved matches on this device.'); });
 })();
