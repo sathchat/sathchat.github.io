@@ -5,7 +5,10 @@
   'use strict';
   const cfg = window.LB_CONFIG || {};
   const on = () => !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
-  const H = () => ({ apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey, 'Content-Type': 'application/json' });
+  // Works with either key style: the legacy anon key (a JWT, also sent as Bearer) or the newer publishable key
+  // (sb_publishable_…, which goes in the apikey header only).
+  const H = () => ({ apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json',
+    ...(cfg.supabaseAnonKey.startsWith('eyJ') ? { Authorization: 'Bearer ' + cfg.supabaseAnonKey } : {}) });
   const cleanUser = u => (u || '').trim().toLowerCase().replace(/^@/, '').replace(/^https?:\/\/(www\.)?letterboxd\.com\//, '').replace(/\/.*$/, '');
   const validUser = u => /^[a-z0-9_]{2,40}$/.test(u);
   async function sha256(s) {
