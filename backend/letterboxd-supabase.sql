@@ -5,7 +5,7 @@
 --   * delete_upload() needs the private delete code shown to the uploader once; only its hash is stored.
 --   * The full film lists (training data) are readable only with the service-role key, i.e. by the site owner.
 
-create extension if not exists pgcrypto;
+create extension if not exists pgcrypto;   -- for gen_random_uuid() on older Postgres
 
 create table if not exists public.lb_uploads (
   id            uuid primary key default gen_random_uuid(),
@@ -38,7 +38,8 @@ returns boolean
 language plpgsql security definer set search_path = public as $$
 declare n int;
 begin
-  delete from lb_uploads where id = p_id and delete_hash = encode(digest(p_code, 'sha256'), 'hex');
+  -- built-in sha256(): on Supabase, pgcrypto's digest() lives in the extensions schema, outside this search_path
+  delete from lb_uploads where id = p_id and delete_hash = encode(sha256(convert_to(p_code, 'UTF8')), 'hex');
   get diagnostics n = row_count;
   return n > 0;
 end $$;
