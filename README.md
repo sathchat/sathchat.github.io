@@ -28,7 +28,7 @@ Dark mode follows the visitor's system setting. Preview any day with `?theme-dat
 All dates in 2026–2028 × every spec × light/dark (6,576 palettes) were all unique, and none failed a contrast check.
 
 ## Adding a project with its own style
-1. Copy `projects/_template/` to `projects/<name>/`.
+1. Copy `projects/_template/` to `projects/<name>/`. In its `<head>`, delete the `noindex` line, replace `<name>` in the canonical and `og:url` links, and add the page to `sitemap.xml`.
 2. In `assets/theme.js`, copy the `nba` entry in `SPECS` to a new `<name>` entry and change its ranges.
    - `h: 'base'` follows the daily hue, `h: [lo, hi]` pins a hue range, `h: { shift: [lo, hi] }` offsets from the daily hue,
      `h: { bands: 'dots', avoid: ['accent'] }` picks one of a named set of hue bands (see `BANDS`) not already used by the listed roles.
@@ -52,3 +52,10 @@ On the homepage, the art reacts to cursor velocity and held clicks; click empty 
 
 ## Safe local upgrade
 Extract into a separate folder first. The archive is a full static site; review it before copying it to the separate `sathchat.github.io` repository. Do not force-push. The original `nba_game_input.html` has been preserved.
+
+## Search engines
+- Every public page has a unique `<title>`, a meta description, a canonical link, Open Graph and Twitter card tags, and the favicons.
+- `index.html` and `about/` carry JSON-LD (`WebSite`, `Person`, `ProfilePage`) so Google knows the site is about Sathvik Chatta. Add new profile links to `sameAs` in both files.
+- `sitemap.xml` lists every public page; update `lastmod` when a page changes meaningfully. `robots.txt` points to it.
+- `nba_game_input.html` and `projects/_template/` are `noindex` (an old duplicate and a template).
+- Social preview image: `assets/og-card.png` (1200×630). Icons: `assets/favicon.svg`, `favicon-48.png`, `apple-touch-icon.png`.
