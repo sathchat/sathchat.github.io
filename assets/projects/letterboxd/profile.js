@@ -17,9 +17,10 @@
     { path: 'watched.csv', label: 'Watched films', use: 'Every film you’ve logged. This is the core of the profile.', on: true },
     { path: 'ratings.csv', label: 'Ratings', use: 'Your stars, so the profile knows what you love, not just what you watched.', on: true },
     { path: 'likes/films.csv', label: 'Liked films', use: 'Films you hearted.', on: true },
+    { path: 'watchlist.csv', label: 'Watchlist', use: 'Films you want to see. Your first recommendations are picked from here.', on: true },
     { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year and rewatches. Only the dates are read; tags and notes are skipped.', on: false },
   ];
-  const NEVER = ['reviews.csv', 'comments.csv', 'profile.csv', 'watchlist.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
+  const NEVER = ['reviews.csv', 'comments.csv', 'profile.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
   const canon = p => {
     p = p.replace(/\\/g, '/').toLowerCase();
     if (/(^|\/)(deleted|orphaned)\//.test(p)) return null;   // deleted/diary.csv is not your diary
@@ -186,20 +187,43 @@
     out.append(grid);
 
     // Wikidata
-    const prog = el('div', { class: 'progress', role: 'status' }, el('span', { text: 'Matching your films to Wikidata…' }), el('progress', { max: 1, value: 0 }));
-    out.append(el('h3', { text: 'Directors, languages and genres' }), prog);
-    const cache = loadCache(); const need = all.filter(f => !(`${f.name}|${f.year}` in cache));
+    const dlg = el('h3', { text: 'Directors, languages and genres' });
+    out.append(dlg);
+    if (!(await attach(all, out, 'Matching your films to Wikidata…'))) return;
+    const keep = [...out.childNodes];
+    const checks = renderMinimums(out, all, mean, keep);
+
+    // Recommendations from the watchlist
+    const seenKeys = new Set(films.keys());
+    const wl = (data['watchlist.csv'] || []).filter(r => r.Name && !seenKeys.has(`${r.Name}|${r.Year}`))
+      .map(r => ({ name: r.Name, year: +r.Year, uri: r['Letterboxd URI'] }));
+    if (!wl.length) return;
+    // The 12 go above the minimums readout, since they're what people came for.
+    const head = el('h3', { text: 'Your 12: what to watch next from your watchlist', id: 'recs' });
+    const holder = el('div', { class: 'recwrap' });
+    out.insertBefore(head, dlg); out.insertBefore(holder, dlg);
+    recState = { wl, holder };
+    if (!(await attach(wl, holder, `Matching ${fmt.format(wl.length)} watchlist films to Wikidata…`))) return;
+    renderRecs(holder, wl, all, mean, checks);
+  }
+  let recState = null;
+
+  // Match films to Wikidata and attach director/language/genre/country (cached on this device). Shows progress in `where`.
+  async function attach(list, where, label) {
+    const prog = el('div', { class: 'progress', role: 'status' }, el('span', { text: label }), el('progress', { max: 1, value: 0 }));
+    where.append(prog);
+    const cache = loadCache(); const need = list.filter(f => !(`${f.name}|${f.year}` in cache));
     const onP = p => { prog.firstChild.textContent = `${p.stage}… ${fmt.format(p.done)} of ${fmt.format(p.total)}`; prog.lastChild.value = p.total ? p.done / p.total : 0; };
     try {
       const m = await LBMatch.matchFilms(need, onP);
       for (const [k, v] of m) cache[k] = v ? v.qid : null;
-      const ids = [...new Set(all.map(f => cache[`${f.name}|${f.year}`]).filter(Boolean))];
-      const fac = await getFacets(ids, onP);
       saveCache(cache);
+      const ids = [...new Set(list.map(f => cache[`${f.name}|${f.year}`]).filter(Boolean))];
+      const fac = await getFacets(ids, onP);
       prog.remove();
-      for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.qid = q; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [] } : null; }
-    } catch (err) { prog.firstChild.textContent = 'Wikidata didn’t answer: ' + err.message + '. Try again in a minute.'; return; }
-    renderMinimums(out, all, mean, [...out.childNodes]);
+      for (const f of list) { const q = cache[`${f.name}|${f.year}`]; f.qid = q; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
+      return true;
+    } catch (err) { prog.firstChild.textContent = 'Wikidata didn’t answer: ' + err.message + '. Try again in a minute.'; return false; }
   }
 
   /* ---------- Minimums ---------- */
@@ -231,13 +255,14 @@
       { dim: 'gen', name: 'Genres', rule: 'at least 4 genres, each 10%+ of what you watch',
         eligible: rows => rows.filter(r => r.n / N >= 0.10), unlocked: xs => xs.length >= 4 },
     ];
-    const wrap = el('div', { class: 'mins' });
+    const wrap = el('div', { class: 'mins' }), results = [];
     for (const c of checks) {
       const rows = tally(matched, c.dim, mean);
       const elig = c.eligible(rows).sort((a, b) => b.score - a.score);
       const ok = c.unlocked(elig);
       const main = c.main ? rows.slice().sort((a, b) => b.n - a.n)[0] : null;
       if (ok) elig[0].top = true;
+      results.push({ dim: c.dim, name: c.name, ok, order: ok ? elig.map(r => r.k) : [] });
       const card = el('div', { class: 'mincard' + (ok ? ' on' : '') },
         el('h4', {}, c.name + ' ', el('span', { class: 'badge', text: ok ? 'Unlocked' : 'Not unlocked' })),
         el('p', { class: 'rule', text: 'Needs ' + c.rule + '. You have ' + elig.length + '.' }));
@@ -266,8 +291,14 @@
           const ids = [...new Set(all.map(f => cache[`${f.name}|${f.year}`]).filter(Boolean))];
           const fac = await getFacets(ids, onP);
           saveCache(cache);
-          for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [] } : null; }
-          out.replaceChildren(...keep); renderMinimums(out, all, mean, keep);
+          for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
+          const recNodes = recState ? [recState.holder.previousSibling, recState.holder] : [];
+          out.replaceChildren(...keep); const ch = renderMinimums(out, all, mean, keep);
+          if (recState && recState.wl.some(f => 'fac' in f)) {
+            const dlg = keep.find(n => n.tagName === 'H3' && n.textContent.startsWith('Directors'));
+            recNodes.forEach(n => out.insertBefore(n, dlg));
+            renderRecs(recState.holder, recState.wl, all, mean, ch);
+          }
         } catch (err) { harder.textContent = 'Wikidata didn’t answer. Try again in a minute.'; harder.disabled = false; }
       });
       out.append(el('details', { class: 'missbox' }, el('summary', { text: `${fmt.format(miss.length)} films didn’t match` }),
@@ -276,10 +307,72 @@
     const again = el('button', { type: 'button', class: 'btn ghost', text: 'Start over' });
     again.addEventListener('click', () => { out.replaceChildren(); sources = new Map(); say('Cleared. The only things kept on this device are the Wikidata lookups for each title.'); });
     out.append(again);
+    return results;
+  }
+
+  /* ---------- Recommendations (v0: film network over your own history, ranked from your watchlist) ---------- */
+  // See network.js: links between films (same director, language, country, shared genres and topics, close in year),
+  // weighted by how well each predicts small gaps between your own ratings.
+  const clean = (dim, v) => dim === 'gen' ? v.replace(/ film$/, '') : v;
+  function why(c, top) {
+    const t = top[0]; if (!t) return '';
+    const how = LBNet.linkWhy(c, t.r);
+    return `Linked to ${t.r.name} (you gave it ${t.r.rating}★)${how ? ': ' + how : ''}.` +
+      (top[1] ? ` Also ${top[1].r.name} (${top[1].r.rating}★).` : '');
+  }
+  function renderRecs(holder, wl, all, mean, checks) {
+    holder.replaceChildren();
+    const watched = all.filter(f => f.fac).map(LBNet.prep), rated = watched.filter(f => f.rating > 0);
+    if (rated.length < 20) { holder.append(el('p', { text: 'Rate at least 20 films on Letterboxd (and include ratings.csv) so the network has something to learn from.' })); return; }
+    const model = LBNet.learn(rated);
+    const pool = wl.filter(f => f.fac).map(f => { const c = LBNet.prep(f); const p = LBNet.predict(c, watched, model, mean); return { ...f, c, ...p, total: p.dev + 0.1 * Math.log1p(p.habit) }; })
+      .sort((a, b) => b.total - a.total);
+    if (pool.length < 12) { holder.append(el('p', { text: 'Not enough of your watchlist matched Wikidata to pick 12 yet.' })); return; }
+    const slate = pool.slice(0, 12).map(f => ({ f, kind: 'best' }));
+    const has = (f, dim, v) => f.fac[dim].some(x => clean(dim, x) === v);
+    const swaps = [];
+    for (const c of checks) {
+      if (!c.ok) continue;
+      // The top-ranked leader (by your watching × liking) that the 12 left out, if any.
+      const leader = c.order.find(v => !slate.some(s => has(s.f, c.dim, v)));
+      if (!leader) continue;
+      const inSlate = new Set(slate.map(s => s.f));
+      const pick = pool.find(f => !inSlate.has(f) && has(f, c.dim, leader));
+      if (!pick) continue;
+      // Replace the lowest-ranked pure best match.
+      for (let i = slate.length - 1; i >= 0; i--) if (slate[i].kind === 'best') {
+        slate[i] = { f: pick, kind: c.dim, label: `${c.name.replace(/s$/, '')} minimum: ${leader}` };
+        swaps.push(`${c.name.toLowerCase().replace(/s$/, '')} ${leader}`); break;
+      }
+    }
+    const matched = wl.filter(f => f.fac).length;
+    holder.append(el('p', { class: 'cover', text: `Picked from the ${fmt.format(matched)} of your ${fmt.format(wl.length)} unwatched watchlist films that matched Wikidata. ` +
+      (swaps.length ? `Minimum seats used: ${swaps.join(', ')}.` : 'Your best matches already covered every minimum you unlocked, so no seats were swapped.') }));
+    const ol = el('ol', { class: 'recs' });
+    slate.forEach((s, i) => {
+      const f = s.f;
+      ol.append(el('li', { class: 'rec' + (s.kind === 'best' ? '' : ' min') },
+        el('span', { class: 'tag', text: s.kind === 'best' ? `Best match #${pool.indexOf(f) + 1}` : s.label }),
+        el('a', { class: 'title', href: f.uri || '#', target: '_blank', rel: 'noopener', text: f.name }),
+        el('span', { class: 'yr', text: String(f.year || '') }),
+        el('p', { class: 'why', text: (s.kind === 'best' ? '' : `Here because ${s.label.split(': ')[1]} is a leader in your history and your top 12 had none. `) + why(f.c, f.top) })));
+    });
+    holder.append(ol);
+    // What the network learned
+    const tb = el('table', { class: 'rules links' }, el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Link between two films' }),
+      el('th', { scope: 'col', text: 'Pairs you rated' }), el('th', { scope: 'col', text: 'Your average rating gap' }), el('th', { scope: 'col', text: 'Weight' }))));
+    const tbody = el('tbody');
+    tbody.append(el('tr', {}, el('th', { scope: 'row', text: 'Any two films' }), el('td', { text: fmt.format(model.pairs) }), el('td', { text: model.base.toFixed(2) + '★' }), el('td', { text: '–' })));
+    for (const t of model.table) tbody.append(el('tr', {}, el('th', { scope: 'row', text: t.name[0].toUpperCase() + t.name.slice(1) }),
+      el('td', { text: fmt.format(t.pairs) }), el('td', { text: t.gap == null ? '–' : t.gap.toFixed(2) + '★' }), el('td', { text: t.weight.toFixed(2) })));
+    tb.append(tbody);
+    holder.append(el('h4', { class: 'mt-m', text: 'How your films link up' }),
+      el('p', { class: 'note', text: 'Every pair of films you rated, and how far apart your two ratings were. A link that comes with smaller gaps than any two films predicts your taste, so it gets more weight. Shared genres, shared topics and close in year count when they’re at least half. Weight is how much smaller the gap is, trusted more when more pairs back it up.' }),
+      tb, el('p', { class: 'note', text: 'Version 0: built only from your own history and Wikidata, not yet from other people’s ratings. Titles link to Letterboxd.' }));
   }
 
   // Director/language/genre lookups are cached per Wikidata item, so a repeat visit makes no requests at all.
-  const FK = 'lbx-facets-v1';
+  const FK = 'lbx-facets-v2';   // v2 adds topics (Wikidata 'main subject')
   async function getFacets(ids, onP) {
     let fc = {}; try { fc = JSON.parse(localStorage.getItem(FK)) || {}; } catch (e) {}
     const need = ids.filter(q => !(q in fc));
