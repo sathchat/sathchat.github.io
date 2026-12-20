@@ -16,6 +16,8 @@
 <script src="../../assets/field.js" defer></script>
 <script src="../../assets/projects/letterboxd/match.js" defer></script>
 <script src="../../assets/projects/letterboxd/network.js" defer></script>
+<script src="../../assets/projects/letterboxd/config.js" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js" defer></script>
 <script src="../../assets/projects/letterboxd/profile.js" defer></script>
 </head>
 <body>
@@ -57,7 +59,7 @@
 <h2>Try it: your 12 and your taste profile</h2>
 <div class="prose">
 <p>Download your data from Letterboxd (Settings → Data → Export your data), then drop the zip here. You can also drop the unzipped folder, or just the CSV files you’re happy to share. You pick which files get read; reviews, comments, deleted items and your profile are never opened.</p>
-<p>It all runs in this tab. The only thing that leaves your device is each film’s title and year, sent to <a href="https://www.wikidata.org/">Wikidata</a> to look up its director, language and genre. A big history takes a few minutes the first time.</p>
+<p>The analysis runs in this tab. Each film’s title and year go to <a href="https://www.wikidata.org/">Wikidata</a> to look up its director, language and genre. If you keep “Save my upload” checked, your films and ratings are also stored so you can look them up later and so they can train the recommender (details under Data and consent). A big history takes a minute or two the first time.</p>
 </div>
 <div class="drop" id="drop" tabindex="-1">
 <p><strong>Drop your export here</strong><br>a .zip, the folder, or individual .csv files</p>
@@ -66,6 +68,8 @@
 <label class="btn ghost">Choose a folder<input type="file" id="pick-dir" webkitdirectory multiple hidden></label>
 </p>
 </div>
+<form class="lookup" id="lookup"><label for="lookup-user">Or look up a saved profile</label><input type="text" id="lookup-user" placeholder="letterboxd username" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Look up</button></form>
+<div id="lookup-result" class="lookup-result" aria-live="polite"></div>
 <p class="try-status" id="try-status" role="status" aria-live="polite"></p>
 <div class="choose" id="choose" hidden></div>
 <div class="results" id="results" aria-live="polite"></div>
@@ -121,7 +125,7 @@
 <section>
 <h2>Data and consent</h2>
 <div class="prose">
-<p>Recommendations work without saving anything. If you opt in, your ratings help improve the model for everyone; you can withdraw and delete them anytime from a form on this page. Consents are separate (ratings for training, reviews for text models, appearing in “Did you mean” suggestions), each unchecked by default. No ads, no third-party trackers; the things stored in your browser (last username, slider settings, seen/not-interested) stay there and get a “clear my data on this device” button.</p>
+<p><strong>Saving.</strong> Next to the upload there’s a “Save my upload” box, checked by default. Keep it checked and your films, ratings and likes (with their Wikidata matches) are stored under your Letterboxd username. They’re used to train the recommender, and anyone can look up your profile summary and your 12 picks by username; your individual ratings are never shown. Each save gives you a private delete link that removes it for good. Uncheck the box and nothing leaves your device except the title lookups. Reviews, comments, deleted items and your profile file are never read either way. No ads, no third-party trackers. The only things kept in your browser are the Wikidata lookups, with a button to forget them.</p>
 <p><strong>Where the data comes from, and what each source allows.</strong> Every source gets checked against its own terms before it’s used, and this list says what I skipped and why. I read Letterboxd’s terms before building anything. Their terms (§6) prohibit any automated tool that accesses, copies or monitors the site, with no research or polite-rate exception, and their API page says they aren’t currently granting access for recommendation, data-analysis or personal projects. So this project is built on data people hand me on purpose:</p>
 </div>
 <ol class="ladder">
@@ -142,6 +146,7 @@
 <div class="prose">
 <ul>
 <li>Data for some film cultures will be thin for a long time, so recommendations there are less certain and the model will miss.</li>
+<li>Usernames aren’t verified (Letterboxd offers no sign-in for outside sites), so a lookup shows whatever was last uploaded under that name.</li>
 <li>Popular films still have an edge: more ratings means more signal. The diversity slider trades some accuracy for coverage, and I’ll publish how much.</li>
 <li>The slate covers <em>your</em> taste. It doesn’t push any particular cinema on anyone: a minimum slot only ever comes from a director, language or genre you already watch a lot of.</li>
 <li>Adult-industry titles are excluded from the catalog in version one, and cards are text-only for now (no posters). Nothing illegal is ever shown, under any setting.</li>
@@ -177,6 +182,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-20">Dec 20, 2026</time><span>Saving built: a “Save my upload” box (checked by default), lookup by username, and a private delete link for every save. Switches on once the database is connected.</span></li>
 <li><time datetime="2026-12-20">Dec 20, 2026</time><span>Version 0 recommendations: your watchlist ranked by a film network built from your own history. Every pair of films gets links (same director, language, country, shared genres and topics, close in year), and each link’s weight comes from how close together your ratings land for pairs that share it. Then the minimum seats. On my ratings it predicts held-out films slightly better than my average (0.92★ error vs 0.94★); other people’s ratings should help most.</span></li>
 <li><time datetime="2026-12-20">Dec 20, 2026</time><span>Taste profile live: drop a zip, folder or single CSVs and choose which files are read. New title matcher (spelling variants and fuzzy search) raised Wikidata matches on my history from 81% to 93%. Director minimum now scales with history size. Dropped outside ratings datasets.</span></li>
 <li><time datetime="2026-12-19">Dec 19, 2026</time><span>New slate design: 12 best matches, plus guaranteed seats for your leading director, language and genre, but only when your history shows that variety. Replaces the fixed genre, country and stretch slots. Profiled my own export to plan what the page can do from an upload alone.</span></li>
@@ -184,7 +190,7 @@
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Project page live. Read Letterboxd’s terms and API policy; decided on an upload-first, consent-only data plan. Daily palette and the dots art shipped.</span></li>
 </ul>
 <div class="prose mt-m">
-<p><strong>Next:</strong> saving uploads (with a consent box) so profiles can be looked up later and the model can learn from everyone, and a view of how your film network grew over time.</p>
+<p><strong>Next:</strong> connect the database so saving and lookups go live, then a view of how your film network grew over time.</p>
 </div>
 </section>
 

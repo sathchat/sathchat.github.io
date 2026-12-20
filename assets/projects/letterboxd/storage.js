@@ -1,0 +1,37 @@
+/* Letterboxd Recs: saving uploads, looking them up by username, and deleting with a private code.
+   Talks to Supabase's REST API with the public anon key; see backend/letterboxd-supabase.sql for what that key
+   can and can't do. If config.js is empty, everything here reports "off" and the page stays local-only. */
+(function () {
+  'use strict';
+  const cfg = window.LB_CONFIG || {};
+  const on = () => !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  const H = () => ({ apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey, 'Content-Type': 'application/json' });
+  const cleanUser = u => (u || '').trim().toLowerCase().replace(/^@/, '').replace(/^https?:\/\/(www\.)?letterboxd\.com\//, '').replace(/\/.*$/, '');
+  const validUser = u => /^[a-z0-9_]{2,40}$/.test(u);
+  async function sha256(s) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  function code() { const a = new Uint8Array(9); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); }
+
+  async function save({ username, films, summary }) {
+    const id = crypto.randomUUID(), c = code();
+    const r = await fetch(`${cfg.supabaseUrl}/rest/v1/lb_uploads`, {
+      method: 'POST', headers: { ...H(), Prefer: 'return=minimal' },
+      body: JSON.stringify({ id, username, consent: true, delete_hash: await sha256(c), films, summary, client: 'v0' }),
+    });
+    if (!r.ok) throw new Error('save failed (' + r.status + ')');
+    return { id, code: c, link: `${location.origin}${location.pathname}?delete=${id}.${c}` };
+  }
+  async function lookup(username) {
+    const r = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/lookup_profile`, { method: 'POST', headers: H(), body: JSON.stringify({ p_username: username }) });
+    if (!r.ok) throw new Error('lookup failed (' + r.status + ')');
+    const rows = await r.json(); return rows[0] || null;
+  }
+  async function remove(id, c) {
+    const r = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/delete_upload`, { method: 'POST', headers: H(), body: JSON.stringify({ p_id: id, p_code: c }) });
+    if (!r.ok) throw new Error('delete failed (' + r.status + ')');
+    return await r.json();
+  }
+  window.LBStore = { on, cleanUser, validUser, save, lookup, remove };
+})();
