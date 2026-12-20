@@ -4,4 +4,5 @@
 window.LB_CONFIG = {
   supabaseUrl: 'https://jvxrcamolvjfziwhdjzo.supabase.co',
   supabaseAnonKey: 'sb_publishable_WDCnFdgne5Sk2ea-OSsAvg_6Y9rrHi_',   // publishable (public) key only; never the secret key
+  contactEmail: '',   // shown on the page as the address for removal requests; empty = GitHub issues link
 };

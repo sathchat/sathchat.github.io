@@ -18,6 +18,7 @@
 <script src="../../assets/projects/letterboxd/network.js" defer></script>
 <script src="../../assets/projects/letterboxd/config.js" defer></script>
 <script src="../../assets/projects/letterboxd/storage.js" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js" defer></script>
 <script src="../../assets/projects/letterboxd/profile.js" defer></script>
 </head>
 <body>
@@ -59,7 +60,7 @@
 <h2>Try it: your 12 and your taste profile</h2>
 <div class="prose">
 <p>Download your data from Letterboxd (Settings → Data → Export your data), then drop the zip here. You can also drop the unzipped folder, or just the CSV files you’re happy to share. You pick which files get read; reviews, comments, deleted items and your profile are never opened.</p>
-<p>The analysis runs in this tab. Each film’s title and year go to <a href="https://www.wikidata.org/">Wikidata</a> to look up its director, language and genre. If you keep “Save my upload” checked, your films and ratings are also stored so you can look them up later and so they can train the recommender (details under Data and consent). A big history takes a minute or two the first time.</p>
+<p>The analysis runs in this tab. Each film’s title and year go to <a href="https://www.wikidata.org/">Wikidata</a> to look up its director, language and genre. Two boxes start checked: “Save my upload” stores your films and ratings under your username to train the recommender and lets anyone look up your summary and 12 picks; “Show my network publicly” shows the films you rated or liked most, with your stars, on this page. Uncheck either one before you start. Full details, and how to remove your data, are under Data and consent. A big history takes a minute or two the first time.</p>
 </div>
 <div class="drop" id="drop" tabindex="-1">
 <p><strong>Drop your export here</strong><br>a .zip, the folder, or individual .csv files</p>
@@ -74,6 +75,25 @@
 <div class="choose" id="choose" hidden></div>
 <div class="results" id="results" aria-live="polite"></div>
 <p class="fineprint">Saved on this device: only each title’s Wikidata match and its director, language and genre, so a second visit is instant. Your ratings and file are not saved. <button type="button" class="linkish" id="forget">Forget them</button></p>
+</section>
+
+<section id="networks" hidden>
+<h2>Film networks</h2>
+<div class="prose">
+<p>Each dot is a film, joined to the three films it links to most strongly: same director, same language or country, shared genres and topics, or close in year. With “What predicts their ratings”, each kind of link counts as much as it predicts that person’s ratings, the same weights the recommender uses. Bigger dots were rated higher; colour is the film’s original language.</p>
+<p>Switch to anyone who left “Show my network publicly” checked when they saved. Usernames aren’t verified, so a network shows what was uploaded under that name.</p>
+</div>
+<div class="netbar">
+<label>Whose network <select id="net-who"></select></label>
+<label>Link films by <select id="net-link">
+<option value="learned">What predicts their ratings</option>
+<option value="dir">Same director only</option>
+<option value="lang">Same language only</option>
+<option value="gen">Shared genres and topics</option>
+<option value="yr">Close in year</option>
+</select></label>
+</div>
+<div class="net" id="net" aria-live="polite"></div>
 </section>
 
 <section>
@@ -125,7 +145,14 @@
 <section>
 <h2>Data and consent</h2>
 <div class="prose">
-<p><strong>Saving.</strong> Next to the upload there’s a “Save my upload” box, checked by default. Keep it checked and your films, ratings and likes (with their Wikidata matches) are stored under your Letterboxd username. They’re used to train the recommender, and anyone can look up your profile summary and your 12 picks by username; your individual ratings are never shown. Each save gives you a private delete link that removes it for good. Uncheck the box and nothing leaves your device except the title lookups. Reviews, comments, deleted items and your profile file are never read either way. No ads, no third-party trackers. The only things kept in your browser are the Wikidata lookups, with a button to forget them.</p>
+<p><strong>Saving and showing.</strong> Both boxes next to the upload start checked. Here is exactly what each one does:</p>
+<ul>
+<li><strong>“Save my upload”</strong> stores, under the Letterboxd username you type: every film you logged (title and year), your star rating and whether you liked it, each film’s Wikidata match, and a summary (counts, average rating, your leading director, language and genre, and your 12 picks). The stored films and ratings are used to train the recommender. Anyone can type your username into “Look up a saved profile” and see the summary and your 12 picks.</li>
+<li><strong>“Show my network publicly”</strong> (only works with saving on) lists your username under “Whose network” on this page. Anyone can then see your network: up to 150 of the films you rated or liked most, with each film’s title, year, your star rating and whether you liked it, and how the films link up.</li>
+<li><strong>Never read or stored:</strong> reviews, comments, deleted items, lists, your profile file, and the tags and notes in your diary.</li>
+</ul>
+<p><strong>Removing your data.</strong> Every save shows a private delete link once; opening it deletes that save for good. Saving again with “Show my network publicly” unchecked takes you off the public list, because only your latest save counts. To have everything under your username removed, <span class="lb-contact">open an issue on <a href="https://github.com/sathchat/sathchat.github.io/issues">GitHub</a></span> and it will be deleted. Uncheck “Save my upload” and nothing leaves your device except the title lookups to Wikidata.</p>
+<p>No ads, no third-party trackers. The only things kept in your browser are the Wikidata lookups, with a button to forget them.</p>
 <p><strong>Where the data comes from, and what each source allows.</strong> Every source gets checked against its own terms before it’s used, and this list says what I skipped and why. I read Letterboxd’s terms before building anything. Their terms (§6) prohibit any automated tool that accesses, copies or monitors the site, with no research or polite-rate exception, and their API page says they aren’t currently granting access for recommendation, data-analysis or personal projects. So this project is built on data people hand me on purpose:</p>
 </div>
 <ol class="ladder">
@@ -182,6 +209,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-20">Dec 20, 2026</time><span>Film networks: a picture of each person’s films and how they link, with a switcher for everyone who shows theirs publicly (a second box, checked by default, explained under Data and consent).</span></li>
 <li><time datetime="2026-12-20">Dec 20, 2026</time><span>Saving built: a “Save my upload” box (checked by default), lookup by username, and a private delete link for every save. Now live.</span></li>
 <li><time datetime="2026-12-20">Dec 20, 2026</time><span>Version 0 recommendations: your watchlist ranked by a film network built from your own history. Every pair of films gets links (same director, language, country, shared genres and topics, close in year), and each link’s weight comes from how close together your ratings land for pairs that share it. Then the minimum seats. On my ratings it predicts held-out films slightly better than my average (0.92★ error vs 0.94★); other people’s ratings should help most.</span></li>
 <li><time datetime="2026-12-20">Dec 20, 2026</time><span>Taste profile live: drop a zip, folder or single CSVs and choose which files are read. New title matcher (spelling variants and fuzzy search) raised Wikidata matches on my history from 81% to 93%. Director minimum now scales with history size. Dropped outside ratings datasets.</span></li>
