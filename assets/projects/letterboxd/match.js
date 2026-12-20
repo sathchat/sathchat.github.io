@@ -171,11 +171,13 @@
 
   /* ---------- Main ---------- */
   // films: [{name, year}] -> Map("name|year" -> {qid, how, score} | null)
-  async function matchFilms(films, onProgress = () => {}) {
+  // opts.deep adds a full-text search for whatever is still unmatched: slower and throttled in browsers, so the
+  // page offers it as a "search harder" button instead of running it by default.
+  async function matchFilms(films, onProgress = () => {}, opts = {}) {
     const res = new Map(), cache = new Map();
     const todo = films.filter(f => f.year).map(f => ({ ...f, k: `${f.name}|${f.year}` }));
     const uniq = [...new Map(todo.map(f => [f.k, f])).values()];
-    let done = 0; const tick = stage => onProgress({ stage, done, total: uniq.length });
+    let done = 0, total = uniq.length; const tick = stage => onProgress({ stage, done, total });
     // 1. exact labels
     const cand = new Map(uniq.map(f => [f.k, new Set()]));
     const batches = []; for (let i = 0; i < uniq.length; i += 30) batches.push(i);
@@ -212,7 +214,7 @@
     // 2. spelling variants via label/alias search
     let miss = uniq.filter(f => !res.has(f.k)); done = 0;
     const vmap = new Map(miss.map(f => [f.k, variants(f.name)]));
-    tick('Trying other spellings');
+    done = 0; total = miss.length; tick('Trying other spellings');
     const found = await searchBatch([...new Set([...vmap.values()].flat())]);
     for (const f of miss) for (const v of vmap.get(f.k)) found.get(v).forEach(id => cand.get(f.k).add(id));
     done = miss.length; tick('Trying other spellings');
@@ -220,8 +222,8 @@
     // 3. full-text fuzzy search
     miss = uniq.filter(f => !res.has(f.k)); done = 0;
     // Full-text search goes straight to Wikidata's search API (fast), one at a time so it isn't throttled.
-    done = 0; tick('Full-text search');
-    await pool(miss, 1, async f => {
+    done = 0; total = miss.length; if (opts.deep) tick('Full-text search');
+    if (opts.deep) await pool(miss, 1, async f => {
       const q = fuzzyQuery(f.name, f.year);
       if (q) (await searchText(q)).forEach(id => cand.get(f.k).add(id));
       done++; tick('Full-text search');

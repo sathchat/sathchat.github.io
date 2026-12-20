@@ -22,6 +22,7 @@
   const NEVER = ['reviews.csv', 'comments.csv', 'profile.csv', 'watchlist.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
   const canon = p => {
     p = p.replace(/\\/g, '/').toLowerCase();
+    if (/(^|\/)(deleted|orphaned)\//.test(p)) return null;   // deleted/diary.csv is not your diary
     for (const f of USED) if (p === f.path || p.endsWith('/' + f.path)) return f.path;
     if (p.endsWith('/films.csv') || p === 'films.csv') return p.includes('likes') ? 'likes/films.csv' : null;
     return null;
@@ -142,7 +143,7 @@
         el('span', { class: 'k', text: label(r) }),
         el('span', { class: 'track' }, el('i', { style: `width:${(value(r) / m * 100).toFixed(1)}%` })),
         el('span', { class: 'v', text: fmt.format(value(r)) + (note(r) ? ' · ' + note(r) : '') }));
-      if (r.lead) li.classList.add('lead');
+      if (r.top) li.classList.add('top');
       ul.append(li);
     }
     return ul;
@@ -193,12 +194,12 @@
       const m = await LBMatch.matchFilms(need, onP);
       for (const [k, v] of m) cache[k] = v ? v.qid : null;
       const ids = [...new Set(all.map(f => cache[`${f.name}|${f.year}`]).filter(Boolean))];
-      const fac = await LBMatch.facets(ids, onP);
+      const fac = await getFacets(ids, onP);
       saveCache(cache);
       prog.remove();
       for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.qid = q; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [] } : null; }
     } catch (err) { prog.firstChild.textContent = 'Wikidata didn’t answer: ' + err.message + '. Try again in a minute.'; return; }
-    renderMinimums(out, all, mean);
+    renderMinimums(out, all, mean, [...out.childNodes]);
   }
 
   /* ---------- Minimums ---------- */
@@ -213,7 +214,7 @@
     const K = 5;
     return [...t.values()].map(e => ({ ...e, avg: e.r ? e.sum / e.r : null, score: e.n * Math.pow(((e.sum + K * mean) / (e.r + K)) / (mean || 1), 2) }));
   }
-  function renderMinimums(out, all, mean) {
+  function renderMinimums(out, all, mean, keep) {
     const matched = all.filter(f => f.fac), N = matched.length;
     // Coverage
     const cov = {}; all.forEach(f => { const b = yearsBucket(f.year); cov[b] = cov[b] || { n: 0, m: 0 }; cov[b].n++; if (f.fac) cov[b].m++; });
@@ -236,7 +237,7 @@
       const elig = c.eligible(rows).sort((a, b) => b.score - a.score);
       const ok = c.unlocked(elig);
       const main = c.main ? rows.slice().sort((a, b) => b.n - a.n)[0] : null;
-      if (ok) elig[0].lead = true;
+      if (ok) elig[0].top = true;
       const card = el('div', { class: 'mincard' + (ok ? ' on' : '') },
         el('h4', {}, c.name + ' ', el('span', { class: 'badge', text: ok ? 'Unlocked' : 'Not unlocked' })),
         el('p', { class: 'rule', text: 'Needs ' + c.rule + '. You have ' + elig.length + '.' }));
@@ -254,17 +255,42 @@
     if (miss.length) {
       const ul = el('ul', { class: 'misses' });
       miss.sort((a, b) => b.year - a.year).forEach(f => ul.append(el('li', {}, el('a', { href: 'https://www.wikidata.org/w/index.php?search=' + encodeURIComponent(f.name), target: '_blank', rel: 'noopener', text: `${f.name} (${f.year})` }))));
+      const harder = el('button', { type: 'button', class: 'btn ghost', text: `Search harder for these ${fmt.format(miss.length)}` });
+      harder.addEventListener('click', async () => {
+        harder.disabled = true;
+        const onP = p => { harder.textContent = `${p.stage}… ${fmt.format(p.done)} of ${fmt.format(p.total)}`; };
+        try {
+          const cache = loadCache();
+          const m = await LBMatch.matchFilms(miss, onP, { deep: true });
+          for (const [k, v] of m) cache[k] = v ? v.qid : null;
+          const ids = [...new Set(all.map(f => cache[`${f.name}|${f.year}`]).filter(Boolean))];
+          const fac = await getFacets(ids, onP);
+          saveCache(cache);
+          for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [] } : null; }
+          out.replaceChildren(...keep); renderMinimums(out, all, mean, keep);
+        } catch (err) { harder.textContent = 'Wikidata didn’t answer. Try again in a minute.'; harder.disabled = false; }
+      });
       out.append(el('details', { class: 'missbox' }, el('summary', { text: `${fmt.format(miss.length)} films didn’t match` }),
-        el('p', { text: 'Mostly TV, stand-up specials and very new or regional releases. Anyone can add a missing film to Wikidata; each link opens a search there.' }), ul));
+        el('p', { text: 'Mostly TV, stand-up specials and very new or regional releases. “Search harder” runs a slower full-text search on just these. Anyone can also add a missing film to Wikidata; each link opens a search there.' }), harder, ul));
     }
     const again = el('button', { type: 'button', class: 'btn ghost', text: 'Start over' });
-    again.addEventListener('click', () => { out.replaceChildren(); sources = new Map(); say('Cleared. Nothing was saved except the title-to-Wikidata matches on this device.'); });
+    again.addEventListener('click', () => { out.replaceChildren(); sources = new Map(); say('Cleared. The only things kept on this device are the Wikidata lookups for each title.'); });
     out.append(again);
+  }
+
+  // Director/language/genre lookups are cached per Wikidata item, so a repeat visit makes no requests at all.
+  const FK = 'lbx-facets-v1';
+  async function getFacets(ids, onP) {
+    let fc = {}; try { fc = JSON.parse(localStorage.getItem(FK)) || {}; } catch (e) {}
+    const need = ids.filter(q => !(q in fc));
+    if (need.length) { const got = await LBMatch.facets(need, onP); for (const [q, v] of got) fc[q] = v; }
+    try { localStorage.setItem(FK, JSON.stringify(fc)); } catch (e) {}
+    return new Map(ids.map(q => [q, fc[q]]));
   }
 
   /* ---------- Match cache (titles and Wikidata IDs only, on this device) ---------- */
   const CK = 'lbx-match-v1';
   function loadCache() { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } }
   function saveCache(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
-  $('#forget').addEventListener('click', () => { localStorage.removeItem(CK); say('Forgot the saved matches on this device.'); });
+  $('#forget').addEventListener('click', () => { localStorage.removeItem(CK); localStorage.removeItem(FK); say('Forgot the saved matches on this device.'); });
 })();
