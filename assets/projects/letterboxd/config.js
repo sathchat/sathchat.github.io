@@ -2,6 +2,6 @@
    page says so. The anon key is meant to be public: the database rules (backend/letterboxd-supabase.sql) only
    let it add an upload, look up a summary, or delete with a private code. */
 window.LB_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: '',
+  supabaseUrl: 'https://jvxrcamolvjfziwhdjzo.supabase.co',
+  supabaseAnonKey: 'sb_publishable_WDCnFdgne5Sk2ea-OSsAvg_6Y9rrHi_',   // publishable (public) key only; never the secret key
 };
