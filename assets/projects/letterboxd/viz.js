@@ -1,42 +1,41 @@
 /* Letterboxd Recs: draw one person's film network.
-   Dots are films (bigger = rated higher, colour = original language). Each film is joined to the few films it links
-   to most strongly, using the same links the recommender learns from (network.js): same director, same language,
-   same country, shared genres, shared topics, close in year. "Link films by" can switch to one kind of link.
-   Plain SVG, no library. Layout is a small force simulation run once, seeded from the films, so the same history
-   always draws the same picture. */
+   Films are dots (bigger = rated higher). Each film is joined to the few films it links to most strongly, using the
+   links the recommender learns from (network.js): same director, language or country, shared genres or topics,
+   close in year. Louvain community detection then finds the clusters, and each cluster is named after what its
+   films share most distinctively ("Trivikram Srinivas", "Japanese animation").
+   Rendering: sigma.js (WebGL) + graphology, ForceAtlas2 layout, bundled in assets/vendor/graphkit.min.js (MIT).
+   Everything is seeded from the films, so the same history always draws the same picture. */
 (function () {
   'use strict';
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else n.setAttribute(k, v);
     for (const k of kids) if (k != null) n.append(k);
     return n;
   };
-  const MAX_NODES = 150, PER_NODE = 3;
-  const LINKS = {
-    learned: null,
-    dir: { dir: 1 }, lang: { lang: 1 }, gen: { gen: 1, top: 1 }, yr: { yr: 1 },
-  };
+  const MAX_NODES = 220, PER_NODE = 4, NAMED = 6;
+  // Cluster colours: the validated categorical order, stepped for a dark surface. Past six clusters, grey.
+  const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#9887ef'], OTHER = '#5d6470';
+  const INK = '#e9ebee', DIM = '#2a2e35';
+  const LINKS = { learned: null, dir: { dir: 1 }, lang: { lang: 1 }, gen: { gen: 1, top: 1 }, yr: { yr: 1 } };
   const stars = r => r > 0 ? '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '') : 'not rated';
-  function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+  function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
+  function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  // sigma blends as if colours were premultiplied, so a translucent light colour comes out bright. Mix each
+  // colour with the stage background instead and draw it opaque.
+  const BG = [0x16, 0x19, 0x1e];
+  const hexA = (hex, a) => '#' + [1, 3, 5].map((o, i) => Math.round(parseInt(hex.slice(o, o + 2), 16) * a + BG[i] * (1 - a)).toString(16).padStart(2, '0')).join('');
 
-  // Which films to draw: rated and liked films first (they carry the taste), highest first, up to MAX_NODES.
   function pickNodes(films) {
     return films.filter(f => f.fac).map(f => ({ f, key: (f.rating || 0) + (f.liked ? 0.75 : 0) + (f.rating ? 1 : 0) }))
       .sort((a, b) => b.key - a.key || (a.f.name < b.f.name ? -1 : 1)).slice(0, MAX_NODES).map(x => x.f);
   }
-
   function weights(linkBy, model) {
     if (linkBy !== 'learned') return { dir: 0, lang: 0, cty: 0, gen: 0, top: 0, yr: 0, ...LINKS[linkBy] };
     const w = { ...(model && model.w) };
-    // Too few ratings to learn anything: weigh every link the same.
     if (!Object.values(w).some(v => v > 0)) return { dir: 1, lang: 1, cty: 0.5, gen: 1, top: 1, yr: 0.5 };
     return w;
   }
-
-  // Keep each film's strongest few links. Ties (common with yes/no links) break toward films closer in year.
   function buildEdges(nodes, w) {
     const N = window.LBNet, seen = new Map();
     nodes.forEach((a, i) => {
@@ -48,98 +47,182 @@
     return [...seen.values()];
   }
 
-  function layout(nodes, edges, W, H) {
-    const P = nodes.map((f, i) => { const h = hash((f.qid || f.name) + i); return { x: W / 2 + (h - 0.5) * W * 0.8, y: H / 2 + (hash(String(h)) - 0.5) * H * 0.8, vx: 0, vy: 0 }; });
-    const smax = Math.max(...edges.map(e => e.s), 1e-9), n = P.length;
-    const k = Math.sqrt(W * H / Math.max(n, 1)) * 0.38;
-    for (let it = 0; it < 320; it++) {
-      const cool = 1 - it / 320;
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-        let dx = P[i].x - P[j].x, dy = P[i].y - P[j].y, d2 = dx * dx + dy * dy + 0.01;
-        if (d2 > 9 * k * k) continue;
-        const f = k * k / d2 * 0.35; P[i].vx += dx * f; P[i].vy += dy * f; P[j].vx -= dx * f; P[j].vy -= dy * f;
-      }
-      for (const e of edges) {
-        const A = P[e.a], B = P[e.b], dx = B.x - A.x, dy = B.y - A.y, d = Math.sqrt(dx * dx + dy * dy) + 0.01;
-        const f = (d - k * 0.6) / d * 0.09 * (0.5 + e.s / smax);
-        A.vx += dx * f; A.vy += dy * f; B.vx -= dx * f; B.vy -= dy * f;
-      }
-      for (const p of P) {
-        p.vx += (W / 2 - p.x) * 0.01; p.vy += (H / 2 - p.y) * 0.015;
-        const v = Math.hypot(p.vx, p.vy), cap = 12 * cool + 0.5; if (v > cap) { p.vx *= cap / v; p.vy *= cap / v; }
-        p.x = Math.min(W - 14, Math.max(14, p.x + p.vx)); p.y = Math.min(H - 14, Math.max(14, p.y + p.vy)); p.vx *= 0.5; p.vy *= 0.5;
-      }
-    }
-    return P;
+  // Name a cluster by what its films share most distinctively: the two genres most over-represented there compared
+  // with the whole picture ("Crime & mystery"), a language if most of it isn't the person's main language, and a
+  // director with 3+ films there.
+  const count = (list, get) => { const m = new Map(); list.forEach(f => new Set(get(f)).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return m; };
+  const genres = f => f.fac.gen.map(g => g.replace(/ film$/, ''));
+  const mainLang = list => { const l = [...count(list, f => f.fac.lang.slice(0, 1))].sort((a, b) => b[1] - a[1]); return l.length ? l[0] : null; };
+  function nameCluster(members, all) {
+    const gAll = count(all, genres), gIn = count(members, genres);
+    const gs = [...gIn].filter(([, n]) => n >= Math.max(2, members.length * 0.25))
+      .map(([g, n]) => ({ g, sc: n * (n / members.length) / (gAll.get(g) / all.length) })).sort((x, y) => y.sc - x.sc).map(x => x.g)
+      // "Crime & crime thriller" says one thing twice: skip a second genre that repeats a word of the first.
+      .filter((g, i, arr) => i === 0 || !arr[0].split(' ').some(wd => g.split(' ').includes(wd))).slice(0, 2);
+    let name = gs.length ? gs.join(' & ') : 'Mixed';
+    name = name[0].toUpperCase() + name.slice(1);
+    const ml = mainLang(members), al = mainLang(all);
+    if (ml && al && ml[0] !== al[0] && ml[1] >= members.length * 0.5) name = ml[0].replace(/ language$/, '') + ' ' + name.toLowerCase();
+    const dirs = [...count(members, f => f.fac.dir)].sort((a, b) => b[1] - a[1]);
+    const dir = dirs.length && dirs[0][1] >= 3 ? dirs[0][0] : '';
+    return { name, dir };
   }
 
-  // Up to three languages get their own colour; everything else is "Other" in grey. Identity never rests on colour
-  // alone: the legend names each, and the tooltip and the list below the picture spell it out.
-  function languages(nodes) {
-    const c = new Map(); nodes.forEach(f => { const l = f.fac.lang[0]; if (l) c.set(l, (c.get(l) || 0) + 1); });
-    const top = [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
-    return { top, group: f => { const i = top.indexOf(f.fac.lang[0]); return i < 0 ? 3 : i; }, counts: c };
-  }
-
+  let live = null;   // the current sigma instance, killed on redraw
   function draw(host, films, { model, linkBy = 'learned', who = 'you' } = {}) {
-    const N = window.LBNet;
+    const K = window.LBGraphKit, N = window.LBNet;
+    if (live) { live.kill(); live = null; }
     host.replaceChildren();
-    const nodes = pickNodes(films).map(N.prep);
+    if (!K) { host.append(el('p', { class: 'note', text: 'The network drawing didn’t load. Try reloading the page.' })); return; }
+    const nodes = pickNodes(films).map(N.prep);   // trimmed below to films with links
     if (nodes.length < 3) { host.append(el('p', { class: 'note', text: 'Not enough matched films to draw a network yet.' })); return; }
-    const w = weights(linkBy, model), edges = buildEdges(nodes, w);
-    const W = 760, H = 520, P = layout(nodes, edges, W, H), L = languages(nodes);
+    const w = weights(linkBy, model);
+    let edges = buildEdges(nodes, w);
+    // Films with no link to any other drawn film would float alone; leave them out and say how many.
+    const linked = new Set(); edges.forEach(e => { linked.add(e.a); linked.add(e.b); });
+    const alone = nodes.length - linked.size;
+    if (alone) { const keep = nodes.map((f, i) => linked.has(i) ? i : -1).filter(i => i >= 0), re = new Map(keep.map((o, n) => [o, n]));
+      edges = edges.map(e => ({ ...e, a: re.get(e.a), b: re.get(e.b) })); nodes.splice(0, nodes.length, ...keep.map(i => nodes[i])); }
     const smax = Math.max(...edges.map(e => e.s), 1e-9);
-    const nbr = nodes.map(() => []); edges.forEach(e => { nbr[e.a].push(e); nbr[e.b].push(e); });
 
-    const g = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'netsvg', role: 'img', 'aria-label': `Film network for ${who}: ${nodes.length} films and ${edges.length} links. The list below the picture names the strongest links.` });
-    const eg = svg('g', { class: 'edges' }), ng = svg('g', { class: 'nodes' });
-    const lines = edges.map(e => { const l = svg('line', { x1: P[e.a].x.toFixed(1), y1: P[e.a].y.toFixed(1), x2: P[e.b].x.toFixed(1), y2: P[e.b].y.toFixed(1), 'stroke-width': (1 + 1.5 * e.s / smax).toFixed(2) }); eg.append(l); return l; });
-    const dots = nodes.map((f, i) => {
-      const c = svg('circle', { cx: P[i].x.toFixed(1), cy: P[i].y.toFixed(1), r: (f.rating > 0 ? 3.5 + f.rating * 1.1 : 4).toFixed(1), class: 'g' + L.group(f) + (f.liked ? ' liked' : '') });
-      c.dataset.i = i; ng.append(c); return c;
+    // Graph + communities
+    const g = new K.Graph({ type: 'undirected' });
+    nodes.forEach((f, i) => g.addNode(String(i), { label: f.name, size: f.rating > 0 ? 2.5 + f.rating * 1.9 : 3, x: 0, y: 0 }));
+    edges.forEach(e => g.addEdge(String(e.a), String(e.b), { weight: e.s / smax }));
+    const rand = rng(hash(nodes.map(f => f.qid || f.name).join('|') + linkBy));
+    K.louvain.assign(g, { getEdgeWeight: 'weight', rng: rand, resolution: 0.8 });
+    const groups = new Map(); g.forEachNode((k, a) => { const c = a.community; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(+k); });
+    const ranked = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
+    const clusters = ranked.map(([c, idx], r) => {
+      const big = r < NAMED && idx.length >= 3;
+      const nm = big ? nameCluster(idx.map(i => nodes[i]), nodes) : null;
+      return { c, idx, color: big ? COLORS[r] : OTHER, name: nm && nm.name, dir: nm && nm.dir };
     });
-    g.append(eg, ng);
+    // Two clusters with the same genres: tell them apart by their director, or number them.
+    const seenN = new Map(); clusters.forEach(cl => { if (!cl.name) return; const n = seenN.get(cl.name) || 0; seenN.set(cl.name, n + 1);
+      if (n) cl.name = cl.dir ? `${cl.name} · ${cl.dir}` : `${cl.name} ${n + 1}`; });
+    const byC = new Map(clusters.map(c => [c.c, c]));
+    // Start each cluster in its own slice of a circle, so ForceAtlas2 settles them apart.
+    clusters.forEach((cl, r) => {
+      const ang = (r / clusters.length) * Math.PI * 2, R = 100;
+      cl.idx.forEach(i => g.mergeNodeAttributes(String(i), { x: Math.cos(ang) * R + (rand() - 0.5) * 40, y: Math.sin(ang) * R + (rand() - 0.5) * 40, color: cl.color }));
+    });
+    // Layout weight: links inside a cluster pull 4× harder than links between clusters, so clusters read as islands.
+    g.forEachEdge((e, a, s1, t1, sa, ta) => g.setEdgeAttribute(e, 'lw', a.weight * (sa.community === ta.community ? 4 : 0.35)));
+    const fs = K.forceAtlas2.inferSettings(g);
+    K.forceAtlas2.assign(g, { iterations: 700, getEdgeWeight: 'lw', settings: { ...fs, gravity: 0.6, scalingRatio: 12, barnesHutOptimize: false, linLogMode: true, outboundAttractionDistribution: true } });
+    K.noverlap.assign(g, { maxIterations: 120, settings: { margin: 2, ratio: 1.15 } });
+    g.forEachEdge((e, a, s1, t1, sa, ta) => g.mergeEdgeAttributes(e, sa.community === ta.community
+      ? { color: hexA(sa.color, 0.5), size: 0.6 + 1.4 * a.weight } : { color: hexA('#9aa1ab', 0.12), size: 0.4 }));
 
-    const tip = el('div', { class: 'nettip', role: 'status', hidden: '' });
-    // Name the links a pair actually shares, strongest kinds first (for the weights in use).
+    // Stage
+    const nNamed = clusters.filter(c => c.name).length;
+    const stage = el('div', { class: 'netstage', role: 'img', 'aria-label': `Film network for ${who}: ${nodes.length} films in ${nNamed} named clusters. The list below the picture names the strongest links.` });
+    const tip = el('div', { class: 'nettip', hidden: '' });
+    const labels = el('div', { class: 'netclusters', 'aria-hidden': 'true' });
+    const find = el('input', { type: 'search', class: 'netfind', placeholder: 'Find a film…', list: 'netfilms', 'aria-label': 'Find a film in the network' });
+    const dl = el('datalist', { id: 'netfilms' }); nodes.forEach(f => dl.append(el('option', { value: f.name })));
+    const zin = el('button', { type: 'button', class: 'netbtn', 'aria-label': 'Zoom in', text: '+' });
+    const zout = el('button', { type: 'button', class: 'netbtn', 'aria-label': 'Zoom out', text: '−' });
+    const zfit = el('button', { type: 'button', class: 'netbtn wide', text: 'Reset' });
+    const tools = el('div', { class: 'nettools' }, find, dl, zin, zout, zfit);
+    const legend = el('ul', { class: 'netlegend' });
+    const wrap = el('div', { class: 'netwrap' }, stage, labels, tools, tip);
+
+    // The same links as a list, for screen readers and for anyone who'd rather read than hover.
     const why = (a, b) => {
       const x = N.features(a, b), on = [x[0], x[1], x[2], x[3] >= 0.3 ? x[3] : 0, x[4] > 0 ? x[4] : 0, x[5] >= 0.6 ? x[5] : 0];
       const parts = N.FEATURES.map((f, k) => ({ k, v: on[k] * (w[f] || 0) })).filter(p => p.v > 0).sort((p, q) => q.v - p.v).slice(0, 2).map(p => N.NAMES[N.FEATURES[p.k]]);
       return parts.join(', ') || 'weak link';
     };
-    let pinned = -1;
-    function focus(i) {
-      g.classList.toggle('focus', i >= 0);
-      dots.forEach(d => d.classList.remove('on', 'near')); lines.forEach(l => l.classList.remove('on'));
-      if (i < 0) { tip.hidden = true; return; }
-      dots[i].classList.add('on');
-      for (const e of nbr[i]) { lines[edges.indexOf(e)].classList.add('on'); dots[e.a === i ? e.b : e.a].classList.add('near'); }
-      const f = nodes[i], links = nbr[i].slice().sort((x, y) => y.s - x.s).slice(0, 3).map(e => { const o = nodes[e.a === i ? e.b : e.a]; return `${o.name} (${why(f, o)})`; });
-      tip.replaceChildren(el('b', { text: `${f.name}${f.year ? ' (' + f.year + ')' : ''}` }),
-        el('span', { text: `${stars(f.rating)}${f.liked ? ' · liked' : ''}` }),
-        el('span', { text: [f.fac.dir.slice(0, 2).join(', '), f.fac.lang[0]].filter(Boolean).join(' · ') }),
-        links.length ? el('span', { class: 'muted', text: 'Linked to ' + links.join('; ') }) : null);
-      const box = g.getBoundingClientRect(), sx = box.width / W, x = P[i].x * sx, y = P[i].y * (box.height / H);
-      tip.hidden = false; tip.style.left = Math.min(box.width - 240, Math.max(0, x + 12)) + 'px'; tip.style.top = (y + 12) + 'px';
-    }
-    ng.addEventListener('pointerover', e => { if (pinned < 0 && e.target.dataset.i) focus(+e.target.dataset.i); });
-    ng.addEventListener('pointerout', () => { if (pinned < 0) focus(-1); });
-    g.addEventListener('click', e => { const i = e.target.dataset && e.target.dataset.i; pinned = i != null && +i !== pinned ? +i : -1; focus(pinned); });
-
-    const legend = el('ul', { class: 'netlegend', 'aria-label': 'Colour key' });
-    L.top.forEach((l, i) => legend.append(el('li', {}, el('i', { class: 'g' + i }), `${l} (${L.counts.get(l)})`)));
-    const other = nodes.filter(f => L.group(f) === 3).length;
-    if (other) legend.append(el('li', {}, el('i', { class: 'g3' }), `Other languages (${other})`));
-    legend.append(el('li', { class: 'muted', text: 'Bigger dot = rated higher. Hover or tap a film to see its links.' }));
-
-    const wrap = el('div', { class: 'netwrap' }, g, tip);
-    // The same links as a list, for screen readers and for anyone who'd rather read than hover.
-    const top = edges.slice().sort((x, y) => y.s - x.s).slice(0, 25);
+    const topE = edges.slice().sort((x, y) => y.s - x.s).slice(0, 25);
     const tb = el('table', { class: 'rules' }, el('thead', {}, el('tr', {}, el('th', { text: 'Film' }), el('th', { text: 'Linked to' }), el('th', { text: 'Because' }))));
-    const body = el('tbody'); top.forEach(e => body.append(el('tr', {}, el('td', { text: nodes[e.a].name }), el('td', { text: nodes[e.b].name }), el('td', { text: why(nodes[e.a], nodes[e.b]) })))); tb.append(body);
-    const shown = films.filter(f => f.fac).length > nodes.length ? `the ${nodes.length} films ${who === 'you' ? 'you' : 'they'} rated or liked most` : `all ${nodes.length} matched films`;
-    host.append(el('p', { class: 'note', text: `Showing ${shown}, each joined to the ${PER_NODE} films it links to most strongly.` }), legend, wrap,
-      el('details', {}, el('summary', { text: 'Strongest links as a list' }), tb));
+    const body = el('tbody'); topE.forEach(e => body.append(el('tr', {}, el('td', { text: nodes[e.a].name }), el('td', { text: nodes[e.b].name }), el('td', { text: why(nodes[e.a], nodes[e.b]) })))); tb.append(body);
+    const total = films.filter(f => f.fac).length, drawn = nodes.length + alone;
+    const shown = (total > drawn ? `the ${drawn} films ${who === 'you' ? 'you' : 'they'} rated or liked most` : `all ${drawn} matched films`) + (alone ? ` (${alone} with no strong link to the rest are left out)` : '');
+    host.append(el('p', { class: 'note', text: `Showing ${shown}. Each film is joined to the ${PER_NODE} films it links to most strongly; colours are the clusters those links form, named after what their films share.` }),
+      legend, wrap, el('details', {}, el('summary', { text: 'Strongest links as a list' }), tb));
+
+    // Highlight state shared by hover, clicks, search and the legend
+    let focusNode = null, focusCluster = null, pinned = false;
+    const nb = new Set();
+    const sig = new K.Sigma(g, stage, {
+      defaultEdgeType: 'curve', edgeProgramClasses: { curve: K.EdgeCurveProgram },
+      labelColor: { color: INK }, labelSize: 12, labelWeight: '500', labelFont: 'Inter, system-ui, sans-serif',
+      labelDensity: 0.35, labelGridCellSize: 130, labelRenderedSizeThreshold: 10, zIndex: true, minCameraRatio: 0.08, maxCameraRatio: 3,
+      defaultDrawNodeHover: (ctx, d, st) => {
+        const size = st.labelSize; ctx.font = `${st.labelWeight} ${size}px ${st.labelFont}`;
+        const tw = ctx.measureText(d.label).width, x = d.x + d.size + 4, y = d.y;
+        ctx.fillStyle = 'rgba(18,20,24,.92)'; ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(x - 4, y - size / 2 - 5, tw + 10, size + 10, 6) : ctx.rect(x - 4, y - size / 2 - 5, tw + 10, size + 10)); ctx.fill();
+        ctx.beginPath(); ctx.arc(d.x, d.y, d.size + 3, 0, Math.PI * 2); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = INK; ctx.fillText(d.label, x + 1, y + size / 3);
+      },
+      nodeReducer: (k, a) => {
+        if (focusNode != null) { if (k === focusNode) return { ...a, highlighted: true, zIndex: 2 }; if (nb.has(k)) return { ...a, zIndex: 1, forceLabel: true }; return { ...a, color: DIM, label: '', zIndex: 0 }; }
+        if (focusCluster != null) return a.community === focusCluster ? { ...a, zIndex: 1 } : { ...a, color: DIM, label: '', zIndex: 0 };
+        return a;
+      },
+      edgeReducer: (e, a) => {
+        if (focusNode == null && focusCluster == null) return a;
+        const [s1, t1] = g.extremities(e);
+        if (focusNode != null) return s1 === focusNode || t1 === focusNode ? { ...a, color: hexA(INK, 0.8), size: a.size + 0.6, zIndex: 1 } : { ...a, hidden: true };
+        return g.getNodeAttribute(s1, 'community') === focusCluster && g.getNodeAttribute(t1, 'community') === focusCluster ? a : { ...a, hidden: true };
+      },
+    });
+    live = sig;
+
+    function showTip(k) {
+      const f = nodes[+k], cl = byC.get(g.getNodeAttribute(k, 'community'));
+      const links = g.edges(k).map(e => ({ o: +g.opposite(k, e), s: g.getEdgeAttribute(e, 'weight') })).sort((x, y) => y.s - x.s).slice(0, 3).map(x => `${nodes[x.o].name} (${why(f, nodes[x.o])})`);
+      tip.replaceChildren(...[el('b', { text: `${f.name}${f.year ? ' (' + f.year + ')' : ''}` }), el('span', { text: `${stars(f.rating)}${f.liked ? ' · liked' : ''}` }),
+        el('span', { text: [f.fac.dir.slice(0, 2).join(', '), (f.fac.lang[0] || '').replace(/ language$/, '')].filter(Boolean).join(' · ') }),
+        cl && cl.name ? el('span', { class: 'muted', text: 'Cluster: ' + cl.name + (cl.dir && !cl.name.includes(cl.dir) ? ` (incl. ${cl.dir})` : '') }) : null,
+        links.length ? el('span', { class: 'muted', text: 'Linked to ' + links.join('; ') }) : null].filter(Boolean));
+      const p = sig.graphToViewport(g.getNodeAttributes(k)), W = stage.clientWidth;
+      tip.style.left = Math.min(W - 250, Math.max(8, p.x + 14)) + 'px'; tip.style.top = Math.max(8, p.y + 14) + 'px'; tip.hidden = false;
+    }
+    function setFocus(k) {
+      focusNode = k; nb.clear();
+      if (k != null) { focusCluster = null; g.forEachNeighbor(k, n => nb.add(n)); showTip(k); } else tip.hidden = true;
+      sig.refresh({ skipIndexation: true }); paintLegend();
+    }
+    sig.on('enterNode', ({ node }) => { if (!pinned) setFocus(node); stage.style.cursor = 'pointer'; });
+    sig.on('leaveNode', () => { if (!pinned) setFocus(null); stage.style.cursor = ''; });
+    sig.on('clickNode', ({ node }) => { pinned = !(pinned && focusNode === node); setFocus(pinned ? node : null); });
+    sig.on('clickStage', () => { pinned = false; focusCluster = null; setFocus(null); });
+    const cam = sig.getCamera();
+    zin.onclick = () => cam.animatedZoom({ duration: 300 });
+    zout.onclick = () => cam.animatedUnzoom({ duration: 300 });
+    zfit.onclick = () => { pinned = false; focusCluster = null; setFocus(null); cam.animatedReset({ duration: 400 }); };
+    find.addEventListener('change', () => {
+      const i = nodes.findIndex(f => f.name.toLowerCase() === find.value.trim().toLowerCase()); if (i < 0) return;
+      const k = String(i), d = sig.getNodeDisplayData(k); pinned = true; setFocus(k);
+      cam.animate({ x: d.x, y: d.y, ratio: 0.35 }, { duration: 500 }).then(() => showTip(k));
+    });
+
+    // Cluster names float over the picture at each cluster's centre and follow the camera.
+    const named = clusters.filter(c => c.name);
+    const centre = named.map(cl => { let x = 0, y = 0; cl.idx.forEach(i => { const a = g.getNodeAttributes(String(i)); x += a.x; y += a.y; }); return { x: x / cl.idx.length, y: y / cl.idx.length }; });
+    const tags = named.map(cl => { const t = el('span', { style: `--c:${cl.color}`, text: cl.name }); labels.append(t); return t; });
+    const placeTags = () => named.forEach((cl, j) => {
+      const p = sig.graphToViewport(centre[j]);
+      tags[j].style.transform = `translate(${p.x.toFixed(0)}px, ${p.y.toFixed(0)}px) translate(-50%, -50%)`;
+      tags[j].style.opacity = focusNode != null || (focusCluster != null && focusCluster !== cl.c) ? 0.12 : 1;
+    });
+    sig.on('afterRender', placeTags); placeTags();   // sigma's first render happens before this listener exists
+    function paintLegend() {
+      legend.replaceChildren();
+      named.forEach(cl => {
+        const on = focusCluster === cl.c;
+        const b = el('button', { type: 'button', class: 'netchip' + (on ? ' on' : ''), 'aria-pressed': String(on) }, el('i', { style: `background:${cl.color}` }), `${cl.name} (${cl.idx.length})`);
+        b.onclick = () => { pinned = false; focusNode = null; tip.hidden = true; focusCluster = on ? null : cl.c; sig.refresh({ skipIndexation: true }); paintLegend(); };
+        legend.append(el('li', {}, b));
+      });
+      const rest = clusters.filter(c => !c.name).reduce((n, c) => n + c.idx.length, 0);
+      if (rest) legend.append(el('li', { class: 'muted' }, el('i', { style: `background:${OTHER}` }), `Smaller clusters (${rest})`));
+      legend.append(el('li', { class: 'muted', text: 'Bigger dot = rated higher · hover or tap a film · click a cluster to isolate it' }));
+    }
+    paintLegend();
   }
 
   window.LBViz = { draw, LINKS };
