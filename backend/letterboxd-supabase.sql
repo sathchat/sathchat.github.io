@@ -1,9 +1,10 @@
 -- Letterboxd Recs: saved uploads (Supabase / Postgres). Run once in the Supabase SQL editor.
 -- Privacy model:
---   * The page (anon key) can only INSERT an upload and call the two functions below. It can never SELECT rows.
+--   * The page (anon key) can only INSERT an upload and call the functions below. It can never SELECT rows.
 --   * lookup_profile() returns the saved summary (counts, leaders, the 12 picks) for a username. Never the film list.
 --   * delete_upload() needs the private delete code shown to the uploader once; only its hash is stored.
---   * The full film lists (training data) are readable only with the service-role key, i.e. by the site owner.
+--   * public_profiles() / public_network() list and return film lists ONLY for people whose latest upload ticked
+--     "Show my network publicly". Everyone else's film lists are readable only with the service-role key (site owner).
 
 create extension if not exists pgcrypto;   -- for gen_random_uuid() on older Postgres
 
@@ -48,3 +49,31 @@ revoke all on function public.lookup_profile(text) from public;
 revoke all on function public.delete_upload(uuid, text) from public;
 grant execute on function public.lookup_profile(text) to anon;
 grant execute on function public.delete_upload(uuid, text) to anon;
+
+-- Public networks (added Dec 2026). A second, separate box: "Show my network publicly". Only the latest upload
+-- per username counts, so re-uploading with the box unticked hides that person again.
+alter table public.lb_uploads add column if not exists show_public boolean not null default false;
+
+create or replace function public.public_profiles()
+returns table (username text, uploaded_at timestamptz, films int)
+language sql security definer set search_path = public as $$
+  select l.username, l.created_at, jsonb_array_length(l.films)
+  from (select distinct on (u.username) u.username, u.created_at, u.films, u.show_public
+        from lb_uploads u order by u.username, u.created_at desc) l
+  where l.show_public
+  order by l.created_at desc limit 500;
+$$;
+
+-- One public person's film list ({name, year, qid, rating, liked}); null unless their latest upload opted in.
+create or replace function public.public_network(p_username text)
+returns jsonb
+language sql security definer set search_path = public as $$
+  select l.films from (select films, show_public from lb_uploads
+                       where username = lower(p_username) order by created_at desc limit 1) l
+  where l.show_public;
+$$;
+
+revoke all on function public.public_profiles() from public;
+revoke all on function public.public_network(text) from public;
+grant execute on function public.public_profiles() to anon;
+grant execute on function public.public_network(text) to anon;

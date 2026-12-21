@@ -17,11 +17,11 @@
   }
   function code() { const a = new Uint8Array(9); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); }
 
-  async function save({ username, films, summary }) {
+  async function save({ username, films, summary, showPublic }) {
     const id = crypto.randomUUID(), c = code();
     const r = await fetch(`${cfg.supabaseUrl}/rest/v1/lb_uploads`, {
       method: 'POST', headers: { ...H(), Prefer: 'return=minimal' },
-      body: JSON.stringify({ id, username, consent: true, delete_hash: await sha256(c), films, summary, client: 'v0' }),
+      body: JSON.stringify({ id, username, consent: true, delete_hash: await sha256(c), films, summary, client: 'v1', ...(showPublic ? { show_public: true } : {}) }),
     });
     if (!r.ok) throw new Error('save failed (' + r.status + ')');
     return { id, code: c, link: `${location.origin}${location.pathname}?delete=${id}.${c}` };
@@ -36,5 +36,13 @@
     if (!r.ok) throw new Error('delete failed (' + r.status + ')');
     return await r.json();
   }
-  window.LBStore = { on, cleanUser, validUser, save, lookup, remove };
+  // People who ticked "Show my network publicly" on their latest upload, and one person's film list.
+  async function rpc(name, body) {
+    const r = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${name}`, { method: 'POST', headers: H(), body: JSON.stringify(body || {}) });
+    if (!r.ok) throw new Error(name + ' failed (' + r.status + ')');
+    return await r.json();
+  }
+  const publicList = () => rpc('public_profiles');
+  const network = username => rpc('public_network', { p_username: username });
+  window.LBStore = { on, cleanUser, validUser, save, lookup, remove, publicList, network };
 })();

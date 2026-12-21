@@ -131,15 +131,20 @@
     const saveOn = window.LBStore && LBStore.on();
     const user = el('input', { type: 'text', id: 'lb-user', placeholder: 'your Letterboxd username', autocomplete: 'off', spellcheck: 'false' });
     const keep = el('input', { type: 'checkbox', id: 'lb-save' }); keep.checked = saveOn; keep.disabled = !saveOn;
+    // Separate from saving: showing your films and ratings publicly (PUBLIC_DEFAULT, checked per Sathvik).
+    const pub = el('input', { type: 'checkbox', id: 'lb-pub' }); pub.checked = saveOn && PUBLIC_DEFAULT; pub.disabled = !saveOn;
     box.append(el('div', { class: 'savebox' },
       el('label', { for: 'lb-save' }, keep, el('span', {}, el('b', { text: 'Save my upload. ' }),
-        saveOn ? 'Keep this checked if you’re OK with your films and ratings being stored to train the recommender, and with your profile and picks being looked up by your username. Uncheck to keep everything on this device.'
+        saveOn ? 'Stores your films, star ratings and likes under your username to train the recommender. Anyone can look up your summary (counts, average, leading director, language and genre) and your 12 picks by username. Uncheck to keep everything on this device.'
           : 'Saving isn’t switched on yet, so everything stays on this device.')),
+      el('label', { for: 'lb-pub', class: 'publine' }, pub, el('span', {}, el('b', { text: 'Show my network publicly. ' }),
+        'Lists your username under “Whose network” on this page. Anyone can see up to 150 of the films you rated or liked most, with your star ratings and likes. Uncheck to keep your network private.')),
       el('label', { for: 'lb-user', class: 'userline' }, el('span', { text: 'Letterboxd username (needed to save)' }), user)));
+    keep.addEventListener('change', () => { pub.disabled = !keep.checked; if (!keep.checked) pub.checked = false; });
     go.addEventListener('click', () => {
       const u = window.LBStore ? LBStore.cleanUser(user.value) : '';
       if (keep.checked && !LBStore.validUser(u)) { say('Add your Letterboxd username to save, or uncheck “Save my upload”.', true); user.focus(); return; }
-      saveReq = keep.checked ? u : null; run();
+      saveReq = keep.checked ? { u, pub: pub.checked } : null; run();
     });
     box.append(go); box.hidden = false;
   }
@@ -205,6 +210,7 @@
     if (!(await attach(all, out, 'Matching your films to Wikidata…'))) return;
     const keep = [...out.childNodes];
     const checks = renderMinimums(out, all, mean, keep);
+    showMine(all);   // your network is drawn as soon as your films are matched; the watchlist can take a while
 
     // Recommendations from the watchlist
     const seenKeys = new Set(films.keys());
@@ -221,7 +227,7 @@
     if (saveReq) await saveUpload(out, saveReq, all, mean, checks, picks);
   }
 
-  async function saveUpload(out, username, all, mean, checks, picks) {
+  async function saveUpload(out, { u: username, pub }, all, mean, checks, picks) {
     const box = el('div', { class: 'saved', role: 'status' }, el('p', { text: 'Saving…' }));
     out.prepend(box);
     const films = all.map(f => ({ name: f.name, year: f.year, qid: f.qid || null, rating: f.rating || null, liked: !!f.liked }));
@@ -229,12 +235,14 @@
     const summary = { films: all.length, rated: rated.length, mean: +mean.toFixed(2), liked: all.filter(f => f.liked).length,
       matched: all.filter(f => f.fac).length, leaders: Object.fromEntries(checks.map(c => [c.dim, c.ok ? c.order.slice(0, 3) : []])), picks: picks || [] };
     try {
-      const r = await LBStore.save({ username, films, summary });
-      box.replaceChildren(el('p', {}, el('b', { text: `Saved as @${username}. ` }), 'Anyone can now look up your profile and picks by username (never your ratings). To delete this upload later, keep this private link:'),
+      const r = await LBStore.save({ username, films, summary, showPublic: pub });
+      box.replaceChildren(el('p', {}, el('b', { text: `Saved as @${username}. ` }), pub ? 'Anyone can now look up your profile and picks by username, and your network (with your ratings) is listed under “Whose network”. To delete this upload later, keep this private link:'
+          : 'Anyone can now look up your profile and picks by username (never your ratings). To delete this upload later, keep this private link:'),
         el('p', {}, el('input', { type: 'text', readonly: '', value: r.link, class: 'dellink', 'aria-label': 'Private delete link' })));
     } catch (err) { box.replaceChildren(el('p', { text: 'Couldn’t save right now (' + err.message + '). Your results above are unaffected.' })); }
   }
   let recState = null, saveReq = null;
+  const PUBLIC_DEFAULT = true;
 
   // Match films to Wikidata and attach director/language/genre/country (cached on this device). Shows progress in `where`.
   async function attach(list, where, label) {
@@ -415,6 +423,54 @@
   const CK = 'lbx-match-v1';
   function loadCache() { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } }
   function saveCache(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
+  /* ---------- Film networks: yours, or anyone who chose to show theirs ---------- */
+  const netHost = $('#net'), who = $('#net-who'), linkSel = $('#net-link');
+  const nets = new Map();   // key -> { films, model, label }
+  function netModel(films) { const rated = films.filter(f => f.fac && f.rating > 0).map(LBNet.prep); return rated.length >= 10 ? LBNet.learn(rated) : null; }
+  function redraw() {
+    const n = nets.get(who.value);
+    if (!n) return;
+    LBViz.draw(netHost, n.films, { model: n.model, linkBy: linkSel.value, who: n.label });
+  }
+  function showMine(all) {
+    if (!netHost || nets.has('me')) return;
+    nets.set('me', { films: all, model: netModel(all), label: 'you' });
+    let o = who.querySelector('option[value="me"]');
+    if (!o) { o = el('option', { value: 'me', text: 'You (this upload)' }); who.prepend(o); }
+    who.value = 'me'; $('#networks').hidden = false; redraw();
+  }
+  async function showUser(u) {
+    if (nets.has(u)) { redraw(); return; }
+    netHost.replaceChildren(el('p', { class: 'note', text: `Loading @${u}’s network…` }));
+    try {
+      const films = await LBStore.network(u);
+      if (!films || !films.length) { netHost.replaceChildren(el('p', { class: 'note', text: `@${u} hasn’t chosen to show a network.` })); return; }
+      const ids = [...new Set(films.map(f => f.qid).filter(Boolean))];
+      const prog = el('p', { class: 'note', text: 'Looking up directors, languages and genres…' }); netHost.replaceChildren(prog);
+      const fac = await getFacets(ids, p => { prog.textContent = `${p.stage}… ${fmt.format(p.done)} of ${fmt.format(p.total)}`; });
+      for (const f of films) f.fac = f.qid ? fac.get(f.qid) || null : null;
+      nets.set(u, { films, model: netModel(films), label: '@' + u });
+      if (who.value === u) redraw();
+    } catch (err) { netHost.replaceChildren(el('p', { class: 'note', text: 'Couldn’t load that network right now (' + err.message + ').' })); }
+  }
+  if (netHost && window.LBViz) {
+    who.addEventListener('change', () => { const v = who.value; if (v === 'me') redraw(); else if (v) showUser(v); });
+    linkSel.addEventListener('change', redraw);
+    if (window.LBStore && LBStore.on()) {
+      LBStore.publicList().then(rows => {
+        if (!rows.length) { if (!nets.has('me')) netHost.replaceChildren(el('p', { class: 'note', text: 'No one has shown their network yet. Upload yours above to see it here.' })); }
+        for (const r of rows) who.append(el('option', { value: r.username, text: `@${r.username} (${fmt.format(r.films)} films)` }));
+        const want = LBStore.cleanUser(new URLSearchParams(location.search).get('network') || '');
+        if (!nets.has('me') && rows.length) { who.value = rows.some(r => r.username === want) ? want : rows[0].username; showUser(who.value); }
+        $('#networks').hidden = false;
+      }).catch(() => { /* list unavailable: the section still works for your own upload */ });
+    }
+  }
+
+  // Removal contact: an email from config.js if set, otherwise the GitHub issues link already in the page.
+  const mail = (window.LB_CONFIG || {}).contactEmail;
+  if (mail) document.querySelectorAll('.lb-contact').forEach(n => n.replaceChildren('email ', el('a', { href: 'mailto:' + mail, text: mail })));
+
   /* ---------- Look up a saved profile; delete via private link ---------- */
   const lk = $('#lookup');
   if (lk && window.LBStore) {

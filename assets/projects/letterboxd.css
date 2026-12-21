@@ -146,3 +146,30 @@
 .saved { margin: 12px 0; padding: 12px 14px; border: 1.5px dashed var(--accent-2); border-radius: 10px; background: var(--surface); font-size: 14px; }
 .saved p { margin: 0 0 6px; }
 .dellink { width: 100%; font: 13px ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
+
+/* Film networks */
+.savebox .publine input:disabled + span { opacity: .55; }
+.netbar { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 14px 0 8px; font-size: 14px; }
+.netbar label { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.netbar select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); max-width: 260px; }
+.netlegend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 8px 0; font-size: 13px; }
+.netlegend li { display: flex; align-items: center; gap: 6px; }
+.netlegend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.netlegend .muted, .nettip .muted { color: var(--muted); }
+.netwrap { position: relative; }
+.netsvg { display: block; width: 100%; height: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; touch-action: manipulation; }
+.netsvg line { stroke: var(--muted); stroke-opacity: .3; stroke-linecap: round; transition: stroke-opacity .15s; }
+.netsvg circle { stroke: var(--surface); stroke-width: 2; cursor: pointer; transition: opacity .15s; }
+.netsvg .g0, .netlegend i.g0 { fill: var(--accent); background: var(--accent); }
+.netsvg .g1, .netlegend i.g1 { fill: var(--accent-2); background: var(--accent-2); }
+.netsvg .g2, .netlegend i.g2 { fill: var(--accent-3); background: var(--accent-3); }
+.netsvg .g3, .netlegend i.g3 { fill: var(--muted); background: var(--muted); }
+.netsvg.focus circle { opacity: .2; }
+.netsvg.focus line { stroke-opacity: .06; }
+.netsvg.focus circle.on, .netsvg.focus circle.near { opacity: 1; }
+.netsvg circle.on { stroke: var(--ink); }
+.netsvg line.on { stroke: var(--ink); stroke-opacity: .8; }
+.nettip { position: absolute; width: 240px; padding: 8px 10px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font-size: 13px; display: grid; gap: 2px; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.nettip[hidden] { display: none; }
+#networks details { margin-top: 10px; font-size: 14px; }
+@media (forced-colors: active) { .netsvg circle { stroke: CanvasText; } .netsvg line { stroke: CanvasText; } }
