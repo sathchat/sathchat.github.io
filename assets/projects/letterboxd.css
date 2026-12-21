@@ -185,3 +185,4 @@
 .nettip.withposter { grid-template-columns: 54px 1fr; column-gap: 10px; width: 290px; }
 .nettip.withposter > :not(.tipposter) { grid-column: 2; }
 .nettip .tipposter { grid-column: 1; grid-row: 1 / span 5; width: 54px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 5px; }
+.tmdb-logo { display: block; height: 16px; width: auto; margin: 2px 0 6px; }
