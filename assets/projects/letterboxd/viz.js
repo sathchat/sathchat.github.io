@@ -69,7 +69,7 @@
   }
 
   let live = null;   // the current sigma instance, killed on redraw
-  function draw(host, films, { model, linkBy = 'learned', who = 'you' } = {}) {
+  function draw(host, films, { model, linkBy = 'learned', who = 'you', posters = false } = {}) {
     const K = window.LBGraphKit, N = window.LBNet;
     if (live) { live.kill(); live = null; }
     host.replaceChildren();
@@ -87,7 +87,9 @@
 
     // Graph + communities
     const g = new K.Graph({ type: 'undirected' });
-    nodes.forEach((f, i) => g.addNode(String(i), { label: f.name, size: f.rating > 0 ? 2.5 + f.rating * 1.9 : 3, x: 0, y: 0 }));
+    // With posters on, every dot is an image node (its cluster colour shows until the poster arrives, then as a ring).
+    const pz = posters && window.LBPoster && LBPoster.on() && K.createNodeImageProgram;
+    nodes.forEach((f, i) => g.addNode(String(i), { label: f.name, size: (f.rating > 0 ? 2.5 + f.rating * 1.9 : 3) * (pz ? 1.5 : 1), x: 0, y: 0, ...(pz ? { type: 'image' } : {}) }));
     edges.forEach(e => g.addEdge(String(e.a), String(e.b), { weight: e.s / smax }));
     const rand = rng(hash(nodes.map(f => f.qid || f.name).join('|') + linkBy));
     K.louvain.assign(g, { getEdgeWeight: 'weight', rng: rand, resolution: 0.8 });
@@ -148,6 +150,7 @@
     const nb = new Set();
     const sig = new K.Sigma(g, stage, {
       defaultEdgeType: 'curve', edgeProgramClasses: { curve: K.EdgeCurveProgram },
+      nodeProgramClasses: pz ? { image: K.createNodeImageProgram({ padding: 0.1, size: { mode: 'max', value: 185 }, objectFit: 'cover' }) } : {},
       labelColor: { color: INK }, labelSize: 12, labelWeight: '500', labelFont: 'Inter, system-ui, sans-serif',
       labelDensity: 0.35, labelGridCellSize: 130, labelRenderedSizeThreshold: 10, zIndex: true, minCameraRatio: 0.08, maxCameraRatio: 3,
       defaultDrawNodeHover: (ctx, d, st) => {
@@ -170,11 +173,17 @@
       },
     });
     live = sig;
+    if (pz) LBPoster.stream(nodes.map(f => f.qid).filter(Boolean), 'w185', (q, url) => {
+      if (live !== sig) return;
+      nodes.forEach((f, i) => { if (f.qid === q) g.setNodeAttribute(String(i), 'image', url); });
+    });
 
     function showTip(k) {
       const f = nodes[+k], cl = byC.get(g.getNodeAttribute(k, 'community'));
       const links = g.edges(k).map(e => ({ o: +g.opposite(k, e), s: g.getEdgeAttribute(e, 'weight') })).sort((x, y) => y.s - x.s).slice(0, 3).map(x => `${nodes[x.o].name} (${why(f, nodes[x.o])})`);
-      tip.replaceChildren(...[el('b', { text: `${f.name}${f.year ? ' (' + f.year + ')' : ''}` }), el('span', { text: `${stars(f.rating)}${f.liked ? ' · liked' : ''}` }),
+      const img = g.getNodeAttribute(k, 'image');
+      tip.classList.toggle('withposter', !!img);
+      tip.replaceChildren(...[img ? el('img', { src: img, alt: '', class: 'tipposter' }) : null, el('b', { text: `${f.name}${f.year ? ' (' + f.year + ')' : ''}` }), el('span', { text: `${stars(f.rating)}${f.liked ? ' · liked' : ''}` }),
         el('span', { text: [f.fac.dir.slice(0, 2).join(', '), (f.fac.lang[0] || '').replace(/ language$/, '')].filter(Boolean).join(' · ') }),
         cl && cl.name ? el('span', { class: 'muted', text: 'Cluster: ' + cl.name + (cl.dir && !cl.name.includes(cl.dir) ? ` (incl. ${cl.dir})` : '') }) : null,
         links.length ? el('span', { class: 'muted', text: 'Linked to ' + links.join('; ') }) : null].filter(Boolean));
