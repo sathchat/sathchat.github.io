@@ -387,14 +387,14 @@
     const ol = el('ol', { class: 'recs' });
     slate.forEach((s, i) => {
       const f = s.f;
-      ol.append(el('li', { class: 'rec' + (s.kind === 'best' ? '' : ' min') },
+      ol.append(el('li', { class: 'rec' + (s.kind === 'best' ? '' : ' min'), 'data-qid': f.qid || '' },
         el('span', { class: 'tag', text: s.kind === 'best' ? `Best match #${pool.indexOf(f) + 1}` : s.label }),
         el('a', { class: 'title', href: f.uri || '#', target: '_blank', rel: 'noopener', text: f.name }),
         el('span', { class: 'yr', text: String(f.year || '') }),
         el('p', { class: 'why', text: (s.kind === 'best' ? '' : `Here because ${s.label.split(': ')[1]} is a leader in your history and your top 12 had none. `) + why(f.c, f.top) })));
     });
-    holder.append(ol);
-    const picks = slate.map(s => ({ name: s.f.name, year: s.f.year, uri: s.f.uri || null, label: s.kind === 'best' ? 'Best match' : s.label }));
+    holder.append(ol); addPosters(ol);
+    const picks = slate.map(s => ({ name: s.f.name, year: s.f.year, uri: s.f.uri || null, qid: s.f.qid || null, label: s.kind === 'best' ? 'Best match' : s.label }));
     // What the network learned
     const tb = el('table', { class: 'rules links' }, el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Link between two films' }),
       el('th', { scope: 'col', text: 'Pairs you rated' }), el('th', { scope: 'col', text: 'Your average rating gap' }), el('th', { scope: 'col', text: 'Weight' }))));
@@ -423,6 +423,14 @@
   const CK = 'lbx-match-v1';
   function loadCache() { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } }
   function saveCache(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
+  /* ---------- Posters (TMDB, display only; see posters.js) ---------- */
+  async function addPosters(list) {
+    if (!window.LBPoster || !LBPoster.on()) return;
+    const items = [...list.querySelectorAll('li[data-qid]')].filter(li => li.dataset.qid);
+    const urls = await LBPoster.forQids(items.map(li => li.dataset.qid), 'w185');
+    for (const li of items) { const u = urls.get(li.dataset.qid); if (u) { li.classList.add('hasposter'); li.prepend(el('img', { class: 'poster', src: u, alt: '', loading: 'lazy' })); } }
+  }
+
   /* ---------- Film networks: yours, or anyone who chose to show theirs ---------- */
   const netHost = $('#net'), who = $('#net-who'), linkSel = $('#net-link');
   const nets = new Map();   // key -> { films, model, label }
@@ -430,7 +438,8 @@
   function redraw() {
     const n = nets.get(who.value);
     if (!n) return;
-    LBViz.draw(netHost, n.films, { model: n.model, linkBy: linkSel.value, who: n.label });
+    const pc = $('#net-posters');
+    LBViz.draw(netHost, n.films, { model: n.model, linkBy: linkSel.value, who: n.label, posters: !!(pc && pc.checked) });
   }
   function showMine(all) {
     if (!netHost || nets.has('me')) return;
@@ -456,6 +465,8 @@
   if (netHost && window.LBViz) {
     who.addEventListener('change', () => { const v = who.value; if (v === 'me') redraw(); else if (v) showUser(v); });
     linkSel.addEventListener('change', redraw);
+    const pc = $('#net-posters');
+    if (pc && window.LBPoster && LBPoster.on()) { pc.closest('label').hidden = false; pc.addEventListener('change', redraw); }
     if (window.LBStore && LBStore.on()) {
       LBStore.publicList().then(rows => {
         if (!rows.length) { if (!nets.has('me')) netHost.replaceChildren(el('p', { class: 'note', text: 'No one has shown their network yet. Upload yours above to see it here.' })); }
@@ -485,12 +496,13 @@
         if (!r) { res.textContent = `Nothing saved for @${u} yet.`; return; }
         const s = r.summary, d = new Date(r.uploaded_at);
         const ol = el('ol', { class: 'recs' });
-        (s.picks || []).forEach(p => ol.append(el('li', { class: 'rec' + (p.label === 'Best match' ? '' : ' min') }, el('span', { class: 'tag', text: p.label }),
+        (s.picks || []).forEach(p => ol.append(el('li', { class: 'rec' + (p.label === 'Best match' ? '' : ' min'), 'data-qid': p.qid || '' }, el('span', { class: 'tag', text: p.label }),
           p.uri ? el('a', { class: 'title', href: p.uri, target: '_blank', rel: 'noopener', text: p.name }) : el('span', { class: 'title', text: p.name }), el('span', { class: 'yr', text: String(p.year || '') }))));
         const lead = Object.entries(s.leaders || {}).filter(([, v]) => v.length).map(([k, v]) => `${{ dir: 'director', lang: 'language', gen: 'genre' }[k]}: ${v[0]}`).join(' · ');
         res.replaceChildren(el('p', {}, el('b', { text: `@${u}` }), ` · saved ${d.toLocaleDateString()} · ${r.uploads} upload${r.uploads > 1 ? 's' : ''}`),
           el('div', { class: 'tiles' }, tile(fmt.format(s.films), 'films logged'), tile(fmt.format(s.rated), 'rated'), tile(s.mean + '★', 'average')),
           lead ? el('p', { class: 'note', text: 'Leaders: ' + lead }) : '', ol);
+        addPosters(ol);
       } catch (err) { res.textContent = 'Lookup didn’t work right now (' + err.message + ').'; }
     });
   }

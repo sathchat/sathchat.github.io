@@ -17,6 +17,7 @@
 <script src="../../assets/projects/letterboxd/match.js" defer></script>
 <script src="../../assets/projects/letterboxd/network.js" defer></script>
 <script src="../../assets/projects/letterboxd/config.js" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js" defer></script>
 <script src="../../assets/projects/letterboxd/storage.js" defer></script>
 <script src="../../assets/vendor/graphkit.min.js" defer></script>
 <script src="../../assets/projects/letterboxd/viz.js" defer></script>
@@ -86,6 +87,7 @@
 </div>
 <div class="netbar">
 <label>Whose network <select id="net-who"></select></label>
+<label hidden><input type="checkbox" id="net-posters" checked> Posters</label>
 <label>Link films by <select id="net-link">
 <option value="learned">What predicts their ratings</option>
 <option value="dir">Same director only</option>
@@ -161,7 +163,7 @@
 <li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors. Public domain (CC0). Your export only has titles and years, so each film is matched by title: exact first, then spelling variants (long vowels and the many ways a Telugu, Hindi or Japanese title gets romanized, like <em>Bāhubali</em> and <em>Baahubali</em>), then fuzzy search, with the year and film type checked. On my own 981 films that matches 93%.</p></div><span class="tag yes">Primary</span></li>
 <li><div><strong>Official Letterboxd API</strong><p>Their API page says they aren’t granting access to recommendation or personal projects right now. I’m not asking until there’s a finished product worth showing them.</p></div><span class="tag wait">Not yet</span></li>
 <li><div><strong>Archived research datasets</strong><p>Published ratings datasets (Kaggle, Hugging Face). Dropped: Letterboxd exports from people who choose to share, plus Wikidata, cover what this project needs.</p></div><span class="tag no">Not used</span></li>
-<li><div><strong>TMDB</strong><p>The obvious film database, but its API terms don’t allow its data in machine-learning applications, and a recommender is one. So no TMDB data, posters included.</p></div><span class="tag no">Not used</span></li>
+<li><div><strong>TMDB</strong><p>The obvious film database, but its API terms don’t allow its data in machine-learning applications, and a recommender is one. So TMDB is used for one thing only: showing posters. Your browser fetches a film’s poster when it’s on screen; posters and TMDB data are never saved, uploaded, or used by the recommender. Each film’s TMDB ID comes from Wikidata, so no TMDB search is needed.</p></div><span class="tag yes">Posters only</span></li>
 <li><div><strong>Scraping public pages</strong><p>Not allowed by the terms, so not done, and no tooling that works around bot protection.</p></div><span class="tag no">Not used</span></li>
 </ol>
 <div class="prose mt-m">
@@ -202,6 +204,8 @@
 <li><strong><em>Decolonization Through Film Recommendation Systems</em></strong> by Sidhak Arneja, Vaidehi Zanwar, Sathvik Chatta and Soham Joshi (DATA 120), and the follow-up <em>Fairness-Aware Film Recommendation System</em> proposal: the equity layer this project finally tests.</li>
 <li><strong>Harald Steck</strong>, <em>Calibrated Recommendations</em> (RecSys 2018): the baseline the minimums slate is compared against.</li>
 <li>Film data from <a href="https://www.wikidata.org/">Wikidata</a> (CC0).</li>
+<li class="tmdb-credit">Posters from <a href="https://www.themoviedb.org/">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</li>
+<li>Network drawing: <a href="https://www.sigmajs.org/">sigma.js</a> and graphology (MIT).</li>
 <li>Three dots and a slate background are a nod to Letterboxd. <strong>Not affiliated with Letterboxd.</strong></li>
 </ul>
 </div>
@@ -210,6 +214,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-21">Dec 21, 2026</time><span>Posters: TMDB allowed for display only (never stored or used for training). Posters on your 12 picks, saved-profile lookups, hover cards and as the dots of the network.</span></li>
 <li><time datetime="2026-12-21">Dec 21, 2026</time><span>Film networks redrawn with sigma.js: clusters found by community detection and named after what their films share, curved links, a dark stage, search, zoom, and click a cluster to isolate it.</span></li>
 <li><time datetime="2026-12-20">Dec 20, 2026</time><span>Film networks: a picture of each person’s films and how they link, with a switcher for everyone who shows theirs publicly (a second box, checked by default, explained under Data and consent).</span></li>
 <li><time datetime="2026-12-20">Dec 20, 2026</time><span>Saving built: a “Save my upload” box (checked by default), lookup by username, and a private delete link for every save. Now live.</span></li>

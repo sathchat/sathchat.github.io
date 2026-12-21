@@ -177,3 +177,11 @@
 .nettip[hidden] { display: none; }
 #networks details { margin-top: 10px; font-size: 14px; }
 @media (max-width: 560px) { .netfind { width: 140px; } .netclusters span { font-size: 11px; } }
+
+/* Posters (TMDB, display only) */
+.rec.hasposter { display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; align-items: start; }
+.rec.hasposter > :not(.poster) { grid-column: 2; }
+.rec .poster { grid-column: 1; grid-row: 1 / span 4; width: 64px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; background: var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+.nettip.withposter { grid-template-columns: 54px 1fr; column-gap: 10px; width: 290px; }
+.nettip.withposter > :not(.tipposter) { grid-column: 2; }
+.nettip .tipposter { grid-column: 1; grid-row: 1 / span 5; width: 54px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 5px; }
