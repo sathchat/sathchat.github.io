@@ -52,7 +52,7 @@
       let t = c.replace(new RegExp('\\s*' + WORK + '$', 'i'), '');
       if ((m = t.match(/^(\d{4})\b(?!s)\s*/))) { add('years', +m[1]); e.work = true; t = t.slice(m[0].length); }
       t = t.replace(/^\d{4}s /, '');
-      if ((m = t.match(/^([A-Z][\p{L} ]*?)-language\b/u))) { if (!/^Non$|Foreign/.test(m[1])) add('lang', LANG[m[1]] || m[1]); continue; }
+      if ((m = t.match(/^([A-Z][\p{L} ]*?)-language\b/u))) { if (!/^Non$|Foreign|Fictional|Constructed/.test(m[1])) add('lang', LANG[m[1]] || m[1]); continue; }
       const d = LANDS.find(x => t === x || t.startsWith(x + ' '));
       if (d && !/^American (football|Civil|Revolution)/.test(t)) {
         t = t.slice(d.length).trim();
