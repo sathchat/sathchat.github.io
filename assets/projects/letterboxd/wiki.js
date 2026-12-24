@@ -10,7 +10,7 @@
   const HOST = 'https://en.wikipedia.org/', isNode = typeof window === 'undefined';
   const UA = isNode ? { 'User-Agent': 'film-taste-research/0.1 (personal project)' } : {};
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const opt = { gap: isNode ? 3000 : 150, tries: isNode ? 10 : 3 };   // Wikipedia asks for requests one at a time
+  const opt = { gap: isNode ? 3000 : 150, tries: isNode ? 30 : 3 };   // Wikipedia asks for requests one at a time
 
   /* ---------- Reading categories ---------- */
   // Nationality in a category name -> country, as Wikidata labels it.
@@ -74,7 +74,7 @@
         const r = await fetch(HOST + 'w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', origin: '*', ...params }), { headers: UA });
         if (!r.ok) { wait = +r.headers.get('retry-after') || wait; throw new Error('Wikipedia ' + r.status); }
         return await r.json();
-      } catch (err) { if (a + 1 >= opt.tries) throw err; await sleep(1000 * (wait + 2 * a)); }
+      } catch (err) { if (a + 1 >= opt.tries) throw err; await sleep(1000 * (wait + Math.min(2 * a, 15))); }
     }
   }
   // Titles -> Map(title asked for -> { title, qid, cats }), following redirects. 50 titles per request.
@@ -104,7 +104,8 @@
 
   // films: [{ name, year }] -> Map("name|year" -> Wikidata ID)
   async function find(films, onProgress = () => {}) {
-    const names = f => [`${f.name} (${f.year} film)`, `${f.name} (film)`, `${f.name} (TV series)`, `${f.name} (miniseries)`, f.name], out = new Map();
+    const names = f => [`${f.name} (${f.year} film)`, `${f.name} (film)`, `${f.name} (TV series)`, `${f.name} (miniseries)`, f.name,
+      ...(/²/.test(f.name) ? [f.name.replace(/[()]/g, '').replace(/²/g, ' Square')] : [])], out = new Map();
     const got = await pages(films.flatMap(names), (d, n) => onProgress({ stage: 'Checking Wikipedia', done: Math.round(films.length * d / n), total: films.length }));
     for (const f of films) for (const t of names(f)) {
       const p = got.get(t); if (!p || !p.qid || p.dis) continue;
@@ -131,6 +132,12 @@
 
   const FIELDS = ['dir', 'lang', 'cty', 'gen'];
   const gaps = f => FIELDS.filter(k => !f[k].length);
+  // Fill one film's empty fields from its article. Returns the fields that were filled.
+  function apply(f, page) {
+    const e = read(page.cats), ks = e.work ? gaps(f).filter(k => e[k].length) : [];
+    for (const k of ks) f[k] = e[k].slice(0, k === 'gen' ? 4 : 2);
+    return ks;
+  }
   // facets: Map(Wikidata ID -> { dir, lang, gen, cty, top }), filled in place. Returns how many fields were filled.
   async function fill(facets, onProgress = () => {}) {
     const need = [...facets].filter(([, f]) => gaps(f).length).map(x => x[0]), n = { films: 0, dir: 0, lang: 0, cty: 0, gen: 0 };
@@ -139,13 +146,12 @@
     const got = await pages(has.map(q => at[q]), (d, t) => onProgress({ stage: 'Filling blanks from Wikipedia', done: d, total: t }));
     for (const q of has) {
       const p = got.get(at[q]); if (!p || p.qid !== q) continue;
-      const e = read(p.cats), f = facets.get(q); let any = false;
-      if (e.work) for (const k of gaps(f)) if (e[k].length) { f[k] = e[k].slice(0, k === 'gen' ? 4 : 2); n[k]++; any = true; }
-      if (any) n.films++;
+      const ks = apply(facets.get(q), p);
+      ks.forEach(k => { n[k]++; }); if (ks.length) n.films++;
     }
     return n;
   }
 
-  const LBWiki = { read, pages, find, titles, fill, opt };
+  const LBWiki = { read, gaps, apply, pages, find, titles, fill, opt };
   if (typeof module !== 'undefined' && module.exports) module.exports = LBWiki; else root.LBWiki = LBWiki;
 })(this);

@@ -12,15 +12,7 @@
   let titles = {}; try { titles = JSON.parse(localStorage.getItem(TK)) || {}; } catch (e) {}
   let ready = Promise.resolve();
   async function fetchTitles(need) {
-    for (let i = 0; i < need.length; i += 150) {
-      const batch = need.slice(i, i + 150);
-      const q = `SELECT ?f ?a WHERE { VALUES ?f { ${batch.map(x => 'wd:' + x).join(' ')} } ?a schema:about ?f ; schema:isPartOf <${HOST}> . }`;
-      const r = await fetch('https://query.wikidata.org/sparql', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/sparql-results+json' }, body: 'query=' + encodeURIComponent(q) });
-      if (!r.ok) throw new Error(r.status);
-      const rows = (await r.json()).results.bindings;
-      batch.forEach(x => { titles[x] = null; });
-      for (const b of rows) titles[b.f.value.split('/').pop()] = decodeURIComponent(b.a.value.split('/wiki/')[1]).replace(/_/g, ' ');
-    }
+    if (need.length) Object.assign(titles, await LBWiki.titles(need));
     try { localStorage.setItem(TK, JSON.stringify(titles)); } catch (e) {}
   }
   function prepare(qids) {
