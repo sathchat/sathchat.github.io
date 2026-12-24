@@ -37,13 +37,30 @@
 <div class="shell">
 <p class="crumbs"><a href="../">Projects</a> / <span class="dots-mark" aria-hidden="true"><i></i><i></i><i></i></span>Letterboxd Recs</p>
 <h1>Recommendations that cover all of your taste.</h1>
-<p class="lead">Twelve films: your strongest matches first. If your history shows real range in directors, languages or genres, the slate guarantees a seat for the top one it would otherwise leave out. Bring friends into a room and get a slate the whole group can agree on.</p>
-<p class="status-pill"><b>Status: version 0 live.</b> Drop your Letterboxd export below for 12 picks of films new to you, a shelf from your watchlist, your taste profile, your film network, five takes on your top 4 and a backtest.</p>
-<div class="art-hint"><span>✳ &nbsp; Move your mouse: the dots follow · Click for a ripple</span><button type="button" class="motion-toggle" data-field-toggle aria-pressed="false">Pause motion</button></div>
+<p class="lead">On Letterboxd, go to Settings → Data → Export your data, then drop the zip below. You get 12 films new to you, a watchlist shelf, your taste profile, your film network, your top 4 five ways and a backtest.</p>
 </div>
 </div>
 
 <div class="shell">
+
+<section id="try">
+<h2 class="sr-only">Try it with your export</h2>
+
+<div class="drop" id="drop" tabindex="-1">
+<p><strong>Drop your export here</strong><br>a .zip, the folder, or individual .csv files</p>
+<p class="drop-buttons">
+<label class="btn">Choose zip or CSVs<input type="file" id="pick" accept=".zip,.csv" multiple hidden></label>
+<label class="btn ghost">Choose a folder<input type="file" id="pick-dir" webkitdirectory multiple hidden></label>
+</p>
+</div>
+<div class="prose trynote"><p>You can also drop the unzipped folder, or just the CSV files you’re happy to share, and you pick which files get read; reviews, comments and deleted items are never opened, and your profile file is opened only if you tick it, for your four favourite films alone. The analysis runs in this tab. Each film’s title and year go to <a href="https://www.wikidata.org/">Wikidata</a> to look up its director, language and genre. Two boxes start checked: “Save my upload” stores your films and ratings under your username to train the recommender and lets anyone look up your summary and 12 picks; “Show my network publicly” shows every film of yours that matched Wikidata, with your stars, on this page. Uncheck either one before you start. Full details, and how to remove your data, are under Data and consent. A big history takes a minute or two the first time.</p></div>
+<form class="lookup" id="lookup"><label for="lookup-user">Or look up a saved profile</label><input type="text" id="lookup-user" placeholder="letterboxd username" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Look up</button></form>
+<div id="lookup-result" class="lookup-result" aria-live="polite"></div>
+<p class="try-status" id="try-status" role="status" aria-live="polite"></p>
+<div class="choose" id="choose" hidden></div>
+<div class="results" id="results" aria-live="polite"></div>
+<p class="fineprint">Saved on this device: only each title’s Wikidata match and its director, language and genre, so a second visit is instant. Your ratings and file are not saved. <button type="button" class="linkish" id="forget">Forget them</button></p>
+</section>
 
 <section>
 <h2>What you’ll be able to do</h2>
@@ -60,31 +77,12 @@
 </div>
 </section>
 
-<section id="try">
-<h2>Try it: your 12 and your taste profile</h2>
-<div class="prose">
-<p>Download your data from Letterboxd (Settings → Data → Export your data), then drop the zip here. You can also drop the unzipped folder, or just the CSV files you’re happy to share. You pick which files get read; reviews, comments and deleted items are never opened, and your profile file is opened only if you tick it, for your four favourite films alone.</p>
-<p>The analysis runs in this tab. Each film’s title and year go to <a href="https://www.wikidata.org/">Wikidata</a> to look up its director, language and genre. Two boxes start checked: “Save my upload” stores your films and ratings under your username to train the recommender and lets anyone look up your summary and 12 picks; “Show my network publicly” shows the films you rated or liked most, with your stars, on this page. Uncheck either one before you start. Full details, and how to remove your data, are under Data and consent. A big history takes a minute or two the first time.</p>
-</div>
-<div class="drop" id="drop" tabindex="-1">
-<p><strong>Drop your export here</strong><br>a .zip, the folder, or individual .csv files</p>
-<p class="drop-buttons">
-<label class="btn">Choose zip or CSVs<input type="file" id="pick" accept=".zip,.csv" multiple hidden></label>
-<label class="btn ghost">Choose a folder<input type="file" id="pick-dir" webkitdirectory multiple hidden></label>
-</p>
-</div>
-<form class="lookup" id="lookup"><label for="lookup-user">Or look up a saved profile</label><input type="text" id="lookup-user" placeholder="letterboxd username" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Look up</button></form>
-<div id="lookup-result" class="lookup-result" aria-live="polite"></div>
-<p class="try-status" id="try-status" role="status" aria-live="polite"></p>
-<div class="choose" id="choose" hidden></div>
-<div class="results" id="results" aria-live="polite"></div>
-<p class="fineprint">Saved on this device: only each title’s Wikidata match and its director, language and genre, so a second visit is instant. Your ratings and file are not saved. <button type="button" class="linkish" id="forget">Forget them</button></p>
-</section>
+
 
 <section id="networks" hidden>
 <h2>Film networks</h2>
 <div class="prose">
-<p>Each dot is a film, joined to the four films it links to most strongly: same director, same language or country, shared genres and topics, or close in year. With “What predicts their ratings”, each kind of link counts as much as it predicts that person’s ratings, the same weights the recommender uses. Bigger dots were rated higher. Colours are clusters found by community detection (Louvain), each named after what its films share most. Drawn with <a href="https://www.sigmajs.org/">sigma.js</a> and graphology (MIT).</p>
+<p>Each dot is a film, joined to the four films it links to most strongly: same director, same language or country, shared genres and topics, or close in year. With “What predicts their ratings”, each kind of link counts as much as it predicts that person’s ratings, the same weights the recommender uses. Bigger dots were rated higher, liked and rewatched more; unrated films sit at a middle size. Colours are groups of closely linked films found by community detection (Louvain). Drawn with <a href="https://www.sigmajs.org/">sigma.js</a> and graphology (MIT).</p>
 <p>Switch to anyone who left “Show my network publicly” checked when they saved. Usernames aren’t verified, so a network shows what was uploaded under that name.</p>
 </div>
 <div class="netbar">
@@ -217,7 +215,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
-<li><time datetime="2026-12-24">Dec 24, 2026</time><span>Clearer cluster names in the network: each is named by its most telling genre plus whichever of language, country or decade best sets it apart, so two clusters no longer share a name like “Drama” and “Drama · David Fincher”. With single-kind links the name starts with that kind (“Telugu · …”, “2019–2023 · …”). Clicking a cluster lists a few of its films.</span></li>
+<li><time datetime="2026-12-24">Dec 24, 2026</time><span>Cluster names dropped from the network after several rounds: colours alone now show closely linked films, and unrated films get a middle-sized dot. The page now opens with the drop zone. Earlier the same day: clearer cluster names in the network: each is named by its most telling genre plus whichever of language, country or decade best sets it apart, so two clusters no longer share a name like “Drama” and “Drama · David Fincher”. With single-kind links the name starts with that kind (“Telugu · …”, “2019–2023 · …”). Clicking a cluster lists a few of its films.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Your top 4, five ways: all-time loves, your whole taste in four (one film from each of your biggest network clusters), range, films only you love, and this year. Each says what share of your films its clusters cover, and you can compare with the four on your profile.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Saves now include your watchlist, kept private (never shown in lookups or public networks), so the recommender can learn what people want to see and the catalog can find films it’s missing.</span></li>
 <li><time datetime="2026-12-23">Dec 23, 2026</time><span>Backtest: with a diary, the page goes back every 3 months, asks what the recommender would have said with only the films logged by then, and checks it against what was watched next and enjoyed (rated above that person’s average at the time). Compared with ranking by critics’ score and by Wikipedia coverage, with the latest 6 months kept apart as a final test. On my diary the film network alone is barely better than a coin flip; most of the skill comes from critics’ scores.</span></li>

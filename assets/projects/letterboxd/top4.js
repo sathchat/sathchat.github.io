@@ -46,7 +46,7 @@
       const big = comm.clusters.filter(cl => cl.idx.length >= 3).slice(0, 4);
       add('taste', 'Your whole taste in four', 'The best-loved film from each of your four biggest clusters in the film network, so the four span everything you watch.',
         big.map(cl => { const best = cl.idx.map(i => films.find(f => key(f) === key(comm.nodes[i]))).filter(Boolean).sort(byLove)[0];
-          return best && { f: best, why: `Top of ${cl.name ? '“' + cl.name + '”' : 'a smaller cluster'} (${cl.idx.length} of your films) · ${badge(best)}`, color: cl.color }; }).filter(Boolean));
+          return best && { f: best, why: `Your favourite in a group of ${cl.idx.length} closely linked films · ${badge(best)}`, color: cl.color }; }).filter(Boolean));
     }
 
     // Range: start from your most-loved film, then keep adding the much-loved film least like the ones chosen.

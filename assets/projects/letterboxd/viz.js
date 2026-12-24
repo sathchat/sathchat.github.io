@@ -1,8 +1,7 @@
 /* Letterboxd Recs: draw one person's film network.
    Films are dots (bigger = rated higher). Each film is joined to the few films it links to most strongly, using the
    links the recommender learns from (network.js): same director, language or country, shared genres or topics,
-   close in year. Louvain community detection then finds the clusters, and each cluster is named after what its
-   films share most distinctively ("Trivikram Srinivas", "Japanese animation").
+   close in year. Louvain community detection then finds the clusters, shown as colours (no names: Sathvik, Dec 24).
    Rendering: sigma.js (WebGL) + graphology, ForceAtlas2 layout, bundled in assets/vendor/graphkit.min.js (MIT).
    Everything is seeded from the films, so the same history always draws the same picture. */
 (function () {
@@ -50,110 +49,6 @@
     return [...seen.values()];
   }
 
-  // Name each cluster by what sets it apart from the rest of the picture (Sathvik, Dec 24: "why do I have both Drama
-  // and Drama · David Fincher?"). Every feature a film has (genres, original language, decade, director, topic) is
-  // scored by how common it is in the cluster times how much more common than outside it, so "drama", which is
-  // everywhere, rarely wins. A name is the best genre plus the next most telling feature; if a bigger cluster already
-  // took that name or that lead genre, more telling features are added until it reads differently.
-  const count = (list, get) => { const m = new Map(); list.forEach(f => new Set(get(f)).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return m; };
-  const genres = f => f.fac.gen.map(g => g.replace(/ film$/, ''));
-  const FEAT = [
-    ['gen', genres],
-    ['lang', f => f.fac.lang.slice(0, 1).map(l => l.replace(/ language$/, ''))],
-    ['cty', f => (f.fac.cty || []).slice(0, 1)],
-    ['dec', f => f.year ? [Math.floor(f.year / 10) * 10 + 's'] : []],
-    ['dir', f => f.fac.dir.slice(0, 2)],
-    ['top', f => f.fac.top || []],
-  ];
-  function features(members, all) {
-    const inSet = new Set(members), rest = all.filter(f => !inSet.has(f)), out = [];
-    for (const [kind, get] of FEAT) {
-      const cin = count(members, get), cout = count(rest, get);
-      for (const [v, n] of cin) {
-        const share = n / members.length, other = ((cout.get(v) || 0) + 0.5) / (rest.length + 1), lift = share / other;
-        // Minimum support: a genre or topic in a quarter of the cluster, a language in a third, a decade in half, a director 3+ films.
-        const need = kind === 'dir' ? n >= 3 : kind === 'lang' || kind === 'cty' ? share >= 0.35 : kind === 'dec' ? share >= 0.4 : share >= 0.25;
-        // Broad descriptors must really stand out: 1.4× as common as elsewhere (so "United States" doesn't tag every
-        // cluster of a mostly-American history); genres and topics only need to lean that way.
-        const minLift = kind === 'lang' || kind === 'cty' || kind === 'dec' ? 1.4 : 1.15;
-        if (need && lift > minLift) out.push({ kind, v, score: share * Math.log(lift), n });
-      }
-    }
-    // One genre can't repeat a word of another ("crime" and "crime thriller").
-    return out.sort((a, b) => b.score - a.score);
-  }
-  const DEMONYM = { 'India': 'Indian', 'United States': 'American', 'United States of America': 'American', 'Japan': 'Japanese', 'South Korea': 'Korean',
-    'United Kingdom': 'British', 'France': 'French', 'China': 'Chinese', "People's Republic of China": 'Chinese', 'Italy': 'Italian', 'Germany': 'German',
-    'Spain': 'Spanish', 'Mexico': 'Mexican', 'Canada': 'Canadian', 'Hong Kong': 'Hong Kong', 'Australia': 'Australian', 'Brazil': 'Brazilian', 'Iran': 'Iranian',
-    'Taiwan': 'Taiwanese', 'Sweden': 'Swedish', 'Denmark': 'Danish', 'Russia': 'Russian', 'Soviet Union': 'Soviet', 'Pakistan': 'Pakistani', 'Nigeria': 'Nigerian' };
-  function label(parts) {
-    const g = parts.filter(p => p.kind === 'gen' || p.kind === 'top').map(p => p.v);
-    // Where the films are from: a language ("Telugu") or a country as an adjective ("Indian"); never both.
-    const lang = parts.find(p => p.kind === 'lang'), cty = !lang && parts.find(p => p.kind === 'cty');
-    const from = lang ? lang.v : cty && DEMONYM[cty.v] ? DEMONYM[cty.v] : null;
-    const tail = parts.filter(p => (p.kind === 'cty' && !lang && !from) || p.kind === 'dec' || p.kind === 'dir').map(p => p.v);
-    // No genre stands out: name it by where it's from ("Indian films") rather than "Mixed".
-    let core = g.join(' & ') || (from ? 'films' : 'Mixed');
-    core = from ? from + ' ' + core : core[0].toUpperCase() + core.slice(1);
-    return [core, ...tail].join(' · ');
-  }
-  // When the links are one kind only (same director, same language, close in year), every cluster is defined by that
-  // kind, so its name starts with it: "Trivikram Srinivas · action", "Telugu · drama", "2019–2023 · superhero".
-  const KEY = { dir: f => f.fac.dir.slice(0, 2), lang: f => f.fac.lang.slice(0, 1).map(l => l.replace(/ language$/, '')) };
-  function keyName(members, linkBy) {
-    if (linkBy === 'yr') {
-      const ys = members.map(f => f.year).filter(Boolean).sort((a, b) => a - b); if (!ys.length) return null;
-      const lo = ys[Math.floor(ys.length * 0.1)], hi = ys[Math.floor(ys.length * 0.9)];
-      return lo === hi ? String(lo) : `${lo}–${hi}`;
-    }
-    if (!KEY[linkBy]) return null;
-    const top = [...count(members, KEY[linkBy])].sort((a, b) => b[1] - a[1])[0];
-    return top ? top[0] : null;
-  }
-  function nameAll(clusters, nodes, linkBy) {
-    const used = new Set(), leads = new Set();
-    for (const cl of clusters) {
-      if (!cl.big) continue;
-      const members = cl.idx.map(i => nodes[i]), key = keyName(members, linkBy);
-      if (key) {
-        const g = features(members, nodes).filter(f => f.kind === 'gen' || f.kind === 'top').slice(0, 2).map(f => f.v);
-        const base = key + (g.length ? ' · ' + g.join(' & ') : '');
-        const extra = features(members, nodes).find(f => (f.kind === 'dec' || f.kind === 'cty' || (linkBy === 'dir' && f.kind === 'lang')) && f.v !== key);
-        let name = base, n = 2; if (used.has(name) && extra) name = base + ' · ' + extra.v; while (used.has(name)) name = base + ' ' + n++;
-        used.add(name); cl.name = name; cl.dir = linkBy === 'dir' ? key : ''; continue;
-      }
-      // Shortest name that says what the cluster is (Sathvik, Dec 24: "Family", not "Family · 2010s"). One descriptor;
-      // a second only when the name would clash with a bigger cluster's. Descriptors are broad: genre, language,
-      // country, decade (a director is too narrow).
-      const all = features(members, nodes).filter(f => f.kind === 'gen' || f.kind === 'lang' || f.kind === 'cty' || f.kind === 'dec');
-      // Where the films are from: country or language, never both. The country wins whenever it covers at least as many
-      // films (an Indian cluster with Hindi, Telugu and Tamil films is "Indian", not "Hindi").
-      const L = all.find(f => f.kind === 'lang'), Cc = all.find(f => f.kind === 'cty');
-      const drop = L && Cc ? (Cc.n >= L.n ? L : Cc) : null;
-      const fs = all.filter(f => f !== drop);
-      const gens = fs.filter(f => f.kind === 'gen'), place = fs.find(f => f.kind === 'lang' || f.kind === 'cty');
-      const overlaps = (a, b) => a.v.split(' ').some(w => b.v.split(' ').includes(w));
-      // Lead: the most telling genre a bigger cluster hasn't already led with; where the films come from leads instead
-      // when it describes the cluster much better than any genre.
-      let lead = gens.find(g => !leads.has(g.v)) || null;
-      if (place && !leads.has(place.v) && (!lead || place.score > 1.5 * lead.score)) lead = place;
-      if (!lead) lead = gens[0] || place || fs[0] || null;
-      const parts = lead ? [lead] : [];
-      for (const f of fs) {
-        if (parts.length && !used.has(label(parts))) break;
-        if (parts.includes(f) || parts.some(p => p.kind === f.kind && f.kind !== 'gen')) continue;
-        if (f.kind === 'gen' && parts.some(p => p.kind === 'gen' && overlaps(p, f))) continue;
-        if ((f.kind === 'lang' || f.kind === 'cty') && parts.some(p => p.kind === 'lang' || p.kind === 'cty')) continue;
-        parts.push(f);
-      }
-      let name = label(parts), n = 2;
-      while (used.has(name)) name = label(parts) + ' ' + n++;
-      used.add(name); if (lead) leads.add(lead.v);
-      const dir = fs.find(f => f.kind === 'dir');
-      cl.name = name; cl.dir = dir ? dir.v : '';
-    }
-  }
-
   let memo = null;   // the last result, so the Top 4 and the drawing don't each find the same clusters
   function communities(films, { model, linkBy = 'learned', posters = false } = {}) {
     if (memo && memo.films === films && memo.model === model && memo.linkBy === linkBy && memo.posters === posters) return memo.out;
@@ -179,14 +74,19 @@
     const pz = posters && window.LBPoster && LBPoster.on() && K.createNodeImageProgram;
     // Big histories: smaller dots overall (relative sizes kept), so 900 films don't cover each other.
     const shrink = Math.min(1, Math.max(0.45, Math.sqrt(220 / nodes.length)));
-    nodes.forEach((f, i) => g.addNode(String(i), { label: f.name, size: dotSize(f) * shrink * (pz ? 1.5 : 1), x: 0, y: 0, ...(pz ? { type: 'image' } : {}) }));
+    // Unrated films: the smaller of the median and mean size of the rated films drawn (Sathvik, Dec 24), so they sit
+    // in the middle of the range instead of looking like the films you liked least.
+    const rs = nodes.filter(f => f.rating > 0).map(dotSize).sort((a, b) => a - b);
+    const mid = rs.length ? Math.min(rs[rs.length >> 1], rs.reduce((t, x) => t + x, 0) / rs.length) : dotSize({});
+    const sizeOf = f => f.rating > 0 ? dotSize(f) : mid;
+    nodes.forEach((f, i) => g.addNode(String(i), { label: f.name, size: sizeOf(f) * shrink * (pz ? 1.5 : 1), x: 0, y: 0, ...(pz ? { type: 'image' } : {}) }));
     edges.forEach(e => g.addEdge(String(e.a), String(e.b), { weight: e.s / smax }));
     const rand = rng(hash(nodes.map(f => f.qid || f.name).join('|') + linkBy));
     K.louvain.assign(g, { getEdgeWeight: 'weight', rng: rand, resolution: nodes.length > 400 ? 0.5 : 0.8 });
     const groups = new Map(); g.forEachNode((k, a) => { const c = a.community; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(+k); });
     const ranked = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
-    const clusters = ranked.map(([c, idx], r) => { const big = r < NAMED && idx.length >= 3; return { c, idx, big, color: big ? COLORS[r] : OTHER, name: null, dir: '' }; });
-    nameAll(clusters, nodes, linkBy);
+    // Cluster names were dropped (Sathvik, Dec 24): colours alone show which films link closely.
+    const clusters = ranked.map(([c, idx], r) => { const big = r < NAMED && idx.length >= 3; return { c, idx, color: big ? COLORS[r] : OTHER }; });
     return { nodes, edges, alone, g, clusters, rand, pz, smax, w };
   }
 
@@ -214,10 +114,8 @@
       ? { color: hexA(sa.color, 0.5), size: 0.6 + 1.4 * a.weight } : { color: hexA('#9aa1ab', 0.12), size: 0.4 }));
 
     // Stage
-    const nNamed = clusters.filter(c => c.name).length;
-    const stage = el('div', { class: 'netstage', role: 'img', 'aria-label': `Film network for ${who}: ${nodes.length} films in ${nNamed} named clusters. The list below the picture names the strongest links.` });
+    const stage = el('div', { class: 'netstage', role: 'img', 'aria-label': `Film network for ${who}: ${nodes.length} films. The list below the picture names the strongest links.` });
     const tip = el('div', { class: 'nettip', hidden: '' });
-    const labels = el('div', { class: 'netclusters', 'aria-hidden': 'true' });
     const find = el('input', { type: 'search', class: 'netfind', placeholder: 'Find a film…', list: 'netfilms', 'aria-label': 'Find a film in the network' });
     const dl = el('datalist', { id: 'netfilms' }); nodes.forEach(f => dl.append(el('option', { value: f.name })));
     const zin = el('button', { type: 'button', class: 'netbtn', 'aria-label': 'Zoom in', text: '+' });
@@ -225,7 +123,7 @@
     const zfit = el('button', { type: 'button', class: 'netbtn wide', text: 'Reset' });
     const tools = el('div', { class: 'nettools' }, find, dl, zin, zout, zfit);
     const legend = el('ul', { class: 'netlegend' });
-    const wrap = el('div', { class: 'netwrap' }, stage, labels, tools, tip);
+    const wrap = el('div', { class: 'netwrap' }, stage, tools, tip);
 
     // The same links as a list, for screen readers and for anyone who'd rather read than hover.
     const why = (a, b) => {
@@ -237,7 +135,7 @@
     const tb = el('table', { class: 'rules' }, el('thead', {}, el('tr', {}, el('th', { text: 'Film' }), el('th', { text: 'Linked to' }), el('th', { text: 'Because' }))));
     const body = el('tbody'); topE.forEach(e => body.append(el('tr', {}, el('td', { text: nodes[e.a].name }), el('td', { text: nodes[e.b].name }), el('td', { text: why(nodes[e.a], nodes[e.b]) })))); tb.append(body);
     const shown = `all ${nodes.length + alone} matched films` + (alone ? ` (${alone} with no strong link to the rest are left out)` : '');
-    host.append(el('p', { class: 'note', text: `Showing ${shown}. Bigger dots are films ${who === 'you' ? 'you' : 'they'} rated higher, liked and rewatched more. Each film is joined to the ${PER_NODE} films it links to most strongly; colours are the clusters those links form, named after what their films share.` }),
+    host.append(el('p', { class: 'note', text: `Showing ${shown}. Bigger dots are films ${who === 'you' ? 'you' : 'they'} rated higher, liked and rewatched more. Each film is joined to the ${PER_NODE} films it links to most strongly; colours group films that link closely to each other.` }),
       legend, wrap, el('details', {}, el('summary', { text: 'Strongest links as a list' }), tb));
 
     // Highlight state shared by hover, clicks, search and the legend
@@ -280,7 +178,6 @@
       tip.classList.toggle('withposter', !!img);
       tip.replaceChildren(...[img ? el('img', { src: img, alt: '', class: 'tipposter' }) : null, el('b', { text: `${f.name}${f.year ? ' (' + f.year + ')' : ''}` }), el('span', { text: `${stars(f.rating)}${f.liked ? ' · liked' : ''}${f.rewatches ? ` · rewatched ${f.rewatches}×` : ''}` }),
         el('span', { text: [f.fac.dir.slice(0, 2).join(', '), (f.fac.lang[0] || '').replace(/ language$/, '')].filter(Boolean).join(' · ') }),
-        cl && cl.name ? el('span', { class: 'muted', text: 'Cluster: ' + cl.name + (cl.dir && !cl.name.includes(cl.dir) ? ` (incl. ${cl.dir})` : '') }) : null,
         links.length ? el('span', { class: 'muted', text: 'Linked to ' + links.join('; ') }) : null].filter(Boolean));
       const p = sig.graphToViewport(g.getNodeAttributes(k)), W = stage.clientWidth;
       tip.style.left = Math.min(W - 250, Math.max(8, p.x + 14)) + 'px'; tip.style.top = Math.max(8, p.y + 14) + 'px'; tip.hidden = false;
@@ -304,30 +201,8 @@
       cam.animate({ x: d.x, y: d.y, ratio: 0.35 }, { duration: 500 }).then(() => showTip(k));
     });
 
-    // Cluster names float over the picture at each cluster's centre and follow the camera.
-    const named = clusters.filter(c => c.name);
-    const centre = named.map(cl => { let x = 0, y = 0; cl.idx.forEach(i => { const a = g.getNodeAttributes(String(i)); x += a.x; y += a.y; }); return { x: x / cl.idx.length, y: y / cl.idx.length }; });
-    const tags = named.map(cl => { const t = el('span', { style: `--c:${cl.color}`, text: cl.name }); labels.append(t); return t; });
-    const placeTags = () => named.forEach((cl, j) => {
-      const p = sig.graphToViewport(centre[j]);
-      tags[j].style.transform = `translate(${p.x.toFixed(0)}px, ${p.y.toFixed(0)}px) translate(-50%, -50%)`;
-      tags[j].style.opacity = focusNode != null || (focusCluster != null && focusCluster !== cl.c) ? 0.12 : 1;
-    });
-    sig.on('afterRender', placeTags); placeTags();   // sigma's first render happens before this listener exists
     function paintLegend() {
-      legend.replaceChildren();
-      named.forEach(cl => {
-        const on = focusCluster === cl.c;
-        const b = el('button', { type: 'button', class: 'netchip' + (on ? ' on' : ''), 'aria-pressed': String(on), title: 'For example: ' + cl.idx.map(i => nodes[i]).sort((a, b) => dotSize(b) - dotSize(a)).slice(0, 3).map(f => f.name).join(', ') }, el('i', { style: `background:${cl.color}` }), `${cl.name} (${cl.idx.length})`);
-        b.onclick = () => { pinned = false; focusNode = null; tip.hidden = true; focusCluster = on ? null : cl.c; sig.refresh({ skipIndexation: true }); paintLegend(); };
-        legend.append(el('li', {}, b));
-      });
-      const rest = clusters.filter(c => !c.name).reduce((n, c) => n + c.idx.length, 0);
-      if (rest) legend.append(el('li', { class: 'muted' }, el('i', { style: `background:${OTHER}` }), `Smaller clusters (${rest})`));
-      // A name is a summary; the films say what a cluster really is. Show the best-loved few of the isolated cluster.
-      const on = named.find(cl => cl.c === focusCluster);
-      if (on) legend.append(el('li', { class: 'netexamples', text: `${on.name}, for example: ` + on.idx.map(i => nodes[i]).sort((a, b) => dotSize(b) - dotSize(a)).slice(0, 5).map(f => f.name).join(', ') }));
-      legend.append(el('li', { class: 'muted', text: 'Bigger dot = more stars, liked, rewatched · hover or tap a film · click a cluster to isolate it' }));
+      legend.replaceChildren(el('li', { class: 'muted', text: 'Colours group films that link closely · bigger dot = more stars, liked, rewatched · hover or tap a film' }));
     }
     paintLegend();
   }
