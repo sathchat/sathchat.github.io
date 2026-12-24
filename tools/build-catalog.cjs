@@ -3,7 +3,7 @@
 // Steps: (1) per release year, every film with 4+ Wikipedia sitelinks, its sitelink count and original language;
 // (2) keep the most-covered films per year (60 before 1960, 130 to 1989, 260 from 1990) plus the top 25 per language
 // per decade, so Telugu or Korean films aren't crowded out by Hollywood; (3) English title, Letterboxd ID (P6127) and
-// director/language/genre/country/topic labels (same query as the page uses) and critics' scores; (4) write a compact file with
+// director/writer/composer/language/genre/country/topic labels (same query as the page uses) and critics' scores; (4) write a compact file with
 // dictionary-coded facets.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -52,12 +52,13 @@ async function year(y) {
   }
   const crit = q => { const e = scores[q]; if (!e) return -1; const v = Object.values(e).map(a => a.reduce((x, y) => x + y, 0) / a.length); return Math.round(100 * v.reduce((x, y) => x + y, 0) / v.length); };
   const fac = await M.facets(ids, p => { if (p.done % 4000 < 80) console.error('facets', p.done, p.total); });
-  const dict = { dir: [], lang: [], gen: [], cty: [], top: [] }, ix = {}; for (const k in dict) ix[k] = new Map();
+  const dict = { dir: [], lang: [], gen: [], cty: [], top: [], wri: [], mus: [] }, ix = {}; for (const k in dict) ix[k] = new Map();
   const code = (d, v) => { if (!ix[d].has(v)) { ix[d].set(v, dict[d].length); dict[d].push(v); } return ix[d].get(v); };
   const films = ids.filter(q => meta[q] && meta[q].t && !/^Q\d+$/.test(meta[q].t) && fac.get(q)).sort((a, b) => seen.get(b).s - seen.get(a).s).map(q => {
     const f = fac.get(q);
-    return [q, meta[q].t, seen.get(q).y, meta[q].lb || 0, f.dir.slice(0, 3).map(v => code('dir', v)), f.lang.slice(0, 2).map(v => code('lang', v)),
-      f.gen.slice(0, 4).map(v => code('gen', v)), f.cty.slice(0, 2).map(v => code('cty', v)), f.top.slice(0, 3).map(v => code('top', v)), crit(q)];
+    return [q, meta[q].t, seen.get(q).y, meta[q].lb || 0, f.dir.slice(0, 3).map(v => code('dir', v)), f.lang.slice(0, 1).map(v => code('lang', v)),
+      f.gen.slice(0, 4).map(v => code('gen', v)), f.cty.slice(0, 2).map(v => code('cty', v)), f.top.slice(0, 3).map(v => code('top', v)), crit(q),
+      f.wri.slice(0, 4).map(v => code('wri', v)), f.mus.slice(0, 2).map(v => code('mus', v))];
   });
   fs.writeFileSync(OUT, JSON.stringify({ v: 1, built: new Date().toISOString().slice(0, 10), source: 'Wikidata (CC0)', dict, films }));
   console.error('wrote', films.length, 'films');

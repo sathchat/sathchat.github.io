@@ -9,6 +9,7 @@
   'use strict';
   const HOST = 'https://en.wikipedia.org/', isNode = typeof window === 'undefined';
   const UA = isNode ? { 'User-Agent': 'film-taste-research/0.1 (personal project)' } : {};
+  const M = isNode ? require('./match.js') : root.LBMatch;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const opt = { gap: isNode ? 3000 : 150, tries: isNode ? 30 : 3 };   // Wikipedia asks for requests one at a time
 
@@ -43,11 +44,12 @@
     melodrama: 'melodrama', pornographic: 'pornographic film', pink: 'pink film' };
   const WORK = '(?:films?|television (?:series|miniseries|specials?|shows?|films?)(?: debuts)?|web series(?: debuts)?|stand-up comedy (?:concert films|specials))';
   function read(cats) {
-    const e = { years: [], work: false, dir: [], lang: [], cty: [], gen: [] }, land = new Map();
+    const e = { years: [], work: false, dir: [], wri: [], mus: [], lang: [], cty: [], gen: [] }, land = new Map();
     const add = (k, v) => { if (v && !e[k].includes(v)) e[k].push(v); };
     for (const c of cats) {
       let m;
       if ((m = c.match(/^Films directed by (.+?)(?: \([^)]*\))?$/))) { e.work = true; add('dir', m[1]); continue; }
+      if ((m = c.match(/^Films (with screenplays|scored) by (.+?)(?: \([^)]*\))?$/))) { add(m[1] === 'scored' ? 'mus' : 'wri', m[2]); continue; }
       if (!new RegExp(WORK + '$', 'i').test(c)) continue;      // skips "Films set in…", "Films about…", cast and crew lists
       let t = c.replace(new RegExp('\\s*' + WORK + '$', 'i'), '');
       if ((m = t.match(/^(\d{4})\b(?!s)\s*/))) { add('years', +m[1]); e.work = true; t = t.slice(m[0].length); }
@@ -140,18 +142,20 @@
     return out;
   }
 
-  const FIELDS = ['dir', 'lang', 'cty', 'gen'];
+  // A blank in the first four is worth a request. Writers and composers are filled along the way when the article is read.
+  const FIELDS = ['dir', 'lang', 'cty', 'gen'], EXTRA = ['wri', 'mus'];
   const gaps = f => FIELDS.filter(k => !f[k].length);
   // Fill one film's empty fields from its article. Returns the fields that were filled.
   function apply(f, page) {
-    const e = read(page.cats), ks = e.work ? gaps(f).filter(k => e[k].length) : [];
+    const e = read(page.cats), ks = e.work ? [...gaps(f), ...EXTRA.filter(k => !(f[k] || []).length)].filter(k => e[k].length) : [];
     for (const k of ks) f[k] = e[k].slice(0, k === 'gen' ? 4 : 2);
+    if (ks.includes('lang')) f.lang = M.mainLang(e.lang, [], f.cty);
     return ks;
   }
   // facets: Map(Wikidata ID -> { dir, lang, gen, cty, top }), filled in place. Returns how many fields were
   // filled, and in `unread` the IDs Wikipedia didn't get to.
   async function fill(facets, onProgress = () => {}) {
-    const need = [...facets].filter(([, f]) => gaps(f).length).map(x => x[0]), n = { films: 0, dir: 0, lang: 0, cty: 0, gen: 0, unread: new Set() };
+    const need = [...facets].filter(([, f]) => gaps(f).length).map(x => x[0]), n = { films: 0, dir: 0, lang: 0, cty: 0, gen: 0, wri: 0, mus: 0, unread: new Set() };
     if (!need.length) return n;
     const at = await titles(need), has = need.filter(q => at[q]);
     const got = await pages(has.map(q => at[q]), (d, t) => onProgress({ stage: 'Filling blanks from Wikipedia', done: d, total: t }));

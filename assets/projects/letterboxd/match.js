@@ -266,25 +266,91 @@
     return res;
   }
 
-  // Director, original language, genre, country for matched items.
+  /* ---------- One main language per film ---------- */
+  // Wikidata lists every language heard in a film, in no order: "Do the Right Thing" comes back as Italian, Spanish and
+  // English. Only the main one should count. The language of the original title settles most films. English titles are
+  // checked against the countries, because many films from elsewhere are filed under their English title. Without a
+  // title, it's the listed language most common in films from those countries, and a country that rarely makes films in
+  // English outranks its co-producers ("The Lunchbox": India with France, Germany and the US, so Hindi).
+  // SPOKEN: how films from each country split by language, counted from the catalog's one-language films.
+  const SPOKEN = {
+    'United States': { English: .99 }, France: { French: .48, English: .2, Italian: .08 }, 'United Kingdom': { English: .96 },
+    India: { Hindi: .27, Telugu: .15, Tamil: .14, Malayalam: .13, Bangla: .1, Kannada: .09 }, Italy: { Italian: .46, French: .24, English: .19 },
+    Germany: { English: .34, German: .33 }, 'Soviet Union': { Russian: .74, Estonian: .06, Georgian: .06 }, Canada: { English: .86 },
+    Spain: { Spanish: .43, English: .21, Catalan: .1, Italian: .07, Galician: .05 }, Japan: { Japanese: .72, English: .22 },
+    Sweden: { Swedish: .65, Danish: .1, English: .08 }, "People's Republic of China": { Mandarin: .63, Chinese: .22 },
+    'Hong Kong': { Cantonese: .54, Mandarin: .28, Chinese: .13 }, Denmark: { Danish: .74, English: .07 }, Norway: { Norwegian: .8 },
+    Poland: { Polish: .78 }, Yugoslavia: { 'Serbo-Croatian': .34, Croatian: .21, Serbian: .19, Slovene: .14, Macedonian: .09 },
+    Australia: { English: .95 }, Netherlands: { Dutch: .72, English: .11 }, Hungary: { Hungarian: .83, English: .11 }, 'South Korea': { Korean: .94 },
+    Belgium: { French: .36, English: .24, Dutch: .19 }, Czechoslovakia: { Czech: .8, Slovak: .16 }, Egypt: { Arabic: .62, 'Egyptian Arabic': .37 },
+    Finland: { Finnish: .77, English: .06 }, Brazil: { Portuguese: .84, 'Brazilian Portuguese': .13 }, Turkey: { Turkish: .94 },
+    Iran: { Persian: .96 }, Romania: { Romanian: .95 }, Greece: { 'Modern Greek': .98 }, 'Republic of Ireland': { English: .85, Irish: .07 },
+    Mexico: { Spanish: .53, English: .37 }, Switzerland: { French: .24, 'Swiss German': .22, English: .19, German: .06 }, Israel: { Hebrew: .94 },
+    'British Raj': { Hindi: .31, Tamil: .28, Telugu: .17, Bangla: .08 }, Indonesia: { Indonesian: .99 },
+    'Czech Republic': { Czech: .63, Slovak: .14, English: .07 }, Russia: { Russian: .89 }, Portugal: { Portuguese: .82, Spanish: .05 },
+    Taiwan: { Mandarin: .8, Chinese: .06, 'Taiwanese Hokkien': .06 }, Thailand: { Thai: .93 }, Estonia: { Estonian: .96 },
+    Pakistan: { Urdu: .67, Punjabi: .27 }, 'Socialist Federal Republic of Yugoslavia': { 'Serbo-Croatian': .39, Serbian: .32, Slovene: .21 },
+    Malaysia: { Malay: .96 }, Philippines: { Filipino: .55, Tagalog: .41 }, Croatia: { Croatian: .94 },
+    'South Africa': { Afrikaans: .37, English: .3, Zulu: .17, Xhosa: .05, 'South African English': .05 }, Albania: { Albanian: .97 },
+    Austria: { German: .37, English: .12, French: .11, Bosnian: .05, 'Austrian German': .05 }, Iceland: { Icelandic: .94 },
+    "People's Republic of Bulgaria": { Bulgarian: 1 }, Argentina: { Spanish: .92 }, Serbia: { Serbian: .92 },
+    'Dutch East Indies': { Indonesian: .7, Malay: .27 }, Ukraine: { Ukrainian: .88 }, Vietnam: { Vietnamese: 1 },
+    Luxembourg: { English: .39, Luxembourgish: .17, French: .12, Romanian: .1 }, Bulgaria: { Bulgarian: .88, English: .05 },
+    Morocco: { 'Moroccan Arabic': .74, Arabic: .23 }, Slovakia: { Slovak: .58, Czech: .3, Hungarian: .06 },
+    'New Zealand': { English: .87, 'Māori': .07 }, Slovenia: { Slovene: .77, Croatian: .1, Macedonian: .07 }, Nepal: { Nepali: .87, Newar: .07 },
+    Nigeria: { Yoruba: .66, Igbo: .14, Hausa: .07 }, 'British Hong Kong': { Mandarin: .5, Cantonese: .25, Chinese: .18, English: .07 },
+    Lithuania: { Lithuanian: .8, Polish: .08 }, Latvia: { Latvian: .67, Estonian: .12, Lithuanian: .12 },
+    'Republic of China': { Mandarin: .83, Chinese: .13 }, Singapore: { Malay: .52, Chinese: .13, Mandarin: .09, 'Singaporean Hokkien': .09 },
+    Bangladesh: { Bangla: .9 }, 'Bosnia and Herzegovina': { Bosnian: .84, Turkish: .05, Croatian: .05, 'Serbo-Croatian': .05 },
+    'North Macedonia': { Macedonian: .79, Turkish: .11, Albanian: .05, Serbian: .05 }, Georgia: { Georgian: 1 },
+    'Federal Republic of Yugoslavia': { Serbian: .89, English: .05, 'Serbo-Croatian': .05 }, 'Protectorate of Bohemia and Moravia': { Czech: 1 },
+    Algeria: { Arabic: .5, 'Algerian Arabic': .31, French: .06, Italian: .06, Shawiya: .06 }, Cambodia: { Khmer: .88, French: .06, Thai: .06 },
+    Azerbaijan: { Azerbaijani: .88, Turkish: .06, 'silent film': .06 }, Armenia: { Armenian: 1 }, Kazakhstan: { Kazakh: .93, Russian: .07 },
+    Syria: { Arabic: 1 }, Tunisia: { Arabic: .79, 'Tunisian Arabic': .14, French: .07 }, 'Weimar Republic': { German: 1 },
+    'West Germany': { German: .36, French: .18, English: .18, Russian: .18, Hebrew: .09 }, Lebanon: { Arabic: .9, 'Lebanese Arabic': .1 },
+    'East Germany': { German: .6, Polish: .1, Czech: .1, Romanian: .1, Estonian: .1 }, Mongolia: { Mongolian: 1 },
+    Senegal: { Wolof: .6, French: .2, Fula: .1, Serer: .1 }, Kenya: { Swahili: .8, English: .2 }, Iraq: { Arabic: .5, Kurdish: .5 },
+    'Kingdom of Egypt': { Arabic: .8, 'Egyptian Arabic': .2 } };
+  const SAME = { 'American English': 'English', 'British English': 'English', 'Yue Chinese': 'Cantonese', Putonghua: 'Mandarin', 'Standard Chinese': 'Mandarin', 'Standard Taiwanese Mandarin': 'Mandarin', Greek: 'Modern Greek' };
+  const TITLE = { en: 'English', fr: 'French', de: 'German', it: 'Italian', es: 'Spanish', pt: 'Portuguese', ru: 'Russian', ja: 'Japanese', ko: 'Korean', hi: 'Hindi', te: 'Telugu', ta: 'Tamil', ml: 'Malayalam', kn: 'Kannada',
+    bn: 'Bangla', ur: 'Urdu', mr: 'Marathi', pa: 'Punjabi', zh: 'Mandarin', yue: 'Cantonese', ar: 'Arabic', he: 'Hebrew', fa: 'Persian', tr: 'Turkish', sv: 'Swedish', da: 'Danish', nb: 'Norwegian', no: 'Norwegian', fi: 'Finnish',
+    nl: 'Dutch', pl: 'Polish', cs: 'Czech', hu: 'Hungarian', ro: 'Romanian', el: 'Modern Greek', sr: 'Serbian', hr: 'Croatian', uk: 'Ukrainian', th: 'Thai', vi: 'Vietnamese', id: 'Indonesian', ca: 'Catalan', sq: 'Albanian',
+    bg: 'Bulgarian', et: 'Estonian', ka: 'Georgian' };
+  // langs: labels from Wikidata; titleLangs: language codes of its original title; countries: labels. Returns [main] or [].
+  function mainLang(langs, titleLangs = [], countries = []) {
+    const all = [...new Set(langs.map(l => SAME[l] || l))];
+    if (all.length < 2) return all;
+    const share = l => countries.reduce((t, c) => t + ((SPOKEN[c] || {})[l] || 0), 0);
+    const byTitle = [...new Set(titleLangs.map(t => TITLE[t.split('-')[0]]).filter(l => all.includes(l)))];
+    if (byTitle.length === 1 && (byTitle[0] !== 'English' || !countries.length || countries.some(c => ((SPOKEN[c] || {}).English || 0) >= 0.5))) return byTitle;
+    const local = l => Math.max(0, ...countries.filter(c => SPOKEN[c] && (SPOKEN[c].English || 0) < 0.15).map(c => SPOKEN[c][l] || 0));
+    const best = all.slice().sort((a, b) => (local(b) >= 0.1) - (local(a) >= 0.1) || share(b) - share(a))[0];
+    return [share(best) > 0 ? best : byTitle[0] || (all.includes('English') ? 'English' : all[0])];
+  }
+
+  // Director, writer, composer, original language, genre, country and topics for matched items.
   async function facets(ids, onProgress = () => {}) {
     const out = new Map(); const list = [...new Set(ids)];
     const starts = []; for (let i = 0; i < list.length; i += 80) starts.push(i);
     let done = 0;
     await pool(starts, 3, async i => {
       const part = list.slice(i, i + 80), vals = part.map(q => 'wd:' + q).join(' ');
-      const rows = await sparql(`SELECT ?f ?p ?vL WHERE { VALUES ?f { ${vals} }
+      const rows = await sparql(`SELECT ?f ?p ?vL ?tl WHERE { VALUES ?f { ${vals} }
         { ?f wdt:P57 ?v BIND("dir" AS ?p) } UNION { ?f wdt:P364 ?v BIND("lang" AS ?p) }
         UNION { ?f wdt:P136 ?v BIND("gen" AS ?p) } UNION { ?f wdt:P495 ?v BIND("cty" AS ?p) }
         UNION { ?f wdt:P921 ?v BIND("top" AS ?p) }
+        UNION { ?f wdt:P58 ?v BIND("wri" AS ?p) } UNION { ?f wdt:P86 ?v BIND("mus" AS ?p) }
+        UNION { ?f wdt:P1476 ?t BIND(LANG(?t) AS ?tl) }
         SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". ?v rdfs:label ?vL } }`);   // label service: a plain label join times out
-      for (const q of part) out.set(q, { dir: [], lang: [], gen: [], cty: [], top: [] });
-      for (const r of rows) { const e = out.get(qid(r.f.value)), v = r.vL.value; if (/^Q\d+$/.test(v)) continue; if (!e[r.p.value].includes(v)) e[r.p.value].push(v); }
+      for (const q of part) out.set(q, { dir: [], lang: [], gen: [], cty: [], top: [], wri: [], mus: [] });
+      const tl = new Map(part.map(q => [q, []]));
+      for (const r of rows) { if (r.tl) { tl.get(qid(r.f.value)).push(r.tl.value); continue; } const e = out.get(qid(r.f.value)), v = r.vL.value; if (/^Q\d+$/.test(v)) continue; if (!e[r.p.value].includes(v)) e[r.p.value].push(v); }
+      for (const q of part) { const e = out.get(q); e.lang = mainLang(e.lang, tl.get(q), e.cty); }
       done += part.length; onProgress({ stage: 'Reading directors, languages and genres', done, total: list.length });
     });
     return out;
   }
 
-  const api = { stats, fold, norm, key, sim, variants, matchFilms, facets, BAR };
+  const api = { stats, fold, norm, key, sim, variants, matchFilms, facets, mainLang, BAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LBMatch = api;
 })(this);
