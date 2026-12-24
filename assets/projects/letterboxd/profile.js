@@ -251,7 +251,101 @@
         if (s0.cands.length !== before) picks = renderRecs(holder, s0.cands, all, mean, checks, s0.opts) || picks;
       }
     }
+    if (diary && cat && window.LBBacktest) backtestPanel(out, dlg, all, diary, cat);
     if (saveReq) await saveUpload(out, saveReq, all, mean, checks, picks, wl);
+  }
+
+  /* ---------- Backtest: would the recommender have worked on your own past? (see backtest.js) ---------- */
+  const BT_NAMES = { light: 'This recommender', full: 'Same, with fully learned weights', net: 'Your film network alone', known: 'Most covered on Wikipedia', crit: 'Highest critics’ score' };
+  const pc = x => x == null ? '–' : Math.round(x * 100) + '%';
+  function backtestPanel(out, before, all, diary, cat) {
+    const box = el('div', { class: 'backtest' });
+    const btn = el('button', { type: 'button', class: 'btn ghost', text: 'Run the backtest' });
+    box.append(el('p', { class: 'note', text: 'Goes back through your diary every 3 months and asks what the recommender would have said with only the films you’d logged by then, then checks what you actually watched in the 6 months after and whether you rated it above your average at the time. Runs in this tab and takes about 10 seconds.' }), btn);
+    out.insertBefore(el('h3', { text: 'Would it have worked? A backtest on your diary' }), before); out.insertBefore(box, before);
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const r = await LBBacktest.run({ films: all, diary, catalog: cat, onProgress: p => { btn.textContent = p.done < p.total ? `Checkpoint ${p.done + 1} of ${p.total} (${p.at})…` : 'Done'; } });
+      btn.remove();
+      if (r.error) { box.append(el('p', { text: r.error })); return; }
+      renderBacktest(box, r);
+    });
+  }
+  function renderBacktest(box, r) {
+    const cps = r.checkpoints, dev = cps.filter(c => !c.final), fin = cps.find(c => c.final);
+    const cov = r.coverage;
+    box.append(el('p', { class: 'cover' }, el('b', { text: `${dev.length} checkpoints from ${dev[0].at.slice(0, 7)}, plus a final test on your last 6 months (from ${r.hold}). ` }),
+      `Of the ${fmt.format(cov.watched)} films you first watched in that time, ${fmt.format(cov.inCatalog)} (${pc(cov.inCatalog / cov.watched)}) are in the catalog; only those can be recommended or scored. ` +
+      `${fmt.format(r.undated)} films with no diary date count as watched before your diary began.`));
+    // Table: the two questions, earlier checkpoints vs final test.
+    const tb = el('table', { class: 'rules bt' }, el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Ranking' }),
+      el('th', { scope: 'col', text: 'Finds films you’ll enjoy' }), el('th', { scope: 'col', text: 'Knows which you’ll like' }),
+      el('th', { scope: 'col', text: 'Finds (final test)' }), el('th', { scope: 'col', text: 'Knows (final test)' }))));
+    const body = el('tbody');
+    for (const k of Object.keys(BT_NAMES)) body.append(el('tr', k === 'light' ? { class: 'me' } : {}, el('th', { scope: 'row', text: BT_NAMES[k] }),
+      el('td', { text: pc(r.dev[k].find) }), el('td', { text: pc(r.dev[k].like) }), el('td', { text: pc(r.final[k].find) }), el('td', { text: pc(r.final[k].like) })));
+    tb.append(body);
+    box.append(tb, el('p', { class: 'note', text: '“Finds”: how often a film you went on to watch and enjoy would have been ranked above a random catalog film you never watched. “Knows”: among films you went on to watch, how often one you enjoyed would have been ranked above one you didn’t. 50% is a coin flip, 100% is perfect. Earlier checkpoints are pooled; the final test is your most recent 6 months, kept apart so later changes can be checked on data they weren’t tuned on. ' +
+      `Final test: ${fin.enjoyed} enjoyed catalog films out of ${fin.inCatalog}, so treat its numbers as rough.` }));
+    // Chart over time, one question at a time.
+    const pickQ = el('select', { 'aria-label': 'Which question to chart' }, el('option', { value: 'like', text: 'Knows which you’ll like' }), el('option', { value: 'find', text: 'Finds films you’ll enjoy' }));
+    const chartHost = el('div', { class: 'btchart' });
+    box.append(el('h4', { class: 'mt-m' }, 'Over time: ', pickQ), chartHost);
+    const draw = () => btChart(chartHost, cps, pickQ.value); pickQ.addEventListener('change', draw); draw();
+    // Every checkpoint as a table.
+    const dt = el('table', { class: 'rules' }, el('thead', {}, el('tr', {}, ...['Checkpoint', 'Films logged by then', 'Your average then', 'Watched in next 6 months', 'In catalog', 'Enjoyed', ...Object.keys(BT_NAMES).map(k => BT_NAMES[k] + ' (finds / knows)')].map(t => el('th', { scope: 'col', text: t })))));
+    const db = el('tbody');
+    for (const c of cps) db.append(el('tr', {}, el('th', { scope: 'row', text: c.at + (c.final ? ' (final test)' : '') }), el('td', { text: fmt.format(c.history) }), el('td', { text: c.mean.toFixed(2) + '★' }),
+      el('td', { text: fmt.format(c.watched) }), el('td', { text: fmt.format(c.inCatalog) }), el('td', { text: fmt.format(c.enjoyed) }),
+      ...Object.keys(BT_NAMES).map(k => el('td', { text: `${pc(c.m[k].find)} / ${pc(c.m[k].like)}` }))));
+    dt.append(db);
+    box.append(el('details', { class: 'mt-m' }, el('summary', { text: 'Every checkpoint as a table' }), el('div', { class: 'scrollx' }, dt)));
+  }
+  // Line chart: three rankings over checkpoints, coin-flip line at 50%, final test shaded. Hover a checkpoint for values.
+  const BT_SERIES = [['light', 'This recommender', 'var(--bt-1)'], ['crit', 'Critics’ score', 'var(--bt-2)'], ['known', 'Wikipedia coverage', 'var(--bt-3)']];
+  function btChart(host, cps, q) {
+    host.replaceChildren();
+    const W = 720, H = 300, L = 44, Rm = 150, T = 14, B = 34, NS = 'http://www.w3.org/2000/svg';
+    const sv = (tag, at = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(at)) n.setAttribute(k, v); return n; };
+    const x = i => L + (cps.length < 2 ? 0 : i / (cps.length - 1)) * (W - L - Rm), y = v => T + (1 - (v - 0.2) / 0.8) * (H - T - B);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Backtest over time: ${q === 'like' ? 'knows which you’ll like' : 'finds films you’ll enjoy'}, for this recommender, critics’ score and Wikipedia coverage. Values are in the table above.` });
+    const fi = cps.findIndex(c => c.final);
+    if (fi > 0) { svg.append(sv('rect', { x: (x(fi - 1) + x(fi)) / 2, y: T, width: x(fi) - (x(fi - 1) + x(fi)) / 2 + 12, height: H - T - B, class: 'bt-final' }));
+      const t = sv('text', { x: x(fi), y: T + 12, 'text-anchor': 'middle', class: 'bt-axis' }); t.textContent = 'final test'; svg.append(t); }
+    for (const v of [0.2, 0.4, 0.6, 0.8, 1]) { svg.append(sv('line', { x1: L, x2: W - Rm, y1: y(v), y2: y(v), class: 'bt-grid' }));
+      const t = sv('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'bt-axis' }); t.textContent = Math.round(v * 100) + '%'; svg.append(t); }
+    svg.append(sv('line', { x1: L, x2: W - Rm, y1: y(0.5), y2: y(0.5), class: 'bt-coin' }));
+    const ct = sv('text', { x: W - Rm + 6, y: y(0.5) + 4, class: 'bt-axis' }); ct.textContent = 'coin flip'; svg.append(ct);
+    cps.forEach((c, i) => { const lastI = cps.length - 1; if (i !== lastI && (i % Math.ceil(cps.length / 7) || x(lastI) - x(i) < 60)) return; const t = sv('text', { x: x(i), y: H - B + 18, 'text-anchor': 'middle', class: 'bt-axis' }); t.textContent = c.at.slice(0, 7); svg.append(t); });
+    const ends = [];
+    for (const [k, name, col] of BT_SERIES) {
+      const pts = cps.map((c, i) => c.m[k][q] == null ? null : [x(i), y(c.m[k][q])]);
+      let d = ''; pts.forEach((p, i) => { if (p) d += (d && pts[i - 1] ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); });
+      svg.append(sv('path', { d, fill: 'none', stroke: col, 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+      pts.forEach(p => p && svg.append(sv('circle', { cx: p[0], cy: p[1], r: 4, fill: col, stroke: 'var(--surface)', 'stroke-width': 2 })));
+      const lp = [...pts].reverse().find(Boolean); if (lp) ends.push({ y: lp[1], name, col });
+    }
+    // Direct labels at the right end, nudged apart so they don't overlap.
+    ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 15) ends[i].y = ends[i - 1].y + 15;
+    for (const e of ends) { const t = sv('text', { x: W - Rm + 14, y: e.y + 4, class: 'bt-lab' }); t.textContent = e.name; svg.append(t);
+      svg.append(sv('circle', { cx: W - Rm + 7, cy: e.y, r: 3.5, fill: e.col })); }
+    // Hover: a crosshair and a tooltip per checkpoint.
+    const cross = sv('line', { y1: T, y2: H - B, class: 'bt-cross', visibility: 'hidden' }); svg.append(cross);
+    const tip = el('div', { class: 'nettip bttip', hidden: '' });
+    cps.forEach((c, i) => {
+      const half = cps.length > 1 ? (W - L - Rm) / (cps.length - 1) / 2 : 20;
+      const hit = sv('rect', { x: x(i) - half, y: T, width: half * 2, height: H - T - B, fill: 'transparent' });
+      hit.addEventListener('pointerenter', () => {
+        cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+        tip.replaceChildren(el('b', { text: c.at + (c.final ? ' · final test' : '') }), el('span', { class: 'muted', text: `${c.enjoyed} enjoyed of ${c.inCatalog} catalog films watched next` }),
+          ...BT_SERIES.map(([k, name]) => el('span', { text: `${name}: ${pc(c.m[k][q])}` })));
+        tip.style.left = Math.min(host.clientWidth - 240, x(i) / W * host.clientWidth + 12) + 'px'; tip.style.top = '10px'; tip.hidden = false;
+      });
+      hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tip.hidden = true; });
+      svg.append(hit);
+    });
+    const legend = el('ul', { class: 'btlegend' }, ...BT_SERIES.map(([, name, col]) => el('li', {}, el('i', { style: `background:${col}` }), name)));
+    host.append(legend, el('div', { class: 'btplot' }, svg, tip));
   }
 
   async function saveUpload(out, { u: username, pub }, all, mean, checks, picks, wl = []) {
