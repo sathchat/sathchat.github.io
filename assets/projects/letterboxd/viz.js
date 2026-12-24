@@ -93,13 +93,12 @@
   let live = null;   // the current sigma instance, killed on redraw
   function draw(host, films, { model, linkBy = 'learned', who = 'you', posters = false } = {}) {
     const K = window.LBGraphKit, N = window.LBNet;
-    if (live) { live.kill(); live = null; }
+    if (live) { live.kill(); live = null; document.documentElement.classList.remove('netfull'); }
     host.replaceChildren();
     if (!K) { host.append(el('p', { class: 'note', text: 'The network drawing didn’t load. Try reloading the page.' })); return; }
     const C = communities(films, { model, linkBy, posters });
     if (!C) { host.append(el('p', { class: 'note', text: 'Not enough matched films to draw a network yet.' })); return; }
     const { nodes, edges, alone, g, clusters, rand, pz, w } = C;
-    const byC = new Map(clusters.map(c => [c.c, c]));
     // Start each cluster in its own slice of a circle, so ForceAtlas2 settles them apart.
     clusters.forEach((cl, r) => {
       const ang = (r / clusters.length) * Math.PI * 2, R = 100;
@@ -121,8 +120,8 @@
     const zin = el('button', { type: 'button', class: 'netbtn', 'aria-label': 'Zoom in', text: '+' });
     const zout = el('button', { type: 'button', class: 'netbtn', 'aria-label': 'Zoom out', text: '−' });
     const zfit = el('button', { type: 'button', class: 'netbtn wide', text: 'Reset' });
-    const tools = el('div', { class: 'nettools' }, find, dl, zin, zout, zfit);
-    const legend = el('ul', { class: 'netlegend' });
+    const zfull = el('button', { type: 'button', class: 'netbtn wide', text: 'Full screen' });
+    const tools = el('div', { class: 'nettools' }, find, dl, zin, zout, zfit, zfull);
     const wrap = el('div', { class: 'netwrap' }, stage, tools, tip);
 
     // The same links as a list, for screen readers and for anyone who'd rather read than hover.
@@ -134,12 +133,20 @@
     const topE = edges.slice().sort((x, y) => y.s - x.s).slice(0, 25);
     const tb = el('table', { class: 'rules' }, el('thead', {}, el('tr', {}, el('th', { text: 'Film' }), el('th', { text: 'Linked to' }), el('th', { text: 'Because' }))));
     const body = el('tbody'); topE.forEach(e => body.append(el('tr', {}, el('td', { text: nodes[e.a].name }), el('td', { text: nodes[e.b].name }), el('td', { text: why(nodes[e.a], nodes[e.b]) })))); tb.append(body);
-    const shown = `all ${nodes.length + alone} matched films` + (alone ? ` (${alone} with no strong link to the rest are left out)` : '');
-    host.append(el('p', { class: 'note', text: `Showing ${shown}. Bigger dots are films ${who === 'you' ? 'you' : 'they'} rated higher, liked and rewatched more. Each film is joined to the ${PER_NODE} films it links to most strongly; colours group films that link closely to each other.` }),
-      legend, wrap, el('details', {}, el('summary', { text: 'Strongest links as a list' }), tb));
+    const count = `${nodes.length} films` + (alone ? ` (${alone} more had no strong link, so they’re left out)` : '');
+    host.append(el('p', { class: 'note', text: `${count}. Bigger dots are the ones ${who === 'you' ? 'you' : 'they'} rated higher, liked or rewatched. Point at a film to see what it’s about, click to keep it open.` }),
+      wrap, el('details', {}, el('summary', { text: 'Strongest links as a list' }), tb));
 
-    // Highlight state shared by hover, clicks, search and the legend
-    let focusNode = null, focusCluster = null, pinned = false;
+    // Stretch the layout to the shape of the stage, so a wide screen is filled instead of showing a circle with empty
+    // sides. Only ever spreads films apart, so nothing starts to overlap.
+    const xs = [], ys = []; g.forEachNode((k, a) => { xs.push(a.x); ys.push(a.y); });
+    const span = v => v.reduce((m, x) => Math.max(m, x), -Infinity) - v.reduce((m, x) => Math.min(m, x), Infinity) || 1;
+    const fit = (wrap.clientWidth / (wrap.clientHeight || 1) || 1) / (span(xs) / span(ys));
+    const sx = Math.min(2.4, Math.max(1, fit)), sy = Math.min(2.4, Math.max(1, 1 / fit));
+    g.updateEachNodeAttributes((k, a) => ({ ...a, x: a.x * sx, y: a.y * sy }));
+
+    // Highlight state shared by hover, clicks and search
+    let focusNode = null, pinned = null, hoverT = 0, synT = 0;
     const nb = new Set();
     const sig = new K.Sigma(g, stage, {
       defaultEdgeType: 'curve', edgeProgramClasses: { curve: K.EdgeCurveProgram },
@@ -155,56 +162,83 @@
       },
       nodeReducer: (k, a) => {
         if (focusNode != null) { if (k === focusNode) return { ...a, highlighted: true, zIndex: 2 }; if (nb.has(k)) return { ...a, zIndex: 1, forceLabel: true }; return { ...a, color: DIM, label: '', zIndex: 0 }; }
-        if (focusCluster != null) return a.community === focusCluster ? { ...a, zIndex: 1 } : { ...a, color: DIM, label: '', zIndex: 0 };
         return a;
       },
       edgeReducer: (e, a) => {
-        if (focusNode == null && focusCluster == null) return a;
+        if (focusNode == null) return a;
         const [s1, t1] = g.extremities(e);
-        if (focusNode != null) return s1 === focusNode || t1 === focusNode ? { ...a, color: hexA(INK, 0.8), size: a.size + 0.6, zIndex: 1 } : { ...a, hidden: true };
-        return g.getNodeAttribute(s1, 'community') === focusCluster && g.getNodeAttribute(t1, 'community') === focusCluster ? a : { ...a, hidden: true };
+        return s1 === focusNode || t1 === focusNode ? { ...a, color: hexA(INK, 0.8), size: a.size + 0.6, zIndex: 1 } : { ...a, hidden: true };
       },
     });
     live = sig;
+    if (window.LBSynopsis) LBSynopsis.prepare(nodes.map(f => f.qid));
     if (pz) LBPoster.stream(nodes.map(f => f.qid).filter(Boolean), 'w185', (q, url) => {
       if (live !== sig) return;
       nodes.forEach((f, i) => { if (f.qid === q) g.setNodeAttribute(String(i), 'image', url); });
     });
 
+    // The film card: what it is and what it's about. Why films link is in the list under the picture.
+    const plain = (v, re) => v.slice(0, 3).map(x => x.replace(re, '')).join(', ');
+    function placeTip() {
+      if (tip.hidden || focusNode == null) return;
+      const p = sig.graphToViewport(g.getNodeAttributes(focusNode)), W = stage.clientWidth, H = stage.clientHeight, w0 = tip.offsetWidth, h0 = tip.offsetHeight;
+      const x = p.x + 18 + w0 > W ? p.x - 18 - w0 : p.x + 18;
+      tip.style.left = Math.min(W - w0 - 8, Math.max(8, x)) + 'px'; tip.style.top = Math.min(H - h0 - 8, Math.max(8, p.y - 20)) + 'px';
+    }
     function showTip(k) {
-      const f = nodes[+k], cl = byC.get(g.getNodeAttribute(k, 'community'));
-      const links = g.edges(k).map(e => ({ o: +g.opposite(k, e), s: g.getEdgeAttribute(e, 'weight') })).sort((x, y) => y.s - x.s).slice(0, 3).map(x => `${nodes[x.o].name} (${why(f, nodes[x.o])})`);
-      const img = g.getNodeAttribute(k, 'image');
-      tip.classList.toggle('withposter', !!img);
-      tip.replaceChildren(...[img ? el('img', { src: img, alt: '', class: 'tipposter' }) : null, el('b', { text: `${f.name}${f.year ? ' (' + f.year + ')' : ''}` }), el('span', { text: `${stars(f.rating)}${f.liked ? ' · liked' : ''}${f.rewatches ? ` · rewatched ${f.rewatches}×` : ''}` }),
-        el('span', { text: [f.fac.dir.slice(0, 2).join(', '), (f.fac.lang[0] || '').replace(/ language$/, '')].filter(Boolean).join(' · ') }),
-        links.length ? el('span', { class: 'muted', text: 'Linked to ' + links.join('; ') }) : null].filter(Boolean));
-      const p = sig.graphToViewport(g.getNodeAttributes(k)), W = stage.clientWidth;
-      tip.style.left = Math.min(W - 250, Math.max(8, p.x + 14)) + 'px'; tip.style.top = Math.max(8, p.y + 14) + 'px'; tip.hidden = false;
+      const f = nodes[+k], img = g.getNodeAttribute(k, 'image');
+      const facts = [f.fac.dir.length ? 'Directed by ' + f.fac.dir.slice(0, 2).join(' and ') : '', plain(f.fac.gen, / film$/),
+        [plain(f.fac.lang, / language$/), plain(f.fac.cty, /^$/)].filter(Boolean).join(' · ')].filter(Boolean);
+      const syn = el('p', { class: 'syn' });
+      tip.classList.toggle('withposter', !!img); tip.classList.toggle('pinned', pinned === k);
+      tip.replaceChildren(...[img ? el('img', { src: img, alt: '', class: 'tipposter' }) : null, el('b', { text: `${f.name}${f.year ? ' (' + f.year + ')' : ''}` }),
+        el('span', { text: `${stars(f.rating)}${f.liked ? ' · liked' : ''}${f.rewatches ? ` · rewatched ${f.rewatches}×` : ''}` }),
+        ...facts.map(t => el('span', { class: 'muted', text: t })), syn].filter(Boolean));
+      tip.hidden = false; placeTip();
+      // Wait a moment before looking up a synopsis, so sweeping the mouse across the picture doesn't fetch 50 of them.
+      clearTimeout(synT);
+      if (window.LBSynopsis && f.qid) synT = setTimeout(() => LBSynopsis.get(f.qid).then(r => {
+        if (!r || live !== sig || focusNode !== k) return;
+        syn.replaceChildren(r.text + ' ', el('a', { href: r.url, target: '_blank', rel: 'noopener', text: 'Wikipedia' })); placeTip();
+      }).catch(() => { /* no synopsis right now: the card still has the details */ }), pinned === k ? 0 : 250);
     }
     function setFocus(k) {
       focusNode = k; nb.clear();
-      if (k != null) { focusCluster = null; g.forEachNeighbor(k, n => nb.add(n)); showTip(k); } else tip.hidden = true;
-      sig.refresh({ skipIndexation: true }); paintLegend();
+      if (k != null) { g.forEachNeighbor(k, n => nb.add(n)); showTip(k); } else { clearTimeout(synT); tip.hidden = true; }
+      sig.refresh({ skipIndexation: true });
     }
-    sig.on('enterNode', ({ node }) => { if (!pinned) setFocus(node); stage.style.cursor = 'pointer'; });
-    sig.on('leaveNode', () => { if (!pinned) setFocus(null); stage.style.cursor = ''; });
-    sig.on('clickNode', ({ node }) => { pinned = !(pinned && focusNode === node); setFocus(pinned ? node : null); });
-    sig.on('clickStage', () => { pinned = false; focusCluster = null; setFocus(null); });
+    // Hovering always previews a film. With one pinned, leaving the preview goes back to the pinned film; the short
+    // delay lets the mouse cross other dots on its way to the pinned card.
+    sig.on('enterNode', ({ node }) => { clearTimeout(hoverT); hoverT = setTimeout(() => setFocus(node), pinned == null ? 0 : 150); stage.style.cursor = 'pointer'; });
+    sig.on('leaveNode', () => { clearTimeout(hoverT); if (focusNode !== pinned) setFocus(pinned); stage.style.cursor = ''; });
+    sig.on('clickNode', ({ node }) => { clearTimeout(hoverT); pinned = pinned === node ? null : node; setFocus(pinned); });
+    sig.on('clickStage', () => { pinned = null; setFocus(null); });
+    sig.on('afterRender', placeTip);
     const cam = sig.getCamera();
     zin.onclick = () => cam.animatedZoom({ duration: 300 });
     zout.onclick = () => cam.animatedUnzoom({ duration: 300 });
-    zfit.onclick = () => { pinned = false; focusCluster = null; setFocus(null); cam.animatedReset({ duration: 400 }); };
+    zfit.onclick = () => { pinned = null; setFocus(null); cam.animatedReset({ duration: 400 }); };
     find.addEventListener('change', () => {
       const i = nodes.findIndex(f => f.name.toLowerCase() === find.value.trim().toLowerCase()); if (i < 0) return;
-      const k = String(i), d = sig.getNodeDisplayData(k); pinned = true; setFocus(k);
-      cam.animate({ x: d.x, y: d.y, ratio: 0.35 }, { duration: 500 }).then(() => showTip(k));
+      const k = String(i), d = sig.getNodeDisplayData(k); pinned = k; setFocus(k);
+      cam.animate({ x: d.x, y: d.y, ratio: 0.35 }, { duration: 500 });
     });
 
-    function paintLegend() {
-      legend.replaceChildren(el('li', { class: 'muted', text: 'Colours group films that link closely · bigger dot = more stars, liked, rewatched · hover or tap a film' }));
-    }
-    paintLegend();
+    // Full screen, with a plain CSS version where the browser has no full-screen mode for elements (iPhones).
+    const isFull = () => document.fullscreenElement === wrap || wrap.classList.contains('full');
+    const synced = () => { zfull.textContent = isFull() ? 'Exit full screen' : 'Full screen'; if (live === sig) { sig.resize(); sig.refresh(); } };
+    const cssFull = onNow => { wrap.classList.toggle('full', onNow); document.documentElement.classList.toggle('netfull', onNow); synced(); };
+    zfull.onclick = () => {
+      if (document.fullscreenElement === wrap) document.exitFullscreen();
+      else if (wrap.classList.contains('full')) cssFull(false);
+      else if (wrap.requestFullscreen) wrap.requestFullscreen().catch(() => cssFull(true));
+      else cssFull(true);
+    };
+    wrap.addEventListener('fullscreenchange', synced);
+    wrap.addEventListener('keydown', e => { if (e.key === 'Escape' && wrap.classList.contains('full')) cssFull(false); });
+    // The picture is as big as the window, so plain scrolling has to keep moving the page. Zoom with + and −, a pinch,
+    // or Ctrl/⌘ and scroll; in full screen, scrolling zooms.
+    wrap.addEventListener('wheel', e => { if (!isFull() && !e.ctrlKey && !e.metaKey) e.stopPropagation(); }, { capture: true });
   }
 
   window.LBViz = { draw, LINKS, communities };

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Letterboxd Recs · Sathvik Chatta</title>
-<meta name="description" content="A Letterboxd movie recommender: your 12 best matches, with guaranteed room for the directors, languages and genres you clearly love. Consent-first, with a group mode for movie night.">
+<meta name="description" content="Drop in your Letterboxd export and get 12 films picked to cover everything you like, not just what you watch most. Works for a movie night too.">
 <meta property="og:title" content="Letterboxd Recs · Sathvik Chatta">
-<meta property="og:description" content="Recommendations that cover all of your taste. Consent-first, with a group mode for movie night.">
+<meta property="og:description" content="12 films picked to cover everything you like, from your own Letterboxd export. Works for a movie night too.">
 <meta property="og:type" content="website">
 <link rel="stylesheet" href="../../assets/fonts.css">
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
@@ -21,6 +21,7 @@
 <script src="../../assets/projects/letterboxd/config.js" defer></script>
 <script src="../../assets/projects/letterboxd/posters.js" defer></script>
 <script src="../../assets/projects/letterboxd/storage.js" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js" defer></script>
 <script src="../../assets/vendor/graphkit.min.js" defer></script>
 <script src="../../assets/projects/letterboxd/viz.js" defer></script>
 <script src="../../assets/projects/letterboxd/profile.js" defer></script>
@@ -37,7 +38,7 @@
 <div class="shell">
 <p class="crumbs"><a href="../">Projects</a> / <span class="dots-mark" aria-hidden="true"><i></i><i></i><i></i></span>Letterboxd Recs</p>
 <h1>Recommendations that cover all of your taste.</h1>
-<p class="lead">On Letterboxd, go to Settings → Data → Export your data, then drop the zip below. You get 12 films new to you, a watchlist shelf, your taste profile, your film network, your top 4 five ways and a backtest.</p>
+<p class="lead">I’m trying to pick 12 films that cover everything you like, not just the kind you watch most. To get yours, go to Settings → Data → Export your data on Letterboxd and drop the zip below.</p>
 </div>
 </div>
 
@@ -53,38 +54,23 @@
 <label class="btn ghost">Choose a folder<input type="file" id="pick-dir" webkitdirectory multiple hidden></label>
 </p>
 </div>
-<div class="prose trynote"><p>You can also drop the unzipped folder, or just the CSV files you’re happy to share, and you pick which files get read; reviews, comments and deleted items are never opened, and from your profile file only two columns are read: your username, shown at the top and used to save, and your four favourite films. The analysis runs in this tab. Each film’s title and year go to <a href="https://www.wikidata.org/">Wikidata</a> to look up its director, language and genre. Two boxes start checked: “Save my upload” stores your films and ratings under your username to train the recommender and lets anyone look up your summary and 12 picks; “Show my network publicly” shows every film of yours that matched Wikidata, with your stars, on this page. Uncheck either one before you start. Full details, and how to remove your data, are under Data and consent. A big history takes a minute or two the first time.</p></div>
-<form class="lookup" id="lookup"><label for="lookup-user">Or look up a saved profile</label><input type="text" id="lookup-user" placeholder="letterboxd username" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Look up</button></form>
-<div id="lookup-result" class="lookup-result" aria-live="polite"></div>
-<form class="lookup" id="joint-form"><label for="joint-users">Movie night: 12 films for a group</label><input type="text" id="joint-users" placeholder="usernames, separated by commas" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Build</button></form>
 <p class="try-status" id="try-status" role="status" aria-live="polite"></p>
 <div class="choose" id="choose" hidden></div>
 <div class="results" id="results" aria-live="polite"></div>
+<div class="prose trynote">
+<p>An unzipped folder or a few loose CSVs work too, and you choose which files get read. Reviews, comments and deleted items are never opened. The first run takes a minute or two if you’ve logged a lot.</p>
+<p>Before you start, know that two boxes come ticked. “Save my upload” keeps your films, ratings and watchlist under your username to train the recommender, and lets anyone look up your summary and your 12. “Show my network publicly” lets anyone see your films and star ratings on this page. Untick either one if you’d rather not. <a href="#data">What’s saved and how to remove it</a>.</p>
+</div>
+<form class="lookup" id="lookup"><label for="lookup-user">Or look up a saved profile</label><input type="text" id="lookup-user" placeholder="letterboxd username" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Look up</button></form>
+<div id="lookup-result" class="lookup-result" aria-live="polite"></div>
+<form class="lookup" id="joint-form"><label for="joint-users">Or pick 12 for a movie night</label><input type="text" id="joint-users" placeholder="usernames, separated by commas" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Build</button></form>
 <p class="fineprint">Saved on this device: only each title’s Wikidata match and its director, language and genre, so a second visit is instant. Your ratings and file are not saved. <button type="button" class="linkish" id="forget">Forget them</button></p>
 </section>
 
-<section>
-<h2>What you’ll be able to do</h2>
-<div class="prose">
-<ul>
-<li>Upload your Letterboxd export (or, once you’ve done that, just type your username) and get a 12-film slate, each film with the reason it’s there.</li>
-<li>See your taste profile from the export alone: how you rate, which decades and years you watch, and your director, language and genre mix. It’s computed in your browser; the file never leaves your device unless you opt in.</li>
-<li>Get a “watch next” slate drawn from your own watchlist, which works before the model has learned from anyone else.</li>
-<li>Tune it: popularity, diversity, speed, max runtime.</li>
-<li>Find friends even if you misspell their username: <em>Did you mean @…?</em></li>
-<li>Plan movie night in a shared room: one slate for a house of six, with every member’s taste given a seat.</li>
-<li>Mark films seen or not-for-me so your next slate gets sharper. That lives in your browser, not on my server.</li>
-</ul>
-</div>
-</section>
-
-
-
 <section id="networks" hidden>
-<h2>Film networks</h2>
+<h2>Your film network</h2>
 <div class="prose">
-<p>Each dot is a film, joined to the four films it links to most strongly: same director, same language or country, shared genres and topics, or close in year. With “What predicts their ratings”, each kind of link counts as much as it predicts that person’s ratings, the same weights the recommender uses. Bigger dots were rated higher, liked and rewatched more; unrated films sit at a middle size. Colours are groups of closely linked films found by community detection (Louvain). Drawn with <a href="https://www.sigmajs.org/">sigma.js</a> and graphology (MIT).</p>
-<p>Switch to anyone who left “Show my network publicly” checked when they saved. Usernames aren’t verified, so a network shows what was uploaded under that name.</p>
+<p>Every film gets a dot, joined to the four films it has most in common with. Films with a lot in common share a colour. You can also look at the network of anyone who chose to show theirs.</p>
 </div>
 <div class="netbar">
 <label>Whose network <select id="net-who"></select></label>
@@ -100,12 +86,17 @@
 <div class="net" id="net" aria-live="polite"></div>
 </section>
 
+<section id="details" hidden>
+<h2>More from your export</h2>
+<div class="results" id="more"></div>
+</section>
+
 <section>
 <h2>How it works</h2>
 <div class="prose">
-<p>A collaborative-filtering model learns from rating patterns across consenting users, and a content model links films by genre, people, country, language and rare shared themes. Those scores rank every film you haven’t seen. Then a light balancing step makes sure the parts of your taste you clearly care about aren’t crowded out by whichever film industry has the most data.</p>
-<p><strong>The slate starts as your 12 best matches</strong>, ranked purely by predicted score. Then three checks run, one each for directors, languages and genres. A check only does anything if your own history clears a <em>minimum</em> of variety in that area. When it does, the slate makes sure it includes the leading director, language or genre that the top 12 left out, using the best-scoring unseen film from it, in place of the lowest-ranked pick.</p>
-<p>So someone who mostly watches English films but also rates a lot of Telugu and Korean ones gets a Telugu pick guaranteed, even when the model’s raw scores favor Hollywood. Someone who only watches one kind of film just gets their 12 best matches, with nothing forced in.</p>
+<p>Most recommenders lean toward whatever you’ve watched the most. If you love Hollywood and Telugu films and log more Hollywood, you’ll get 12 Hollywood films. I want the 12 to cover all of it.</p>
+<p><strong>It starts with your 12 strongest matches.</strong> Every pair of films you’ve rated gets compared on director, language, country, genre, topic and year. If films by the same director tend to get similar stars from you, sharing a director counts for more. About 23,000 films are then ranked by how close they are to the ones you rated highly, with a nudge from critics’ scores.</p>
+<p><strong>Then it checks for gaps</strong> in directors, languages and genres. If you watch a real variety in one of those and your favourite is missing from the 12, the best film from it replaces the weakest pick. If you mostly watch one kind of film, nothing gets forced in.</p>
 </div>
 <ol class="slate" aria-label="Illustration of the 12-slot slate: 9 to 12 best matches, plus up to 3 minimum slots">
 <li data-slot="score"><span class="why"><b>Best match</b>#1</span></li>
@@ -126,7 +117,7 @@
 <li><i style="border:1.5px dashed var(--accent-3)"></i>A minimum slot only appears when your history earns it; otherwise it stays a best match</li>
 </ul>
 <div class="prose mt-m">
-<p>Here is what each check looks for. The numbers are a first guess: they get tuned on real exports, and you’ll be able to move them yourself. “Top” means how often you watch it times how much you like it, with liking squared so enjoyment counts as much as habit. Liking is your average rating there compared with your overall average, pulled toward your overall average when you’ve only rated a few, so a single 5★ can’t crown a director.</p>
+<p>These are the checks. The numbers are a first guess and will change as more people upload. “Top” is how often you watch something times how much you like it, squared, so enjoying it counts as much as watching it. One 5★ film isn’t enough to make someone your top director.</p>
 </div>
 <table class="rules">
 <thead><tr><th scope="col">Check</th><th scope="col">Your minimum of variety</th><th scope="col">What gets a guaranteed seat</th></tr></thead>
@@ -138,39 +129,24 @@
 </table>
 <div class="prose mt-m">
 <ul>
-<li>At most one swap per check, so at least 9 of the 12 are always pure best matches.</li>
-<li>If the top 12 already includes your leader, nothing is swapped: the minimum is met.</li>
-<li>Every swapped film says so on its card (“here because you watch a lot of Telugu cinema”), so it’s never a mystery.</li>
+<li>Each check can swap one film at most. One more seat can go to a lesser-known film.</li>
+<li>If your favourite is already in the 12, nothing changes.</li>
+<li>If the 12 would average below your median rating, the weakest picks are replaced with films you’d likely rate higher.</li>
+<li>A swapped-in film says why on its card.</li>
 </ul>
-<p>I’ll compare this against two baselines offline: plain top 12, and <em>calibrated recommendations</em> (Steck, 2018), which keeps the whole slate’s mix close to yours. The result gets published as a curve: accuracy lost against coverage gained.</p>
+<p>I still need to compare this with a plain top 12 and with <em>calibrated recommendations</em> (Steck, 2018), and I’ll post what covering more of your taste costs in accuracy.</p>
 </div>
 </section>
 
 <section>
-<h2>Data and consent</h2>
+<h2>Still to come</h2>
 <div class="prose">
-<p><strong>Saving and showing.</strong> Both boxes next to the upload start checked. Here is exactly what each one does:</p>
 <ul>
-<li><strong>“Save my upload”</strong> stores, under the Letterboxd username you type: every film you logged (title and year), your star rating, whether you liked it and how many times you rewatched it (counted from your diary; the dates themselves aren’t stored), each film’s Wikidata match, the films on your watchlist (title, year and Wikidata match only, kept private: never shown in lookups or public networks, used to train the recommender and to find films the catalog is missing), and a summary (counts, average rating, your leading director, language and genre, and your 12 picks). The stored films and ratings are used to train the recommender. Anyone can type your username into “Look up a saved profile” and see the summary and your 12 picks.</li>
-<li><strong>“Show my network publicly”</strong> (only works with saving on) lists your username under “Whose network” on this page. Anyone can then see your network: every film of yours that matched Wikidata, with each film’s title, year, your star rating, whether you liked it and how many times you rewatched it, and how the films link up. Bigger dots are films you rated higher, liked and rewatched more.</li>
-<li><strong>Your profile file</strong> starts ticked (“Profile: username and favourite films only”). Only two columns are read: your username, shown at the top and used to save, so a saved upload is named by its own export, and your four favourites, to compare with the Top 4 picks. Your name, email and bio in that file are skipped. Only the username is saved. Saved uploads show whether the username came from an export or was typed (unverified). An export can be edited by hand, so this isn’t proof of who someone is; only signing in through Letterboxd’s official API would be.</li>
-<li><strong>Movie night links</strong> (<code>?with=you,friend</code>) build 12 films for a group from the public networks of the people named. For now the group counts as one person: everyone’s films go into one history (a film several of you rated gets the average of your stars), and the network ranks the catalog for that combined history, until there’s enough data from many people to do better. Only people whose latest upload ticked “Show my network publicly” can be included, and their watchlists are never read.</li>
-<li><strong>Never read or stored:</strong> reviews, comments, deleted items, lists, and the tags and notes in your diary.</li>
+<li>Learning from other people’s ratings, once enough people have saved theirs. Right now your picks come only from your own history.</li>
+<li>Controls for popularity, variety and runtime.</li>
+<li>Finding a friend when you misspell their username.</li>
+<li>Marking a film as seen or not for you, so the next 12 are better.</li>
 </ul>
-<p><strong>Removing your data.</strong> Every save shows a private delete link once; opening it deletes that save for good. Saving again with “Show my network publicly” unchecked takes you off the public list, because only your latest save counts. To have everything under your username removed, <span class="lb-contact">email <a href="mailto:sathvikchatta@gmail.com">sathvikchatta@gmail.com</a></span> and it will be deleted. Uncheck “Save my upload” and nothing leaves your device except the title lookups to Wikidata.</p>
-<p>No ads, no third-party trackers. The only things kept in your browser are the Wikidata lookups, with a button to forget them.</p>
-<p><strong>Where the data comes from, and what each source allows.</strong> Every source gets checked against its own terms before it’s used, and this list says what I skipped and why. I read Letterboxd’s terms before building anything. Their terms (§6) prohibit any automated tool that accesses, copies or monitors the site, with no research or polite-rate exception, and their API page says they aren’t currently granting access for recommendation, data-analysis or personal projects. So this project is built on data people hand me on purpose:</p>
-</div>
-<ol class="ladder">
-<li><div><strong>Your own Letterboxd export</strong><p>Letterboxd lets every member download their ratings as CSV. Uploading yours is consent by design, needs no scraping, and can’t be broken by site changes. This is the main path.</p></div><span class="tag yes">Primary</span></li>
-<li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors. Public domain (CC0). Your export only has titles and years, so each film is matched by title: exact first, then spelling variants (long vowels and the many ways a Telugu, Hindi or Japanese title gets romanized, like <em>Bāhubali</em> and <em>Baahubali</em>), then fuzzy search, with the year and film type checked. On my own 981 films that matches 93%. Wikidata also supplies the catalog the “New to you” shelf picks from: about 23,000 films, the ones most covered across Wikipedias each year plus the top films per language per decade, so Telugu or Korean cinema isn’t crowded out by Hollywood. Wikipedia coverage still favours big releases, so every 12 also gets one lesser-known pick. Where Wikidata records a critics’ score (Metacritic or Rotten Tomatoes), it nudges the ranking, so a film has to suit you and be well regarded; films with no score count as middling.</p></div><span class="tag yes">Primary</span></li>
-<li><div><strong>Official Letterboxd API</strong><p>Their API page says they aren’t granting access to recommendation or personal projects right now. I’m not asking until there’s a finished product worth showing them.</p></div><span class="tag wait">Not yet</span></li>
-<li><div><strong>Archived research datasets</strong><p>Published ratings datasets (Kaggle, Hugging Face). Dropped: Letterboxd exports from people who choose to share, plus Wikidata, cover what this project needs.</p></div><span class="tag no">Not used</span></li>
-<li><div><strong>TMDB</strong><p>The obvious film database, but its API terms don’t allow its data in machine-learning applications, and a recommender is one. So TMDB is used for one thing only: showing posters. Your browser fetches a film’s poster when it’s on screen; posters and TMDB data are never saved, uploaded, or used by the recommender. Each film’s TMDB ID comes from Wikidata, so no TMDB search is needed.</p></div><span class="tag yes">Posters only</span></li>
-<li><div><strong>Scraping public pages</strong><p>Not allowed by the terms, so not done, and no tooling that works around bot protection.</p></div><span class="tag no">Not used</span></li>
-</ol>
-<div class="prose mt-m">
-<p>That makes the data grow slowly, one consenting person at a time. I think that’s the right trade for a project whose whole point is fairness.</p>
 </div>
 </section>
 
@@ -180,21 +156,11 @@
 <ul>
 <li>Data for some film cultures will be thin for a long time, so recommendations there are less certain and the model will miss.</li>
 <li>Usernames aren’t verified (Letterboxd offers no sign-in for outside sites), so a lookup shows whatever was last uploaded under that name.</li>
-<li>Popular films still have an edge: more ratings means more signal. The diversity slider trades some accuracy for coverage, and I’ll publish how much.</li>
-<li>The slate covers <em>your</em> taste. It doesn’t push any particular cinema on anyone: a minimum slot only ever comes from a director, language or genre you already watch a lot of.</li>
+<li>Popular films still have an edge, because Wikidata knows more about them.</li>
+<li>This covers <em>your</em> taste. Nobody gets pushed toward a particular cinema, because a swapped-in film only comes from a director, language or genre you already watch a lot of.</li>
 <li>Adult films are hidden unless you tick “Include adult films (18+)” above your picks. That box starts unchecked and is only for people 18 and over. “Adult” means Wikidata lists the film under a pornographic genre; erotic dramas and thrillers aren’t hidden. Nothing illegal is ever shown, under any setting.</li>
 <li>Everything on this page about terms and law is my reading as a student, not legal advice; I’ll re-check before launch.</li>
 </ul>
-</div>
-</section>
-
-<section>
-<h2>How this was built</h2>
-<div class="prose">
-<p>Static page on this site (plain HTML, CSS and JS, no build step). The model and anything with a secret key will live in a small Python API; the page only calls it. Collaborative filtering (SVD with fold-in for new users) plus content features from Wikidata and TF-IDF “unique word anchors” from openly licensed film descriptions, then the balancing step above. Evaluation: RMSE, NDCG@12, recall@12, miscalibration (KL), intra-list diversity, catalog coverage and Disparate Impact Ratio.</p>
-</div>
-<div class="disclosure mt-m">
-<p><strong>Built with AI.</strong> I build my projects with help from AI assistants (Claude and ChatGPT). They help me write code, draft text, and iterate on designs. The ideas, the data science decisions, the evaluation, and the final calls are mine, and I review what ships. I say this up front because how something was made should be easy to know, especially when you’re interacting with it. Where a feature itself uses AI, it’s labeled where you see it.</p>
 </div>
 </section>
 
@@ -206,7 +172,7 @@
 <li><strong>moviedisco.com</strong>: the idea of a group room for a household’s movie night.</li>
 <li><strong><em>Decolonization Through Film Recommendation Systems</em></strong> by Sidhak Arneja, Vaidehi Zanwar, Sathvik Chatta and Soham Joshi (DATA 120), and the follow-up <em>Fairness-Aware Film Recommendation System</em> proposal: the equity layer this project finally tests.</li>
 <li><strong>Harald Steck</strong>, <em>Calibrated Recommendations</em> (RecSys 2018): the baseline the minimums slate is compared against.</li>
-<li>Film data from <a href="https://www.wikidata.org/">Wikidata</a> (CC0).</li>
+<li>Film data from <a href="https://www.wikidata.org/">Wikidata</a> (CC0). Synopses quoted from <a href="https://en.wikipedia.org/">Wikipedia</a> (CC BY-SA 4.0).</li>
 <li class="tmdb-credit"><a href="https://www.themoviedb.org/"><img src="../../assets/projects/letterboxd/tmdb-logo.svg" alt="TMDB" width="120" height="16" class="tmdb-logo"></a> Posters from <a href="https://www.themoviedb.org/">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</li>
 <li>Network drawing: <a href="https://www.sigmajs.org/">sigma.js</a> and graphology (MIT).</li>
 <li>Three dots and a slate background are a nod to Letterboxd. <strong>Not affiliated with Letterboxd.</strong></li>
@@ -217,6 +183,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-24">Dec 24, 2026</time><span>Page reordered so your 12 come first, then the network, then the rest. The network fills the window and has a full-screen button; pointing at a film shows what it’s about. Predicted ratings for one person are in half stars, like Letterboxd’s. The backtest is off the page while I work out a clearer way to show it.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Movie night now treats the group as one person: everyone’s films in one history, shared ratings averaged, one network for the group.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Movie night: a link like <code>?with=you,friend</code> (or the form under the drop zone) builds 12 films none of the group has logged, ranked by how well each matches everyone, with each person’s predicted rating above their own median. Your username is now read from your export’s profile.csv and shown at the top, and saved uploads say whether the name came from an export or was typed.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Cluster names dropped from the network after several rounds: colours alone now show closely linked films, and unrated films get a middle-sized dot. The page now opens with the drop zone. Earlier the same day: clearer cluster names in the network: each is named by its most telling genre plus whichever of language, country or decade best sets it apart, so two clusters no longer share a name like “Drama” and “Drama · David Fincher”. With single-kind links the name starts with that kind (“Telugu · …”, “2019–2023 · …”). Clicking a cluster lists a few of its films.</span></li>
@@ -236,7 +203,46 @@
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Project page live. Read Letterboxd’s terms and API policy; decided on an upload-first, consent-only data plan. Daily palette and the dots art shipped.</span></li>
 </ul>
 <div class="prose mt-m">
-<p><strong>Next:</strong> use the backtest to retune how much the film network and critics’ scores count, then train on everyone’s saved uploads.</p>
+<p><strong>Next:</strong> train on everyone’s saved uploads.</p>
+</div>
+</section>
+
+<section>
+<h2>How this was built</h2>
+<div class="prose">
+<p>It’s a static page in plain HTML, CSS and JavaScript, and everything runs in your browser. Film details come from Wikidata, saved uploads go to a Supabase database, and the network is drawn with <a href="https://www.sigmajs.org/">sigma.js</a> and graphology, with colours from Louvain community detection.</p>
+</div>
+<div class="disclosure mt-m">
+<p><strong>Built with AI.</strong> I build my projects with help from AI assistants (Claude and ChatGPT). They help me write code, draft text, and iterate on designs. The ideas, the data science decisions, the evaluation, and the final calls are mine, and I review what ships. I say this up front because how something was made should be easy to know, especially when you’re interacting with it. Where a feature itself uses AI, it’s labeled where you see it.</p>
+</div>
+</section>
+
+<section id="data">
+<h2>Data and consent</h2>
+<div class="prose">
+<p><strong>Saving and showing.</strong> Both boxes next to the upload start checked. Here is exactly what each one does:</p>
+<ul>
+<li><strong>“Save my upload”</strong> stores, under the Letterboxd username you type: every film you logged (title and year), your star rating, whether you liked it and how many times you rewatched it (counted from your diary; the dates themselves aren’t stored), each film’s Wikidata match, the films on your watchlist (title, year and Wikidata match only, kept private: never shown in lookups or public networks, used to train the recommender and to find films the catalog is missing), and a summary (counts, average rating, your leading director, language and genre, and your 12 picks). The stored films and ratings are used to train the recommender. Anyone can type your username into “Look up a saved profile” and see the summary and your 12 picks.</li>
+<li><strong>“Show my network publicly”</strong> (only works with saving on) lists your username under “Whose network” on this page. Anyone can then see your network: every film of yours that matched Wikidata, with each film’s title, year, your star rating, whether you liked it and how many times you rewatched it, and how the films link up. Bigger dots are films you rated higher, liked and rewatched more.</li>
+<li><strong>Your profile file</strong> starts ticked (“Profile: username and favourite films only”). Only two columns are read: your username, shown at the top and used to save, so a saved upload is named by its own export, and your four favourites, to compare with the Top 4 picks. Your name, email and bio in that file are skipped. Only the username is saved. Saved uploads show whether the username came from an export or was typed (unverified). An export can be edited by hand, so this isn’t proof of who someone is; only signing in through Letterboxd’s official API would be.</li>
+<li><strong>Movie night links</strong> (<code>?with=you,friend</code>) build 12 films for a group from the public networks of the people named. For now the group counts as one person: everyone’s films go into one history (a film several of you rated gets the average of your stars), and the network ranks the catalog for that combined history, until there’s enough data from many people to do better. Only people whose latest upload ticked “Show my network publicly” can be included, and their watchlists are never read.</li>
+<li><strong>Never read or stored:</strong> reviews, comments, deleted items, lists, and the tags and notes in your diary.</li>
+</ul>
+<p><strong>Removing your data.</strong> Every save shows a private delete link once; opening it deletes that save for good. Saving again with “Show my network publicly” unchecked takes you off the public list, because only your latest save counts. To have everything under your username removed, <span class="lb-contact">email <a href="mailto:sathvikchatta@gmail.com">sathvikchatta@gmail.com</a></span> and it will be deleted. Uncheck “Save my upload” and nothing leaves your device except film lookups: titles and years to Wikidata, a film’s poster from TMDB, and the synopsis of a film you point at in the network from Wikipedia.</p>
+<p>No ads, no third-party trackers. The only things kept in your browser are the Wikidata lookups, with a button to forget them.</p>
+<p><strong>Where the data comes from, and what each source allows.</strong> Every source gets checked against its own terms before it’s used, and this list says what I skipped and why. I read Letterboxd’s terms before building anything. Their terms (§6) prohibit any automated tool that accesses, copies or monitors the site, with no research or polite-rate exception, and their API page says they aren’t currently granting access for recommendation, data-analysis or personal projects. So this project is built on data people hand me on purpose:</p>
+</div>
+<ol class="ladder">
+<li><div><strong>Your own Letterboxd export</strong><p>Letterboxd lets every member download their ratings as CSV. Uploading yours is consent by design, needs no scraping, and can’t be broken by site changes. This is the main path.</p></div><span class="tag yes">Primary</span></li>
+<li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors. Public domain (CC0). Your export only has titles and years, so each film is matched by title: exact first, then spelling variants (long vowels and the many ways a Telugu, Hindi or Japanese title gets romanized, like <em>Bāhubali</em> and <em>Baahubali</em>), then fuzzy search, with the year and film type checked. On my own 981 films that matches 93%. Wikidata also supplies the catalog the “New to you” shelf picks from: about 23,000 films, the ones most covered across Wikipedias each year plus the top films per language per decade, so Telugu or Korean cinema isn’t crowded out by Hollywood. Wikipedia coverage still favours big releases, so every 12 also gets one lesser-known pick. Where Wikidata records a critics’ score (Metacritic or Rotten Tomatoes), it nudges the ranking, so a film has to suit you and be well regarded; films with no score count as middling.</p></div><span class="tag yes">Primary</span></li>
+<li><div><strong>Wikipedia</strong><p>The short synopsis on a film’s card in the network is quoted from its English Wikipedia article (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a link to the article. It’s fetched when you point at the film, never saved, and never used to pick films.</p></div><span class="tag yes">Synopses only</span></li>
+<li><div><strong>Official Letterboxd API</strong><p>Their API page says they aren’t granting access to recommendation or personal projects right now. I’m not asking until there’s a finished product worth showing them.</p></div><span class="tag wait">Not yet</span></li>
+<li><div><strong>Archived research datasets</strong><p>Published ratings datasets (Kaggle, Hugging Face). Dropped: Letterboxd exports from people who choose to share, plus Wikidata, cover what this project needs.</p></div><span class="tag no">Not used</span></li>
+<li><div><strong>TMDB</strong><p>The obvious film database, but its API terms don’t allow its data in machine-learning applications, and a recommender is one. So TMDB is used for one thing only: showing posters. Your browser fetches a film’s poster when it’s on screen; posters and TMDB data are never saved, uploaded, or used by the recommender. Each film’s TMDB ID comes from Wikidata, so no TMDB search is needed.</p></div><span class="tag yes">Posters only</span></li>
+<li><div><strong>Scraping public pages</strong><p>Not allowed by the terms, so not done, and no tooling that works around bot protection.</p></div><span class="tag no">Not used</span></li>
+</ol>
+<div class="prose mt-m">
+<p>That makes the data grow slowly, one consenting person at a time. I think that’s the right trade for a project whose whole point is fairness.</p>
 </div>
 </section>
 
