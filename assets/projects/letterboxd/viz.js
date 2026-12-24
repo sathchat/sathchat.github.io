@@ -189,7 +189,9 @@
     }
     function showTip(k) {
       const f = nodes[+k], img = g.getNodeAttribute(k, 'image');
-      const facts = [f.fac.dir.length ? 'Directed by ' + f.fac.dir.slice(0, 2).join(' and ') : '', plain(f.fac.gen, / film$/),
+      const writers = (f.fac.wri || []).filter(x => !f.fac.dir.includes(x));
+      const facts = [f.fac.dir.length ? 'Directed by ' + f.fac.dir.slice(0, 2).join(' and ') : '',
+        writers.length ? 'Written by ' + writers.slice(0, 2).join(' and ') : '', plain(f.fac.gen, / film$/),
         [plain(f.fac.lang, / language$/), plain(f.fac.cty, /^$/)].filter(Boolean).join(' · ')].filter(Boolean);
       const syn = el('p', { class: 'syn' });
       tip.classList.toggle('withposter', !!img); tip.classList.toggle('pinned', pinned === k);

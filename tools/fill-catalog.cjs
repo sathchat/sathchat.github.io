@@ -8,12 +8,12 @@ const fs = require('fs'), path = require('path');
 const W = require('../assets/projects/letterboxd/wiki.js');
 const OUT = path.join(__dirname, '../assets/projects/letterboxd/catalog.json');
 const CACHE = process.env.FILL_CACHE || '/tmp/fill-catalog.json';
-const AT = { dir: 4, lang: 5, gen: 6, cty: 7 };
+const AT = { dir: 4, lang: 5, gen: 6, cty: 7, wri: 10, mus: 11 }, MAIN = [4, 5, 6, 7];   // a blank in MAIN is worth a request
 (async () => {
   const c = JSON.parse(fs.readFileSync(OUT, 'utf8'));
   // Wikidata ID -> the film's article and its categories, or null when there's no English article.
   const done = fs.existsSync(CACHE) ? JSON.parse(fs.readFileSync(CACHE, 'utf8')) : {};
-  const gap = c.films.filter(f => Object.values(AT).some(i => !f[i].length));
+  const gap = c.films.filter(f => MAIN.some(i => !f[i].length));
   const facets = f => Object.fromEntries(Object.entries(AT).map(([k, i]) => [k, f[i].map(x => c.dict[k][x])]));
   const todo = gap.map(f => f[0]).filter(q => !(q in done)), at = await W.titles(todo);
   for (let i = 0; i < todo.length; i += 50) {
@@ -22,7 +22,7 @@ const AT = { dir: 4, lang: 5, gen: 6, cty: 7 };
     for (const q of b) { const p = got.get(at[q]); done[q] = p && p.qid === q ? p : null; }
     fs.writeFileSync(CACHE, JSON.stringify(done)); console.error('read', Math.min(i + 50, todo.length), 'of', todo.length);
   }
-  const filled = { dir: 0, lang: 0, gen: 0, cty: 0 };
+  const filled = { dir: 0, lang: 0, gen: 0, cty: 0, wri: 0, mus: 0 };
   for (const f of gap) if (done[f[0]]) {
     const e = facets(f);
     for (const k of W.apply(e, done[f[0]])) {
