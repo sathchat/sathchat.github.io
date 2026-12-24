@@ -60,6 +60,7 @@
   const FEAT = [
     ['gen', genres],
     ['lang', f => f.fac.lang.slice(0, 1).map(l => l.replace(/ language$/, ''))],
+    ['cty', f => (f.fac.cty || []).slice(0, 1)],
     ['dec', f => f.year ? [Math.floor(f.year / 10) * 10 + 's'] : []],
     ['dir', f => f.fac.dir.slice(0, 2)],
     ['top', f => f.fac.top || []],
@@ -71,8 +72,11 @@
       for (const [v, n] of cin) {
         const share = n / members.length, other = ((cout.get(v) || 0) + 0.5) / (rest.length + 1), lift = share / other;
         // Minimum support: a genre or topic in a quarter of the cluster, a language in a third, a decade in half, a director 3+ films.
-        const need = kind === 'dir' ? n >= 3 : kind === 'lang' ? share >= 0.35 : kind === 'dec' ? share >= 0.5 : share >= 0.25;
-        if (need && lift > 1.15) out.push({ kind, v, score: share * Math.log(lift), n });
+        const need = kind === 'dir' ? n >= 3 : kind === 'lang' || kind === 'cty' ? share >= 0.35 : kind === 'dec' ? share >= 0.4 : share >= 0.25;
+        // Broad descriptors must really stand out: 1.4× as common as elsewhere (so "United States" doesn't tag every
+        // cluster of a mostly-American history); genres and topics only need to lean that way.
+        const minLift = kind === 'lang' || kind === 'cty' || kind === 'dec' ? 1.4 : 1.15;
+        if (need && lift > minLift) out.push({ kind, v, score: share * Math.log(lift), n });
       }
     }
     // One genre can't repeat a word of another ("crime" and "crime thriller").
@@ -80,7 +84,7 @@
   }
   function label(parts) {
     const g = parts.filter(p => p.kind === 'gen' || p.kind === 'top').map(p => p.v), lang = parts.find(p => p.kind === 'lang');
-    const tail = parts.filter(p => p.kind === 'dec' || p.kind === 'dir').map(p => p.v);
+    const tail = parts.filter(p => p.kind === 'cty' || p.kind === 'dec' || p.kind === 'dir').map(p => p.v);
     let core = g.join(' & ') || 'Mixed';
     core = lang ? lang.v + ' ' + core : core[0].toUpperCase() + core.slice(1);
     return [core, ...tail].join(' · ');
@@ -106,15 +110,18 @@
       if (key) {
         const g = features(members, nodes).filter(f => f.kind === 'gen' || f.kind === 'top').slice(0, 2).map(f => f.v);
         const base = key + (g.length ? ' · ' + g.join(' & ') : '');
-        const extra = features(members, nodes).find(f => (f.kind === 'dec' || f.kind === 'dir') && f.v !== key);
+        const extra = features(members, nodes).find(f => (f.kind === 'dec' || f.kind === 'cty' || (linkBy === 'dir' && f.kind === 'lang')) && f.v !== key);
         let name = base, n = 2; if (used.has(name) && extra) name = base + ' · ' + extra.v; while (used.has(name)) name = base + ' ' + n++;
         used.add(name); cl.name = name; cl.dir = linkBy === 'dir' ? key : ''; continue;
       }
-      const fs = features(members, nodes).filter(f => f.kind !== 'dec');
+      // After the genre, only broad descriptors compete (Sathvik, Dec 24: a director is too narrow): language, country, decade.
+      const fs = features(members, nodes).filter(f => f.kind === 'gen' || f.kind === 'lang' || f.kind === 'cty' || f.kind === 'dec');
       const gens = fs.filter(f => f.kind === 'gen');
       const lead = gens.find(g => !leads.has(g.v)) || gens[0];
       const overlaps = (a, b) => a.v.split(' ').some(w => b.v.split(' ').includes(w));
-      const rest = fs.filter(f => f !== lead && !(f.kind === 'gen' && lead && overlaps(f, lead)));
+      // Second genre only if no broad descriptor fits; a language and its country say the same thing, so keep one.
+      const broad = fs.filter(f => f.kind !== 'gen'), gen2 = fs.filter(f => f.kind === 'gen' && f !== lead && !(lead && overlaps(f, lead)));
+      const rest = [...broad, ...gen2].filter((f, i, arr) => !(f.kind === 'cty' && arr.some(o => o.kind === 'lang' && arr.indexOf(o) < i)));
       let parts = lead ? [lead] : [];
       // Add telling features until the name is new and has at least two parts (or nothing more to add).
       for (const f of rest) {
