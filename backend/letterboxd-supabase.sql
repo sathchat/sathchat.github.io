@@ -89,3 +89,23 @@ language sql security definer set search_path = public as $$
     where l.show_public) t, jsonb_array_elements(t.films) e
   where coalesce((e->>'watchlist')::boolean, false) = false;
 $$;
+
+-- Counting uploads (added Dec 24 2026): the same export uploaded twice counts once. file_key fingerprints what was
+-- watched and how it was rated, so the same file gives the same key even when the page has since improved its film
+-- matching, or a different mix of boxes was ticked. Existing rows get theirs when this runs. Every row is kept,
+-- because each has its own private delete link.
+create or replace function public.lb_file_key(films jsonb)
+returns text language sql immutable set search_path = pg_catalog as $$
+  select md5(coalesce(string_agg(x, '|' order by x collate "C"), '')) from (
+    select concat(e->>'name', '~', e->>'year', '~', e->>'rating') as x from jsonb_array_elements(films) e
+    where coalesce(e->>'watchlist', 'false') <> 'true') t;
+$$;
+alter table public.lb_uploads add column if not exists file_key text generated always as (public.lb_file_key(films)) stored;
+
+create or replace function public.lookup_profile(p_username text)
+returns table (uploaded_at timestamptz, uploads bigint, summary jsonb)
+language sql security definer set search_path = public as $$
+  select u.created_at, (select count(distinct file_key) from lb_uploads where username = lower(p_username)), u.summary
+  from lb_uploads u where u.username = lower(p_username)
+  order by u.created_at desc limit 1;
+$$;

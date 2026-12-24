@@ -80,6 +80,7 @@
 .drop p { margin: 0; max-width: none; }
 .drop-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px !important; }
 .drop-buttons label { cursor: pointer; }
+.noacct { max-width: none; margin: 12px 0 0; font-size: 15px; text-align: center; }
 .try-status { min-height: 1.4em; margin: 10px 0 0; color: var(--muted); font-size: 15px; }
 .try-status.bad { color: var(--ink); font-weight: 600; }
 .choose { margin-top: 10px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }

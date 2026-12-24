@@ -204,8 +204,6 @@
     const data = {};
     for (const p of chosen) data[p] = parseCSV(await sources.get(p)());
     $('#choose').hidden = true;
-    // The page leads with the product: the 12 picks (top), then the network section, then everything else (out).
-    const top = $('#results'), out = $('#more'); top.replaceChildren(); out.replaceChildren();
 
     // Films = union of watched, ratings, likes (keyed by title|year)
     const films = new Map();
@@ -218,14 +216,22 @@
     (data['likes/films.csv'] || []).forEach(r => add(r, { liked: true }));
     // Rewatches per film (diary entries marked as rewatches), only for films already in your history.
     for (const r of data['diary.csv'] || []) { const f = films.get(`${r.Name}|${r.Year}`); if (f && r.Rewatch === 'Yes') f.rewatches = (f.rewatches || 0) + 1; }
-    const all = [...films.values()], rated = all.filter(f => f.rating > 0);
+    await build({ all: [...films.values()], diary: data['diary.csv'], watchlist: data['watchlist.csv'], favUris });
+  }
+
+  // Everything the page shows for one person's history. `example` is the visitor example (see showExample).
+  async function build({ all, diary, watchlist = [], favUris = [], example = null }) {
+    exampleOf = example; predV++;   // scores from an earlier history on this page don't carry over
+    // The page leads with the product: the 12 picks (top), then the network section, then everything else (out).
+    const top = $('#results'), out = $('#more'); top.replaceChildren(); out.replaceChildren();
+    const rated = all.filter(f => f.rating > 0);
     const mean = rated.length ? rated.reduce((s, f) => s + f.rating, 0) / rated.length : 0;
 
     const tiles = el('div', { class: 'tiles' }, tile(fmt.format(all.length), 'films logged'), tile(fmt.format(rated.length), 'rated'),
       tile(rated.length ? mean.toFixed(2) + '★' : '–', 'your average'), tile(fmt.format(all.filter(f => f.liked).length), 'liked'));
-    const diary = data['diary.csv'];
     if (diary) tiles.append(tile(fmt.format(diary.filter(r => r.Rewatch === 'Yes').length), 'rewatches'));
-    if (runUser) top.append(el('p', { class: 'whoami' }, el('b', { text: '@' + runUser.u }),
+    if (example) top.append(el('p', { class: 'whoami' }, el('b', { text: 'This is my own page. ' }), 'Wherever it says “you” below, it means me, Sathvik. It uses only the films and stars I’ve made public.'));
+    else if (runUser) top.append(el('p', { class: 'whoami' }, el('b', { text: '@' + runUser.u }),
       el('span', { class: 'muted', text: runUser.fromExport ? ' · username from your export' : ' · username typed, unverified' })));
     const numbers = el('h3', { text: 'You, by the numbers' });
     out.append(numbers, tiles);
@@ -254,8 +260,8 @@
 
     // Recommendations. Shelf 1: films new to you, from the site's Wikidata catalog (minus everything you've logged or
     // put on your watchlist). Shelf 2: your watchlist, ranked the same way.
-    const seenKeys = new Set(films.keys());
-    const wl = (data['watchlist.csv'] || []).filter(r => r.Name && !seenKeys.has(`${r.Name}|${r.Year}`))
+    const seenKeys = new Set(all.map(f => `${f.name}|${f.year}`));
+    const wl = watchlist.filter(r => r.Name && !seenKeys.has(`${r.Name}|${r.Year}`))
       .map(r => ({ name: r.Name, year: +r.Year, uri: r['Letterboxd URI'] }));
     const head = el('h3', { text: '12 films to cover your whole taste', id: 'recs' });
     const holder = el('div', { class: 'recwrap' });
@@ -442,7 +448,7 @@
           el('p', {}, el('input', { type: 'text', readonly: '', value: jointLink([username, 'friendsusername']), class: 'dellink', 'aria-label': 'Movie night link' }))] : []));
     } catch (err) { box.replaceChildren(el('p', { text: 'Couldn’t save right now (' + err.message + '). Your results above are unaffected.' })); }
   }
-  let recState = null, saveReq = null, runUser = null, predV = 0, adultOn = false;
+  let recState = null, saveReq = null, runUser = null, exampleOf = null, predV = 0, adultOn = false;
   // Adult films (Sathvik, Dec 23): hidden unless the viewer opts in (unchecked by default, 18+). "Adult" = Wikidata lists
   // a pornographic genre. Erotic dramas and thrillers (Basic Instinct, The Handmaiden) aren't hidden.
   const ADULT = new Set(['pornographic film', 'softcore pornography', 'comedy porn film', 'pink film', 'MILF pornography', 'pornographic parody film', 'gay pornographic film', 'hardcore pornography']);
@@ -454,16 +460,17 @@
   async function attach(list, where, label) {
     const prog = el('div', { class: 'progress', role: 'status' }, el('span', { text: label }), el('progress', { max: 1, value: 0 }));
     where.append(prog);
-    const cache = loadCache(); const need = list.filter(f => !(`${f.name}|${f.year}` in cache));
+    const cache = loadCache(), known = f => f.qid !== undefined ? f.qid : cache[`${f.name}|${f.year}`];   // saved films carry their ID
+    const need = list.filter(f => known(f) === undefined);
     const onP = p => { prog.firstChild.textContent = `${p.stage}… ${fmt.format(p.done)} of ${fmt.format(p.total)}`; prog.lastChild.value = p.total ? p.done / p.total : 0; };
     try {
       const m = await LBMatch.matchFilms(need, onP);
       for (const [k, v] of m) cache[k] = v ? v.qid : null;
       saveCache(cache);
-      const ids = [...new Set(list.map(f => cache[`${f.name}|${f.year}`]).filter(Boolean))];
+      const ids = [...new Set(list.map(known).filter(Boolean))];
       const fac = await getFacets(ids, onP);
       prog.remove();
-      for (const f of list) { const q = cache[`${f.name}|${f.year}`]; f.qid = q; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
+      for (const f of list) { const q = known(f); f.qid = q; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
       return true;
     } catch (err) { prog.firstChild.textContent = 'Wikidata didn’t answer: ' + err.message + '. Try again in a minute.'; return false; }
   }
@@ -529,10 +536,11 @@
           const cache = loadCache();
           const m = await LBMatch.matchFilms(miss, onP, { deep: true });
           for (const [k, v] of m) cache[k] = v ? v.qid : null;
-          const ids = [...new Set(all.map(f => cache[`${f.name}|${f.year}`]).filter(Boolean))];
+          const known = f => cache[`${f.name}|${f.year}`] || f.qid;
+          const ids = [...new Set(all.map(known).filter(Boolean))];
           const fac = await getFacets(ids, onP);
           saveCache(cache);
-          for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.qid = q; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
+          for (const f of all) { const q = known(f); f.qid = q; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
           predV++;
           out.replaceChildren(); const ch = renderMinimums(out, all, mean);
           showMine(all);
@@ -698,9 +706,10 @@
   }
   function showMine(all) {
     if (!netHost) return;
-    nets.set('me', { films: all.slice(), model: netModel(all), label: 'you' });
+    nets.set('me', { films: all.slice(), model: netModel(all), label: exampleOf ? '@' + exampleOf : 'you' });
     let o = who.querySelector('option[value="me"]');
-    if (!o) { o = el('option', { value: 'me', text: 'You (this upload)' }); who.prepend(o); }
+    if (!o) { o = el('option', { value: 'me' }); who.prepend(o); }
+    o.textContent = exampleOf ? 'Sathvik (example)' : 'You (this upload)';
     who.value = 'me'; $('#networks').hidden = false; redraw();
   }
   async function showUser(u) {
@@ -733,6 +742,27 @@
     }
   }
 
+
+  /* ---------- The example: Sathvik's own page, for visitors without Letterboxd (button, or ?example) ---------- */
+  // Built from his public network only, the same films and stars anyone can already see under "Whose network". No
+  // watchlist and no diary. It never saves anything, and no one else's data can be opened this way.
+  const exBtn = $('#example'), exUser = (window.LB_CONFIG || {}).example;
+  async function showExample() {
+    exBtn.disabled = true; say('Loading Sathvik’s films…');
+    try {
+      const films = ((await LBStore.network(exUser)) || []).filter(f => !f.watchlist);
+      if (!films.length) throw new Error('nothing public right now');
+      $('#choose').hidden = true; saveReq = null; runUser = null; say('');
+      $('#results').scrollIntoView({ block: 'start' });
+      await build({ all: films.map(f => ({ ...f, qid: f.qid || null, uri: `https://letterboxd.com/search/films/${encodeURIComponent(f.name)}/` })), example: exUser });
+    } catch (err) { say('The example didn’t load (' + err.message + ').', true); }
+    exBtn.disabled = false;
+  }
+  if (exBtn && exUser && window.LBStore && LBStore.on()) {
+    exBtn.closest('p').hidden = false;
+    exBtn.addEventListener('click', showExample);
+    if (params.has('example')) showExample();
+  }
 
   /* ---------- Movie night: one slate for several people (?with=a,b) ---------- */
   // Sathvik, Dec 24: a shareable link that builds 12 films for a group from their saved public networks. Only people
