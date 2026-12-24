@@ -16,6 +16,7 @@
 <script src="../../assets/field.js" defer></script>
 <script src="../../assets/projects/letterboxd/match.js" defer></script>
 <script src="../../assets/projects/letterboxd/network.js" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js" defer></script>
 <script src="../../assets/projects/letterboxd/config.js" defer></script>
 <script src="../../assets/projects/letterboxd/posters.js" defer></script>
 <script src="../../assets/projects/letterboxd/storage.js" defer></script>
@@ -214,6 +215,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-23">Dec 23, 2026</time><span>Backtest: with a diary, the page goes back every 3 months, asks what the recommender would have said with only the films logged by then, and checks it against what was watched next and enjoyed (rated above that person’s average at the time). Compared with ranking by critics’ score and by Wikipedia coverage, with the latest 6 months kept apart as a final test. On my diary the film network alone is barely better than a coin flip; most of the skill comes from critics’ scores.</span></li>
 <li><time datetime="2026-12-23">Dec 23, 2026</time><span>Every pick shows the rating you’d likely give it, and the 12 together must average above your median rating: if they don’t, the picks you’d rate lowest are swapped for better-liked films from the top of the list. Adult films are hidden unless you opt in (18+). Networks now show every matched film, sized by stars, likes and rewatches, instead of the top 150.</span></li>
 <li><time datetime="2026-12-21">Dec 21, 2026</time><span>Recommendations now go beyond your watchlist: “Your 12” picks from a catalog of about 23,000 films you haven’t logged, with one lesser-known seat and a nudge from critics’ scores; your watchlist gets its own shelf. Link weights start equal and only move as far as your ratings justify, which also predicts held-out ratings slightly better (0.91★ error vs 0.92★).</span></li>
 <li><time datetime="2026-12-21">Dec 21, 2026</time><span>Posters: TMDB allowed for display only (never stored or used for training). Posters on your 12 picks, saved-profile lookups, hover cards and as the dots of the network.</span></li>
@@ -227,7 +229,7 @@
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Project page live. Read Letterboxd’s terms and API policy; decided on an upload-first, consent-only data plan. Daily palette and the dots art shipped.</span></li>
 </ul>
 <div class="prose mt-m">
-<p><strong>Next:</strong> a backtest of how well the recommender would have predicted what you watched and enjoyed later, then training on everyone’s saved uploads.</p>
+<p><strong>Next:</strong> use the backtest to retune how much the film network and critics’ scores count, then train on everyone’s saved uploads.</p>
 </div>
 </section>
 

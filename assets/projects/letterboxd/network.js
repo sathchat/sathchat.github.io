@@ -28,7 +28,7 @@
   // The default every link starts from (equal, on the scale learned weights usually land on) and how many rated
   // films it counts as. Raise PRIOR_N to keep weights lighter for longer.
   const PRIOR = { dir: 0.05, lang: 0.05, cty: 0.05, gen: 0.05, top: 0.05, yr: 0.05 }, PRIOR_N = 300;
-  function learn(rated) {
+  function learn(rated, { priorN = PRIOR_N } = {}) {
     const sums = FEATURES.map(() => ({ on: 0, gap: 0 }));
     let all = 0, gapAll = 0;
     for (let i = 0; i < rated.length; i++) for (let j = i + 1; j < rated.length; j++) {
@@ -40,7 +40,7 @@
     // Light weights (Sathvik, Dec 21): until there's a lot of evidence, every kind of link starts at the same default
     // weight, and a person's ratings only pull a weight away from it in proportion to how many films back it up.
     // With 50 rated films the default still carries ~86%; with 300, half; with 1,000, ~23%.
-    const n = rated.length, keep = PRIOR_N / (n + PRIOR_N);
+    const n = rated.length, keep = priorN / (n + priorN);
     FEATURES.forEach((f, k) => {
       const gap = sums[k].on ? sums[k].gap / sums[k].on : null;
       const learned = gap == null ? 0 : Math.max(0, base - gap) * sums[k].on / (sums[k].on + TRUST);
