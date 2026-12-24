@@ -18,7 +18,7 @@
     { path: 'ratings.csv', label: 'Ratings', use: 'Your stars, so the profile knows what you love, not just what you watched.', on: true },
     { path: 'likes/films.csv', label: 'Liked films', use: 'Films you hearted.', on: true },
     { path: 'watchlist.csv', label: 'Watchlist', use: 'Films you want to see: ranked on their own shelf, and kept out of “new to you”. If you save, saved privately to help the catalog find films early; never shown.', on: true },
-    { path: 'profile.csv', label: 'Profile: favourite films only', use: 'Only the column with your four favourite films is read, to compare them with the Top 4 picks. Your name, email, bio and everything else in this file are skipped, and nothing from it is saved.', on: false },
+    { path: 'profile.csv', label: 'Profile: username and favourite films only', use: 'Only two columns are read: your username (shown above, and used if you save) and your four favourites (to compare with the Top 4 picks). Your name, email, bio and everything else in this file are skipped. Only the username is ever saved.', on: true },
     { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year, how often you rewatch each film (bigger dots in your network) and the backtest. Only dates, stars and the rewatch flag are read; tags and notes are skipped.', on: true },
   ];
   const NEVER = ['reviews.csv', 'comments.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
@@ -125,8 +125,12 @@
       list.append(el('li', {}, cb, el('label', { for: id }, el('b', { text: f.label }), el('code', { text: f.path }), el('span', { text: has ? f.use : 'Not in what you dropped.' }))));
     }
     const never = [...new Set(seen.filter(n => !canon(n) && /\.csv$/i.test(n)).map(n => n.replace(/^.*?((deleted|orphaned|lists|likes)\/)?([^/]+)$/i, (m, a, b, c) => (a || '') + c)))];
-    box.append(el('h3', { text: 'Choose what this reads' }), list);
-    if (never.length) box.append(el('p', { class: 'never' }, el('b', { text: 'Never opened: ' }), never.join(', ') + '. Reviews, comments, deleted items, your profile and your lists aren’t needed, so they stay closed.'));
+    // Username from the export (Sathvik, Dec 24): profile.csv's Username column, shown at the top and used to save, so
+    // a saved upload is named by its own export rather than a typed name. Not proof (a CSV can be edited), but you
+    // can only download an export while logged in. Only that column (and Favorite Films, later) is kept.
+    const whoami = el('p', { class: 'whoami', 'aria-live': 'polite' });
+    box.append(whoami, el('h3', { text: 'Choose what this reads' }), list);
+    if (never.length) box.append(el('p', { class: 'never' }, el('b', { text: 'Never opened: ' }), never.join(', ') + '. Reviews, comments, deleted items and your lists aren’t needed, so they stay closed.'));
     const go = el('button', { type: 'button', class: 'btn', text: 'Build my profile' });
     // Save box: checked by default (owner's decision). Saving needs a username so the profile can be looked up.
     const saveOn = window.LBStore && LBStore.on();
@@ -142,10 +146,31 @@
         'Lists your username under “Whose network” on this page. Anyone can see every film of yours that matched Wikidata, with your star ratings, likes and how many times you rewatched each. Uncheck to keep your network private.')),
       el('label', { for: 'lb-user', class: 'userline' }, el('span', { text: 'Letterboxd username (needed to save)' }), user)));
     keep.addEventListener('change', () => { pub.disabled = !keep.checked; if (!keep.checked) pub.checked = false; });
+    const profCb = box.querySelector('input[data-path="profile.csv"]'), userLabel = box.querySelector('.userline > span');
+    let fromExport = false;
+    async function readUser() {
+      fromExport = false; user.readOnly = false;
+      if (profCb && profCb.checked) {
+        try {
+          const row = parseCSV(await sources.get('profile.csv')())[0] || {};
+          const u = window.LBStore ? LBStore.cleanUser(row.Username) : String(row.Username || '').toLowerCase();
+          if (u) { fromExport = true; user.value = u; user.readOnly = true; }
+        } catch (e) { /* unreadable profile.csv: fall back to typing */ }
+      }
+      whoami.replaceChildren(...(fromExport
+        ? [el('span', { text: 'Uploading as ' }), el('b', { text: '@' + user.value }), el('span', { class: 'muted', text: ' · from your export (profile.csv)' })]
+        : [el('span', { text: 'No username from your export. ' }), el('span', { class: 'muted', text: profCb && !profCb.disabled ? 'Tick “Profile” below to read it, or type it under “Save my upload” (typed names show as unverified).' : 'Type it under “Save my upload” if you save (typed names show as unverified).' })]));
+      userLabel.textContent = fromExport ? 'Letterboxd username (from your export)' : 'Letterboxd username (needed to save)';
+      if (!fromExport && user.readOnly === false && user.dataset.auto) { user.value = ''; delete user.dataset.auto; }
+      if (fromExport) user.dataset.auto = '1';
+    }
+    if (profCb) profCb.addEventListener('change', readUser);
+    readUser();
     go.addEventListener('click', () => {
       const u = window.LBStore ? LBStore.cleanUser(user.value) : '';
       if (keep.checked && !LBStore.validUser(u)) { say('Add your Letterboxd username to save, or uncheck “Save my upload”.', true); user.focus(); return; }
-      saveReq = keep.checked ? { u, pub: pub.checked } : null; run();
+      saveReq = keep.checked ? { u, pub: pub.checked, source: fromExport ? 'export' : 'typed' } : null;
+      runUser = LBStore && LBStore.validUser(u) ? { u, fromExport } : null; run();
     });
     box.append(go); box.hidden = false;
   }
@@ -195,6 +220,8 @@
       tile(rated.length ? mean.toFixed(2) + '★' : '–', 'your average'), tile(fmt.format(all.filter(f => f.liked).length), 'liked'));
     const diary = data['diary.csv'];
     if (diary) tiles.append(tile(fmt.format(diary.filter(r => r.Rewatch === 'Yes').length), 'rewatches'));
+    if (runUser) out.append(el('p', { class: 'whoami' }, el('b', { text: '@' + runUser.u }),
+      el('span', { class: 'muted', text: runUser.fromExport ? ' · username from your export' : ' · username typed, unverified' })));
     out.append(el('h3', { text: 'You, by the numbers' }), tiles);
 
     const grid = el('div', { class: 'two' });
@@ -389,7 +416,7 @@
     host.append(legend, el('div', { class: 'btplot' }, svg, tip));
   }
 
-  async function saveUpload(out, { u: username, pub }, all, mean, checks, picks, wl = []) {
+  async function saveUpload(out, { u: username, pub, source }, all, mean, checks, picks, wl = []) {
     const box = el('div', { class: 'saved', role: 'status' }, el('p', { text: 'Saving…' }));
     out.prepend(box);
     const films = all.map(f => ({ name: f.name, year: f.year, qid: f.qid || null, rating: f.rating || null, liked: !!f.liked, ...(f.rewatches ? { rewatches: f.rewatches } : {}) }));
@@ -398,15 +425,17 @@
     if ((window.LB_CONFIG || {}).saveWatchlist) for (const f of wl) films.push({ name: f.name, year: f.year, qid: f.qid || null, watchlist: true });
     const rated = all.filter(f => f.rating > 0);
     const summary = { films: all.length, rated: rated.length, mean: +mean.toFixed(2), liked: all.filter(f => f.liked).length,
-      matched: all.filter(f => f.fac).length, leaders: Object.fromEntries(checks.map(c => [c.dim, c.ok ? c.order.slice(0, 3) : []])), picks: picks || [] };
+      matched: all.filter(f => f.fac).length, leaders: Object.fromEntries(checks.map(c => [c.dim, c.ok ? c.order.slice(0, 3) : []])), picks: picks || [], source: source || 'typed' };
     try {
       const r = await LBStore.save({ username, films, summary, showPublic: pub });
       box.replaceChildren(el('p', {}, el('b', { text: `Saved as @${username}. ` }), pub ? 'Anyone can now look up your profile and picks by username, and your network (with your ratings) is listed under “Whose network”. To delete this upload later, keep this private link:'
           : 'Anyone can now look up your profile and picks by username (never your ratings). To delete this upload later, keep this private link:'),
-        el('p', {}, el('input', { type: 'text', readonly: '', value: r.link, class: 'dellink', 'aria-label': 'Private delete link' })));
+        el('p', {}, el('input', { type: 'text', readonly: '', value: r.link, class: 'dellink', 'aria-label': 'Private delete link' })),
+        ...(pub ? [el('p', {}, el('b', { text: 'Movie night link. ' }), 'Send this to friends who’ve also saved with “Show my network publicly”; each adds their username after a comma to get 12 films for all of you:'),
+          el('p', {}, el('input', { type: 'text', readonly: '', value: jointLink([username, 'friendsusername']), class: 'dellink', 'aria-label': 'Movie night link' }))] : []));
     } catch (err) { box.replaceChildren(el('p', { text: 'Couldn’t save right now (' + err.message + '). Your results above are unaffected.' })); }
   }
-  let recState = null, saveReq = null, predV = 0, adultOn = false;
+  let recState = null, saveReq = null, runUser = null, predV = 0, adultOn = false;
   // Adult films (Sathvik, Dec 23): hidden unless the viewer opts in (unchecked by default, 18+). "Adult" = Wikidata lists
   // a pornographic genre. Erotic dramas and thrillers (Basic Instinct, The Handmaiden) aren't hidden.
   const ADULT = new Set(['pornographic film', 'softcore pornography', 'comedy porn film', 'pink film', 'MILF pornography', 'pornographic parody film', 'gay pornographic film', 'hardcore pornography']);
@@ -701,6 +730,99 @@
     }
   }
 
+
+  /* ---------- Movie night: one slate for several people (?with=a,b) ---------- */
+  // Sathvik, Dec 24: a shareable link that builds 12 films for a group from their saved public networks. Only people
+  // whose latest upload ticked "Show my network publicly" can be included (that's the data the page may show), and
+  // watchlists stay private, so they're never read here.
+  function jointLink(names) { return location.origin + location.pathname + '?with=' + names.join(','); }
+  async function jointSlate(names) {
+    const box = el('div', { class: 'joint', id: 'joint' });
+    root.prepend(box);
+    box.append(el('h2', { text: 'Movie night: ' + names.map(n => '@' + n).join(' + ') }));
+    const prog = el('p', { class: 'note', role: 'status', text: 'Loading…' }), whoList = el('ul', { class: 'jointwho' });
+    box.append(whoList, prog);
+    const people = [];
+    for (const u of names) {
+      prog.textContent = `Loading @${u}…`;
+      let films = [], prof = null;
+      try { [films, prof] = await Promise.all([LBStore.network(u), LBStore.lookup(u).catch(() => null)]); } catch (e) { films = []; }
+      people.push({ u, films: (films || []).filter(f => !f.watchlist), source: prof && prof.summary ? prof.summary.source : null });
+    }
+    const ids = [...new Set(people.flatMap(p => p.films.map(f => f.qid)).filter(Boolean))];
+    if (ids.length) {
+      const fac = await getFacets(ids, p => { prog.textContent = `Looking up directors, languages and genres… ${fmt.format(p.done)} of ${fmt.format(p.total)}`; });
+      for (const p of people) for (const f of p.films) f.fac = f.qid ? fac.get(f.qid) || null : null;
+    }
+    const ok = [];
+    for (const p of people) {
+      const watched = p.films.filter(f => f.fac).map(LBNet.prep), rated = watched.filter(f => f.rating > 0);
+      let note;
+      if (!p.films.length) note = 'no public network saved. Ask them to upload with “Show my network publicly” ticked.';
+      else if (rated.length < 20) note = `only ${rated.length} rated films matched, so they're left out (20 needed).`;
+      else {
+        const stars = rated.map(f => f.rating).sort((a, b) => a - b);
+        const mean = stars.reduce((t, x) => t + x, 0) / stars.length;
+        const median = stars.length % 2 ? stars[stars.length >> 1] : (stars[stars.length / 2 - 1] + stars[stars.length / 2]) / 2;
+        ok.push({ ...p, watched, model: LBNet.learn(rated), mean, median });
+        note = `${fmt.format(p.films.length)} films · median ${median}★`;
+      }
+      whoList.append(el('li', {}, el('b', { text: '@' + p.u }), ' ', el('span', { text: note }),
+        p.films.length ? el('span', { class: 'muted', text: p.source === 'export' ? ' · username from their export' : ' · username typed, unverified' }) : null));
+    }
+    if (ok.length < 2) { prog.textContent = 'A movie night needs at least two people with public networks.'; return; }
+    const cat = await loadCatalog(box);
+    if (!cat) { prog.remove(); return; }
+    const seenQ = new Set(ok.flatMap(p => p.films.map(f => f.qid)).filter(Boolean));
+    const seenK = new Set(ok.flatMap(p => p.films.map(f => `${f.name}|${f.year}`)));
+    const cands = cat.filter(c => !seenQ.has(c.qid) && !seenK.has(`${c.name}|${c.year}`) && !isAdult(c));
+    const pool = [];
+    for (let i = 0; i < cands.length; i++) {
+      if (i % 400 === 0) { prog.textContent = `Scoring ${fmt.format(cands.length)} films for ${ok.length} people… ${Math.round(i / cands.length * 100)}%`; await new Promise(r => setTimeout(r)); }
+      const f = cands[i], c = LBNet.prep(f);
+      const per = ok.map(p => { const r = LBNet.predict(c, p.watched, p.model, p.mean); return { ...r, t: r.dev + 0.1 * Math.log1p(r.habit), happy: r.pred > p.median }; });
+      const crit = f.crit != null ? f.crit : CRIT_MID;
+      pool.push({ f, c, per, happy: per.every(x => x.happy), total: per.reduce((t, x) => t + x.t, 0) / per.length + CRIT_W * (crit - CRIT_MID) });
+    }
+    pool.sort((a, b) => b.total - a.total);
+    // Each person's predicted rating should clear their own median, so nobody sits through the night's weakest pick.
+    const slate = pool.filter(x => x.happy).slice(0, 12);
+    const nHappy = slate.length;
+    for (const x of pool) { if (slate.length >= 12) break; if (!slate.includes(x)) slate.push(x); }
+    prog.replaceChildren(el('span', { text: `Picked from ${fmt.format(cands.length)} catalog films none of you has logged, ranked by how well each matches all of you on average. ` +
+      (nHappy === 12 ? 'Every pick is predicted above each person’s median rating.' : `${nHappy} of 12 are predicted above everyone’s median; the rest are the next best overall.`) +
+      ' Watchlists stay private, so a film someone already plans to watch can still show up. Adult films are left out.' }));
+    prog.classList.add('cover');
+    const ol = el('ol', { class: 'recs' });
+    slate.forEach((x, i) => {
+      const f = x.f;
+      const likes = ok.map((p, k) => { const t = x.per[k].top[0]; return t ? `@${p.u} gave ${t.r.name} ${t.r.rating}★` : null; }).filter(Boolean);
+      ol.append(el('li', { class: 'rec', 'data-qid': f.qid || '' },
+        el('span', { class: 'tag', text: `Group pick #${i + 1}` }),
+        el('a', { class: 'title', href: f.uri || '#', target: '_blank', rel: 'noopener', text: f.name }),
+        el('span', { class: 'yr', text: String(f.year || '') }),
+        el('span', { class: 'pred', title: 'What the network predicts each of you would rate it', text: ok.map((p, k) => `@${p.u} ~${Math.min(5, Math.max(0.5, x.per[k].pred)).toFixed(1)}★`).join(' · ') }),
+        el('p', { class: 'why', text: likes.join(' · ') })));
+    });
+    box.append(ol); addPosters(ol);
+    box.append(el('p', { class: 'note' }, 'Share this page’s link to show the same 12. Add a name after a comma to bring someone else in: ',
+      el('input', { type: 'text', readonly: '', value: jointLink(names), class: 'dellink', 'aria-label': 'Movie night link' })));
+  }
+  const jf = $('#joint-form');
+  if (jf) jf.addEventListener('submit', e => {
+    e.preventDefault();
+    const names = $('#joint-users').value.split(/[\s,+&]+/).map(LBStore.cleanUser).filter(LBStore.validUser);
+    if (names.length >= 2) location.search = '?with=' + [...new Set(names)].join(',');
+    else $('#joint-users').setCustomValidity('Add at least two usernames'), jf.reportValidity(), setTimeout(() => $('#joint-users').setCustomValidity(''), 2000);
+  });
+  {
+    const raw = new URLSearchParams(location.search).get('with');
+    if (raw && window.LBStore && LBStore.on() && window.LBNet) {
+      const names = [...new Set(raw.split(/[\s,+&]+/).map(LBStore.cleanUser).filter(LBStore.validUser))].slice(0, 6);
+      if (names.length >= 2) jointSlate(names).catch(err => say('Movie night didn’t load right now (' + err.message + ').', true));
+    }
+  }
+
   // Removal contact: an email from config.js if set, otherwise the GitHub issues link already in the page.
   const mail = (window.LB_CONFIG || {}).contactEmail;
   if (mail) document.querySelectorAll('.lb-contact').forEach(n => n.replaceChildren('email ', el('a', { href: 'mailto:' + mail, text: mail })));
@@ -722,7 +844,8 @@
         (s.picks || []).forEach(p => ol.append(el('li', { class: 'rec' + (p.label === 'Best match' ? '' : ' min'), 'data-qid': p.qid || '' }, el('span', { class: 'tag', text: p.label }),
           p.uri ? el('a', { class: 'title', href: p.uri, target: '_blank', rel: 'noopener', text: p.name }) : el('span', { class: 'title', text: p.name }), el('span', { class: 'yr', text: String(p.year || '') }))));
         const lead = Object.entries(s.leaders || {}).filter(([, v]) => v.length).map(([k, v]) => `${{ dir: 'director', lang: 'language', gen: 'genre' }[k]}: ${v[0]}`).join(' · ');
-        res.replaceChildren(el('p', {}, el('b', { text: `@${u}` }), ` · saved ${d.toLocaleDateString()} · ${r.uploads} upload${r.uploads > 1 ? 's' : ''}`),
+        res.replaceChildren(el('p', {}, el('b', { text: `@${u}` }), ` · saved ${d.toLocaleDateString()} · ${r.uploads} upload${r.uploads > 1 ? 's' : ''} · `,
+            el('span', { class: 'muted', text: s.source === 'export' ? 'username from their export' : 'username typed, unverified' })),
           el('div', { class: 'tiles' }, tile(fmt.format(s.films), 'films logged'), tile(fmt.format(s.rated), 'rated'), tile(s.mean + '★', 'average')),
           lead ? el('p', { class: 'note', text: 'Leaders: ' + lead }) : '', ol);
         addPosters(ol);
