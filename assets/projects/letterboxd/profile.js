@@ -734,7 +734,8 @@
   /* ---------- Movie night: one slate for several people (?with=a,b) ---------- */
   // Sathvik, Dec 24: a shareable link that builds 12 films for a group from their saved public networks. Only people
   // whose latest upload ticked "Show my network publicly" can be included (that's the data the page may show), and
-  // watchlists stay private, so they're never read here.
+  // watchlists stay private, so they're never read here. Scored as one combined person until there's enough
+  // multi-user data to do better.
   function jointLink(names) { return location.origin + location.pathname + '?with=' + names.join(','); }
   async function jointSlate(names) {
     const box = el('div', { class: 'joint', id: 'joint' });
@@ -756,53 +757,69 @@
     }
     const ok = [];
     for (const p of people) {
-      const watched = p.films.filter(f => f.fac).map(LBNet.prep), rated = watched.filter(f => f.rating > 0);
+      const rated = p.films.filter(f => f.fac && f.rating > 0).length;
       let note;
       if (!p.films.length) note = 'no public network saved. Ask them to upload with “Show my network publicly” ticked.';
-      else if (rated.length < 20) note = `only ${rated.length} rated films matched, so they're left out (20 needed).`;
-      else {
-        const stars = rated.map(f => f.rating).sort((a, b) => a - b);
-        const mean = stars.reduce((t, x) => t + x, 0) / stars.length;
-        const median = stars.length % 2 ? stars[stars.length >> 1] : (stars[stars.length / 2 - 1] + stars[stars.length / 2]) / 2;
-        ok.push({ ...p, watched, model: LBNet.learn(rated), mean, median });
-        note = `${fmt.format(p.films.length)} films · median ${median}★`;
-      }
+      else { ok.push(p); note = `${fmt.format(p.films.length)} films, ${fmt.format(rated)} rated`; }
       whoList.append(el('li', {}, el('b', { text: '@' + p.u }), ' ', el('span', { text: note }),
         p.films.length ? el('span', { class: 'muted', text: p.source === 'export' ? ' · username from their export' : ' · username typed, unverified' }) : null));
     }
     if (ok.length < 2) { prog.textContent = 'A movie night needs at least two people with public networks.'; return; }
     const cat = await loadCatalog(box);
     if (!cat) { prog.remove(); return; }
-    const seenQ = new Set(ok.flatMap(p => p.films.map(f => f.qid)).filter(Boolean));
-    const seenK = new Set(ok.flatMap(p => p.films.map(f => `${f.name}|${f.year}`)));
+    // The group as one person (Sathvik, Dec 24: "the best workaround till we have multiple people's data"). Every
+    // member's films go into one history; a film two of you rated gets the average of your stars. The network then
+    // learns one set of link weights from that history and ranks the catalog exactly as it would for one person.
+    const merged = new Map();
+    for (const p of ok) for (const f of p.films) {
+      const k = f.qid || `${f.name}|${f.year}`;
+      const m = merged.get(k) || { name: f.name, year: f.year, qid: f.qid, fac: f.fac, stars: [], who: [], liked: false };
+      if (f.rating > 0) { m.stars.push(f.rating); m.who.push(p.u); }
+      m.liked = m.liked || !!f.liked; merged.set(k, m);
+    }
+    const group = [...merged.values()].map(m => ({ ...m, rating: m.stars.length ? m.stars.reduce((t, x) => t + x, 0) / m.stars.length : 0 }));
+    const gw = group.filter(f => f.fac).map(LBNet.prep), gr = gw.filter(f => f.rating > 0);
+    const gstars = gr.map(f => f.rating).sort((a, b) => a - b);
+    const gmean = gstars.reduce((t, x) => t + x, 0) / gstars.length;
+    const gmedian = gstars.length % 2 ? gstars[gstars.length >> 1] : (gstars[gstars.length / 2 - 1] + gstars[gstars.length / 2]) / 2;
+    if (gr.length < 20) { prog.textContent = `Together you have ${gr.length} rated films that matched Wikidata; the network needs at least 20.`; return; }
+    const model = LBNet.learn(gr);
+    const shared = group.filter(f => f.stars.length > 1).length;
+    const seenQ = new Set(group.map(f => f.qid).filter(Boolean));
+    const seenK = new Set(group.map(f => `${f.name}|${f.year}`));
     const cands = cat.filter(c => !seenQ.has(c.qid) && !seenK.has(`${c.name}|${c.year}`) && !isAdult(c));
     const pool = [];
     for (let i = 0; i < cands.length; i++) {
-      if (i % 400 === 0) { prog.textContent = `Scoring ${fmt.format(cands.length)} films for ${ok.length} people… ${Math.round(i / cands.length * 100)}%`; await new Promise(r => setTimeout(r)); }
-      const f = cands[i], c = LBNet.prep(f);
-      const per = ok.map(p => { const r = LBNet.predict(c, p.watched, p.model, p.mean); return { ...r, t: r.dev + 0.1 * Math.log1p(r.habit), happy: r.pred > p.median }; });
+      if (i % 600 === 0) { prog.textContent = `Scoring ${fmt.format(cands.length)} films for the group… ${Math.round(i / cands.length * 100)}%`; await new Promise(r => setTimeout(r)); }
+      const f = cands[i], c = LBNet.prep(f), r = LBNet.predict(c, gw, model, gmean);
       const crit = f.crit != null ? f.crit : CRIT_MID;
-      pool.push({ f, c, per, happy: per.every(x => x.happy), total: per.reduce((t, x) => t + x.t, 0) / per.length + CRIT_W * (crit - CRIT_MID) });
+      pool.push({ f, c, ...r, total: r.dev + 0.1 * Math.log1p(r.habit) + CRIT_W * (crit - CRIT_MID) });
     }
     pool.sort((a, b) => b.total - a.total);
-    // Each person's predicted rating should clear their own median, so nobody sits through the night's weakest pick.
-    const slate = pool.filter(x => x.happy).slice(0, 12);
-    const nHappy = slate.length;
-    for (const x of pool) { if (slate.length >= 12) break; if (!slate.includes(x)) slate.push(x); }
-    prog.replaceChildren(el('span', { text: `Picked from ${fmt.format(cands.length)} catalog films none of you has logged, ranked by how well each matches all of you on average. ` +
-      (nHappy === 12 ? 'Every pick is predicted above each person’s median rating.' : `${nHappy} of 12 are predicted above everyone’s median; the rest are the next best overall.`) +
+    // Same rule as for one person: the 12 must average a predicted rating above the group's median.
+    const slate = pool.slice(0, 12), avg = () => slate.reduce((t, x) => t + x.pred, 0) / slate.length;
+    let lifted = 0;
+    for (let guard = 0; guard < 12 && avg() <= gmedian; guard++) {
+      let lo = 0; slate.forEach((x, i) => { if (x.pred < slate[lo].pred) lo = i; });
+      const up = pool.slice(0, 300).filter(x => !slate.includes(x)).sort((a, b) => b.pred - a.pred)[0];
+      if (!up || up.pred <= slate[lo].pred) break;
+      slate[lo] = up; lifted++;
+    }
+    prog.replaceChildren(el('span', { text: `For now the group counts as one person: all ${fmt.format(group.length)} of your films in one history (${fmt.format(shared)} rated by more than one of you, averaged), so one network learns the group’s taste. ` +
+      `Picked from ${fmt.format(cands.length)} catalog films none of you has logged. These 12 average a predicted ${avg().toFixed(2)}★ against the group’s median of ${+gmedian.toFixed(2)}★` +
+      (lifted ? `, after ${lifted} swap${lifted > 1 ? 's' : ''} for films the group would likely rate higher.` : '.') +
       ' Watchlists stay private, so a film someone already plans to watch can still show up. Adult films are left out.' }));
     prog.classList.add('cover');
     const ol = el('ol', { class: 'recs' });
-    slate.forEach((x, i) => {
+    slate.forEach(x => {
       const f = x.f;
-      const likes = ok.map((p, k) => { const t = x.per[k].top[0]; return t ? `@${p.u} gave ${t.r.name} ${t.r.rating}★` : null; }).filter(Boolean);
+      const why = x.top.slice(0, 2).map(t => `${t.r.name} (${t.r.who.map(u => '@' + u).join(' & ')}: ${+t.r.rating.toFixed(1)}★)`);
       ol.append(el('li', { class: 'rec', 'data-qid': f.qid || '' },
-        el('span', { class: 'tag', text: `Group pick #${i + 1}` }),
+        el('span', { class: 'tag', text: `Group pick #${pool.indexOf(x) + 1}` }),
         el('a', { class: 'title', href: f.uri || '#', target: '_blank', rel: 'noopener', text: f.name }),
         el('span', { class: 'yr', text: String(f.year || '') }),
-        el('span', { class: 'pred', title: 'What the network predicts each of you would rate it', text: ok.map((p, k) => `@${p.u} ~${Math.min(5, Math.max(0.5, x.per[k].pred)).toFixed(1)}★`).join(' · ') }),
-        el('p', { class: 'why', text: likes.join(' · ') })));
+        el('span', { class: 'pred', title: 'What the network predicts the group would rate it', text: `Group would rate it ~${Math.min(5, Math.max(0.5, x.pred)).toFixed(1)}★` }),
+        el('p', { class: 'why', text: why.length ? 'Linked to ' + why.join(', ') + '.' : '' })));
     });
     box.append(ol); addPosters(ol);
     box.append(el('p', { class: 'note' }, 'Share this page’s link to show the same 12. Add a name after a comma to bring someone else in: ',
