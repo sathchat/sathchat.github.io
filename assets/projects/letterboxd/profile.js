@@ -744,7 +744,7 @@
 
 
   /* ---------- The example: Sathvik's own page, for visitors without Letterboxd (button, or ?example) ---------- */
-  // Built from his public network only, the same films and stars anyone can already see under "Whose network". No
+  // Built from their public network only, the same films and stars anyone can already see under "Whose network". No
   // watchlist and no diary. It never saves anything, and no one else's data can be opened this way.
   const exBtn = $('#example'), exUser = (window.LB_CONFIG || {}).example;
   async function showExample() {
