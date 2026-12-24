@@ -150,8 +150,8 @@
 <div class="prose">
 <p><strong>Saving and showing.</strong> Both boxes next to the upload start checked. Here is exactly what each one does:</p>
 <ul>
-<li><strong>“Save my upload”</strong> stores, under the Letterboxd username you type: every film you logged (title and year), your star rating and whether you liked it, each film’s Wikidata match, and a summary (counts, average rating, your leading director, language and genre, and your 12 picks). The stored films and ratings are used to train the recommender. Anyone can type your username into “Look up a saved profile” and see the summary and your 12 picks.</li>
-<li><strong>“Show my network publicly”</strong> (only works with saving on) lists your username under “Whose network” on this page. Anyone can then see your network: up to 150 of the films you rated or liked most, with each film’s title, year, your star rating and whether you liked it, and how the films link up.</li>
+<li><strong>“Save my upload”</strong> stores, under the Letterboxd username you type: every film you logged (title and year), your star rating, whether you liked it and how many times you rewatched it (counted from your diary; the dates themselves aren’t stored), each film’s Wikidata match, and a summary (counts, average rating, your leading director, language and genre, and your 12 picks). The stored films and ratings are used to train the recommender. Anyone can type your username into “Look up a saved profile” and see the summary and your 12 picks.</li>
+<li><strong>“Show my network publicly”</strong> (only works with saving on) lists your username under “Whose network” on this page. Anyone can then see your network: every film of yours that matched Wikidata, with each film’s title, year, your star rating, whether you liked it and how many times you rewatched it, and how the films link up. Bigger dots are films you rated higher, liked and rewatched more.</li>
 <li><strong>Never read or stored:</strong> reviews, comments, deleted items, lists, your profile file, and the tags and notes in your diary.</li>
 </ul>
 <p><strong>Removing your data.</strong> Every save shows a private delete link once; opening it deletes that save for good. Saving again with “Show my network publicly” unchecked takes you off the public list, because only your latest save counts. To have everything under your username removed, <span class="lb-contact">email <a href="mailto:sathvikchatta@gmail.com">sathvikchatta@gmail.com</a></span> and it will be deleted. Uncheck “Save my upload” and nothing leaves your device except the title lookups to Wikidata.</p>
@@ -179,7 +179,7 @@
 <li>Usernames aren’t verified (Letterboxd offers no sign-in for outside sites), so a lookup shows whatever was last uploaded under that name.</li>
 <li>Popular films still have an edge: more ratings means more signal. The diversity slider trades some accuracy for coverage, and I’ll publish how much.</li>
 <li>The slate covers <em>your</em> taste. It doesn’t push any particular cinema on anyone: a minimum slot only ever comes from a director, language or genre you already watch a lot of.</li>
-<li>Adult-industry titles are excluded from the catalog in version one, and cards are text-only for now (no posters). Nothing illegal is ever shown, under any setting.</li>
+<li>Adult films are hidden unless you tick “Include adult films (18+)” above your picks. That box starts unchecked and is only for people 18 and over. “Adult” means Wikidata lists the film under a pornographic genre; erotic dramas and thrillers aren’t hidden. Nothing illegal is ever shown, under any setting.</li>
 <li>Everything on this page about terms and law is my reading as a student, not legal advice; I’ll re-check before launch.</li>
 </ul>
 </div>
@@ -214,6 +214,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-23">Dec 23, 2026</time><span>Every pick shows the rating you’d likely give it, and the 12 together must average above your median rating: if they don’t, the picks you’d rate lowest are swapped for better-liked films from the top of the list. Adult films are hidden unless you opt in (18+). Networks now show every matched film, sized by stars, likes and rewatches, instead of the top 150.</span></li>
 <li><time datetime="2026-12-21">Dec 21, 2026</time><span>Recommendations now go beyond your watchlist: “Your 12” picks from a catalog of about 23,000 films you haven’t logged, with one lesser-known seat and a nudge from critics’ scores; your watchlist gets its own shelf. Link weights start equal and only move as far as your ratings justify, which also predicts held-out ratings slightly better (0.91★ error vs 0.92★).</span></li>
 <li><time datetime="2026-12-21">Dec 21, 2026</time><span>Posters: TMDB allowed for display only (never stored or used for training). Posters on your 12 picks, saved-profile lookups, hover cards and as the dots of the network.</span></li>
 <li><time datetime="2026-12-21">Dec 21, 2026</time><span>Film networks redrawn with sigma.js: clusters found by community detection and named after what their films share, curved links, a dark stage, search, zoom, and click a cluster to isolate it.</span></li>

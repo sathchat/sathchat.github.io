@@ -13,9 +13,9 @@
     for (const k of kids) if (k != null) n.append(k);
     return n;
   };
-  const MAX_NODES = 220, PER_NODE = 4, NAMED = 6;
-  // Cluster colours: the validated categorical order, stepped for a dark surface. Past six clusters, grey.
-  const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#9887ef'], OTHER = '#5d6470';
+  const PER_NODE = 4, NAMED = 8;
+  // Cluster colours: the validated categorical order, stepped for a dark surface. Past eight clusters, grey.
+  const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'], OTHER = '#5d6470';
   const INK = '#e9ebee', DIM = '#2a2e35';
   const LINKS = { learned: null, dir: { dir: 1 }, lang: { lang: 1 }, gen: { gen: 1, top: 1 }, yr: { yr: 1 } };
   const stars = r => r > 0 ? '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '') : 'not rated';
@@ -26,9 +26,12 @@
   const BG = [0x16, 0x19, 0x1e];
   const hexA = (hex, a) => '#' + [1, 3, 5].map((o, i) => Math.round(parseInt(hex.slice(o, o + 2), 16) * a + BG[i] * (1 - a)).toString(16).padStart(2, '0')).join('');
 
+  // Every matched film is drawn (no cap, Sathvik Dec 23); size says how much it means to the person instead:
+  // stars, plus a step for liking it, plus more for each rewatch (diary), so a 5★ liked film rewatched 3 times is biggest.
+  const rw = f => Math.log2(1 + (f.rewatches || 0));
+  const dotSize = f => 2 + 1.6 * (f.rating || 0) + (f.liked ? 1.8 : 0) + 2 * rw(f);
   function pickNodes(films) {
-    return films.filter(f => f.fac).map(f => ({ f, key: (f.rating || 0) + (f.liked ? 0.75 : 0) + (f.rating ? 1 : 0) }))
-      .sort((a, b) => b.key - a.key || (a.f.name < b.f.name ? -1 : 1)).slice(0, MAX_NODES).map(x => x.f);
+    return films.filter(f => f.fac).sort((a, b) => dotSize(b) - dotSize(a) || (a.name < b.name ? -1 : 1));
   }
   function weights(linkBy, model) {
     if (linkBy !== 'learned') return { dir: 0, lang: 0, cty: 0, gen: 0, top: 0, yr: 0, ...LINKS[linkBy] };
@@ -89,10 +92,12 @@
     const g = new K.Graph({ type: 'undirected' });
     // With posters on, every dot is an image node (its cluster colour shows until the poster arrives, then as a ring).
     const pz = posters && window.LBPoster && LBPoster.on() && K.createNodeImageProgram;
-    nodes.forEach((f, i) => g.addNode(String(i), { label: f.name, size: (f.rating > 0 ? 2.5 + f.rating * 1.9 : 3) * (pz ? 1.5 : 1), x: 0, y: 0, ...(pz ? { type: 'image' } : {}) }));
+    // Big histories: smaller dots overall (relative sizes kept), so 900 films don't cover each other.
+    const shrink = Math.min(1, Math.max(0.45, Math.sqrt(220 / nodes.length)));
+    nodes.forEach((f, i) => g.addNode(String(i), { label: f.name, size: dotSize(f) * shrink * (pz ? 1.5 : 1), x: 0, y: 0, ...(pz ? { type: 'image' } : {}) }));
     edges.forEach(e => g.addEdge(String(e.a), String(e.b), { weight: e.s / smax }));
     const rand = rng(hash(nodes.map(f => f.qid || f.name).join('|') + linkBy));
-    K.louvain.assign(g, { getEdgeWeight: 'weight', rng: rand, resolution: 0.8 });
+    K.louvain.assign(g, { getEdgeWeight: 'weight', rng: rand, resolution: nodes.length > 400 ? 0.5 : 0.8 });
     const groups = new Map(); g.forEachNode((k, a) => { const c = a.community; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(+k); });
     const ranked = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
     const clusters = ranked.map(([c, idx], r) => {
@@ -112,7 +117,7 @@
     // Layout weight: links inside a cluster pull 4× harder than links between clusters, so clusters read as islands.
     g.forEachEdge((e, a, s1, t1, sa, ta) => g.setEdgeAttribute(e, 'lw', a.weight * (sa.community === ta.community ? 4 : 0.35)));
     const fs = K.forceAtlas2.inferSettings(g);
-    K.forceAtlas2.assign(g, { iterations: 700, getEdgeWeight: 'lw', settings: { ...fs, gravity: 0.6, scalingRatio: 12, barnesHutOptimize: false, linLogMode: true, outboundAttractionDistribution: true } });
+    K.forceAtlas2.assign(g, { iterations: nodes.length > 400 ? 300 : 700, getEdgeWeight: 'lw', settings: { ...fs, gravity: 0.6, scalingRatio: 12, barnesHutOptimize: nodes.length > 400, linLogMode: true, outboundAttractionDistribution: true } });
     K.noverlap.assign(g, { maxIterations: 120, settings: { margin: 2, ratio: 1.15 } });
     g.forEachEdge((e, a, s1, t1, sa, ta) => g.mergeEdgeAttributes(e, sa.community === ta.community
       ? { color: hexA(sa.color, 0.5), size: 0.6 + 1.4 * a.weight } : { color: hexA('#9aa1ab', 0.12), size: 0.4 }));
@@ -140,9 +145,8 @@
     const topE = edges.slice().sort((x, y) => y.s - x.s).slice(0, 25);
     const tb = el('table', { class: 'rules' }, el('thead', {}, el('tr', {}, el('th', { text: 'Film' }), el('th', { text: 'Linked to' }), el('th', { text: 'Because' }))));
     const body = el('tbody'); topE.forEach(e => body.append(el('tr', {}, el('td', { text: nodes[e.a].name }), el('td', { text: nodes[e.b].name }), el('td', { text: why(nodes[e.a], nodes[e.b]) })))); tb.append(body);
-    const total = films.filter(f => f.fac).length, drawn = nodes.length + alone;
-    const shown = (total > drawn ? `the ${drawn} films ${who === 'you' ? 'you' : 'they'} rated or liked most` : `all ${drawn} matched films`) + (alone ? ` (${alone} with no strong link to the rest are left out)` : '');
-    host.append(el('p', { class: 'note', text: `Showing ${shown}. Each film is joined to the ${PER_NODE} films it links to most strongly; colours are the clusters those links form, named after what their films share.` }),
+    const shown = `all ${nodes.length + alone} matched films` + (alone ? ` (${alone} with no strong link to the rest are left out)` : '');
+    host.append(el('p', { class: 'note', text: `Showing ${shown}. Bigger dots are films ${who === 'you' ? 'you' : 'they'} rated higher, liked and rewatched more. Each film is joined to the ${PER_NODE} films it links to most strongly; colours are the clusters those links form, named after what their films share.` }),
       legend, wrap, el('details', {}, el('summary', { text: 'Strongest links as a list' }), tb));
 
     // Highlight state shared by hover, clicks, search and the legend
@@ -183,7 +187,7 @@
       const links = g.edges(k).map(e => ({ o: +g.opposite(k, e), s: g.getEdgeAttribute(e, 'weight') })).sort((x, y) => y.s - x.s).slice(0, 3).map(x => `${nodes[x.o].name} (${why(f, nodes[x.o])})`);
       const img = g.getNodeAttribute(k, 'image');
       tip.classList.toggle('withposter', !!img);
-      tip.replaceChildren(...[img ? el('img', { src: img, alt: '', class: 'tipposter' }) : null, el('b', { text: `${f.name}${f.year ? ' (' + f.year + ')' : ''}` }), el('span', { text: `${stars(f.rating)}${f.liked ? ' · liked' : ''}` }),
+      tip.replaceChildren(...[img ? el('img', { src: img, alt: '', class: 'tipposter' }) : null, el('b', { text: `${f.name}${f.year ? ' (' + f.year + ')' : ''}` }), el('span', { text: `${stars(f.rating)}${f.liked ? ' · liked' : ''}${f.rewatches ? ` · rewatched ${f.rewatches}×` : ''}` }),
         el('span', { text: [f.fac.dir.slice(0, 2).join(', '), (f.fac.lang[0] || '').replace(/ language$/, '')].filter(Boolean).join(' · ') }),
         cl && cl.name ? el('span', { class: 'muted', text: 'Cluster: ' + cl.name + (cl.dir && !cl.name.includes(cl.dir) ? ` (incl. ${cl.dir})` : '') }) : null,
         links.length ? el('span', { class: 'muted', text: 'Linked to ' + links.join('; ') }) : null].filter(Boolean));
@@ -229,7 +233,7 @@
       });
       const rest = clusters.filter(c => !c.name).reduce((n, c) => n + c.idx.length, 0);
       if (rest) legend.append(el('li', { class: 'muted' }, el('i', { style: `background:${OTHER}` }), `Smaller clusters (${rest})`));
-      legend.append(el('li', { class: 'muted', text: 'Bigger dot = rated higher · hover or tap a film · click a cluster to isolate it' }));
+      legend.append(el('li', { class: 'muted', text: 'Bigger dot = more stars, liked, rewatched · hover or tap a film · click a cluster to isolate it' }));
     }
     paintLegend();
   }
