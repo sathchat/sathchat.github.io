@@ -3,6 +3,7 @@
    Files you leave unchecked are never opened; inside a zip they are never even decompressed. */
 (function () {
   'use strict';
+  const params = new URLSearchParams(location.search);
   const $ = (s, el = document) => el.querySelector(s);
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -11,6 +12,9 @@
     return n;
   };
   const root = $('#try'); if (!root) return;
+  // Letterboxd only has half stars, so one person's predicted rating is shown in half stars too (Sathvik, Dec 24).
+  // Ranking still uses the exact number. A group's rating is an average of several people, so it keeps its decimal.
+  const halfStars = x => Math.min(5, Math.max(0.5, Math.round(x * 2) / 2)) + '★';
 
   /* ---------- Which files we read ---------- */
   const USED = [
@@ -110,7 +114,7 @@
 
   /* ---------- Step 2: choose files ---------- */
   function showChoices() {
-    const box = $('#choose'); box.replaceChildren(); $('#results').replaceChildren();
+    const box = $('#choose'); box.replaceChildren(); $('#results').replaceChildren(); $('#more').replaceChildren(); $('#details').hidden = true;
     const found = USED.filter(f => sources.has(f.path));
     if (!found.some(f => f.path === 'watched.csv' || f.path === 'ratings.csv')) {
       say('I couldn’t find watched.csv or ratings.csv in what you dropped. Those are the two files this needs.', true); box.hidden = true; return;
@@ -200,7 +204,8 @@
     const data = {};
     for (const p of chosen) data[p] = parseCSV(await sources.get(p)());
     $('#choose').hidden = true;
-    const out = $('#results'); out.replaceChildren();
+    // The page leads with the product: the 12 picks (top), then the network section, then everything else (out).
+    const top = $('#results'), out = $('#more'); top.replaceChildren(); out.replaceChildren();
 
     // Films = union of watched, ratings, likes (keyed by title|year)
     const films = new Map();
@@ -220,9 +225,10 @@
       tile(rated.length ? mean.toFixed(2) + '★' : '–', 'your average'), tile(fmt.format(all.filter(f => f.liked).length), 'liked'));
     const diary = data['diary.csv'];
     if (diary) tiles.append(tile(fmt.format(diary.filter(r => r.Rewatch === 'Yes').length), 'rewatches'));
-    if (runUser) out.append(el('p', { class: 'whoami' }, el('b', { text: '@' + runUser.u }),
+    if (runUser) top.append(el('p', { class: 'whoami' }, el('b', { text: '@' + runUser.u }),
       el('span', { class: 'muted', text: runUser.fromExport ? ' · username from your export' : ' · username typed, unverified' })));
-    out.append(el('h3', { text: 'You, by the numbers' }), tiles);
+    const numbers = el('h3', { text: 'You, by the numbers' });
+    out.append(numbers, tiles);
 
     const grid = el('div', { class: 'two' });
     if (rated.length) {
@@ -236,13 +242,14 @@
       grid.append(el('div', {}, el('h4', { text: 'Diary entries per year' }), bars(Object.keys(py).sort().map(y => ({ k: y, n: py[y] })), { aria: 'Diary entries per year' })));
     }
     out.append(grid);
+    $('#details').hidden = false;
 
     // Wikidata
     const dlg = el('h3', { text: 'Directors, languages and genres' });
     out.append(dlg);
-    if (!(await attach(all, out, 'Matching your films to Wikidata…'))) return;
-    const keep = [...out.childNodes];
-    const checks = renderMinimums(out, all, mean, keep);
+    if (!(await attach(all, top, 'Matching your films to Wikidata…'))) return;
+    const mins = el('div'); out.append(mins);
+    const checks = renderMinimums(mins, all, mean);
     showMine(all);   // your network is drawn as soon as your films are matched; the watchlist can take a while
 
     // Recommendations. Shelf 1: films new to you, from the site's Wikidata catalog (minus everything you've logged or
@@ -250,16 +257,15 @@
     const seenKeys = new Set(films.keys());
     const wl = (data['watchlist.csv'] || []).filter(r => r.Name && !seenKeys.has(`${r.Name}|${r.Year}`))
       .map(r => ({ name: r.Name, year: +r.Year, uri: r['Letterboxd URI'] }));
-    // The 12 go above the minimums readout, since they're what people came for.
-    const head = el('h3', { text: 'Your 12: films new to you', id: 'recs' });
+    const head = el('h3', { text: '12 films to cover your whole taste', id: 'recs' });
     const holder = el('div', { class: 'recwrap' });
     const adult = el('input', { type: 'checkbox', id: 'lb-adult' }); adult.checked = adultOn;
     const adultBox = el('label', { for: 'lb-adult', class: 'adultline' }, adult, el('span', {}, el('b', { text: 'Include adult films (18+). ' }),
-      'Off by default. Only tick this if you’re 18 or older: it lets films Wikidata lists as pornographic into both shelves.'));
+      'Only tick this if you’re 18 or older. It lets in films that Wikidata lists as pornographic.'));
     adult.addEventListener('change', () => { adultOn = adult.checked; if (recState) for (const sh of recState.shelves) renderRecs(sh.holder, sh.cands, all, mean, recState.checks, sh.opts); });
-    out.insertBefore(head, dlg); out.insertBefore(adultBox, dlg); out.insertBefore(holder, dlg);
+    top.append(head, holder, adultBox);
     const wlHead = el('h3', { text: 'From your watchlist' }), wlHolder = el('div', { class: 'recwrap' });
-    if (wl.length) { out.insertBefore(wlHead, dlg); out.insertBefore(wlHolder, dlg); }
+    if (wl.length) { out.insertBefore(wlHead, numbers); out.insertBefore(wlHolder, numbers); }
     recState = { shelves: [], checks };
     let picks = [];
     const cat = await loadCatalog(holder);
@@ -268,12 +274,12 @@
       const wlKeys = new Set(wl.map(f => `${f.name}|${f.year}`));
       // Watchlist films are matched to Wikidata below; until then, drop catalog films by title and year too.
       const cands = cat.filter(c => !seenQ.has(c.qid) && !seenKeys.has(`${c.name}|${c.year}`) && !wlKeys.has(`${c.name}|${c.year}`));
-      const shelf = { holder, cands, nodes: [head, adultBox, holder], opts: { source: 'catalog', total: cat.length } };
+      const shelf = { holder, cands, opts: { source: 'catalog', total: cat.length } };
       recState.shelves.push(shelf);
       picks = renderRecs(holder, cands, all, mean, checks, shelf.opts) || [];
     }
     if (wl.length && (await attach(wl, wlHolder, `Matching ${fmt.format(wl.length)} watchlist films to Wikidata…`))) {
-      const shelf = { holder: wlHolder, cands: wl, nodes: [wlHead, wlHolder], opts: { source: 'watchlist' } };
+      const shelf = { holder: wlHolder, cands: wl, opts: { source: 'watchlist' } };
       recState.shelves.push(shelf);
       renderRecs(wlHolder, wl, all, mean, checks, shelf.opts);
       if (cat && recState.shelves[0].holder === holder) {   // now drop watchlist films from "new to you" by Wikidata ID as well
@@ -282,9 +288,10 @@
         if (s0.cands.length !== before) picks = renderRecs(holder, s0.cands, all, mean, checks, s0.opts) || picks;
       }
     }
-    if (window.LBTop4) top4Panel(out, dlg, all, diary, cat, favUris);
-    if (diary && cat && window.LBBacktest) backtestPanel(out, dlg, all, diary, cat);
-    if (saveReq) await saveUpload(out, saveReq, all, mean, checks, picks, wl);
+    if (window.LBTop4) top4Panel(out, numbers, all, diary, cat, favUris);
+    // Off the public page (Sathvik, Dec 24: too confusing for most people). Open the page with ?backtest to run it.
+    if (params.has('backtest') && diary && cat && window.LBBacktest) backtestPanel(out, numbers, all, diary, cat);
+    if (saveReq) await saveUpload(top, saveReq, all, mean, checks, picks, wl);
   }
 
   /* ---------- Top 4: five ways to pick your four favourites (see top4.js) ---------- */
@@ -312,7 +319,7 @@
       fourPosters(ol);
     };
     for (const m of all4) { const b = el('button', { type: 'button', role: 'tab', 'data-k': m.k, text: m.title }); b.addEventListener('click', () => show(m)); tabs.append(b); }
-    box.append(el('p', { class: 'note', text: 'Your four favourites say a lot, and people choose them for different reasons. Here are five ways to pick four from your own history.' + (r.current ? '' : ' Tick “Profile: favourite films only” when you upload to compare these with the four on your profile.') }), tabs, panel);
+    box.append(el('p', { class: 'note', text: 'People pick their four for different reasons. Here are five ways to do it with the films you’ve logged.' + (r.current ? '' : ' Tick “Profile: username and favourite films only” when you upload to compare these with the four on your profile.') }), tabs, panel);
     out.insertBefore(el('h3', { text: 'Your top 4' }), before); out.insertBefore(box, before);
     show(all4[0]);
   }
@@ -473,14 +480,11 @@
     const K = 5;
     return [...t.values()].map(e => ({ ...e, avg: e.r ? e.sum / e.r : null, score: e.n * Math.pow(((e.sum + K * mean) / (e.r + K)) / (mean || 1), 2) }));
   }
-  function renderMinimums(out, all, mean, keep) {
+  function renderMinimums(out, all, mean) {
     const matched = all.filter(f => f.fac), N = matched.length;
     // Coverage
     const cov = {}; all.forEach(f => { const b = yearsBucket(f.year); cov[b] = cov[b] || { n: 0, m: 0 }; cov[b].n++; if (f.fac) cov[b].m++; });
     const order = ['Before 2000', '2000s', '2010s', '2020–24', '2025–26'].filter(b => cov[b]);
-    out.append(el('p', { class: 'cover' }, el('b', { text: `Matched ${fmt.format(N)} of ${fmt.format(all.length)} films (${pct(N / all.length)}). ` }),
-      'By release years: ' + order.map(b => `${b} ${pct(cov[b].m / cov[b].n)}`).join(' · ') + '. Films that didn’t match still count for your slate; they just can’t count toward a minimum.'));
-
     const dirBar = Math.max(3, Math.ceil(all.length / 200));
     const checks = [
       { dim: 'dir', name: 'Directors', rule: `at least 3 directors you’ve watched ${dirBar}+ films by (the bar rises with how much you’ve logged)`,
@@ -512,6 +516,8 @@
     out.append(el('p', { class: 'note', text: 'Bars show how many of your films fall in each. The order is how often you watch it times how much you like it, squared, so enjoyment counts as much as habit. Genres come from Wikidata, which can list several per film, so shares add up past 100%.' }));
 
     const miss = all.filter(f => !f.fac);
+    out.append(el('p', { class: 'cover' }, el('b', { text: `Matched ${fmt.format(N)} of ${fmt.format(all.length)} films (${pct(N / all.length)}). ` }),
+      'By release years: ' + order.map(b => `${b} ${pct(cov[b].m / cov[b].n)}`).join(' · ') + '. The rest still count in your totals. They just can’t steer your picks.'));
     if (miss.length) {
       const ul = el('ul', { class: 'misses' });
       miss.sort((a, b) => b.year - a.year).forEach(f => ul.append(el('li', {}, el('a', { href: 'https://www.wikidata.org/w/index.php?search=' + encodeURIComponent(f.name), target: '_blank', rel: 'noopener', text: `${f.name} (${f.year})` }))));
@@ -526,22 +532,18 @@
           const ids = [...new Set(all.map(f => cache[`${f.name}|${f.year}`]).filter(Boolean))];
           const fac = await getFacets(ids, onP);
           saveCache(cache);
-          for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
+          for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.qid = q; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
           predV++;
-          const recNodes = recState ? recState.shelves.flatMap(sh => sh.nodes) : [];
-          out.replaceChildren(...keep); const ch = renderMinimums(out, all, mean, keep);
-          if (recState) {
-            const dlg = keep.find(n => n.tagName === 'H3' && n.textContent.startsWith('Directors'));
-            recNodes.forEach(n => out.insertBefore(n, dlg));
-            recState.checks = ch; for (const sh of recState.shelves) renderRecs(sh.holder, sh.cands, all, mean, ch, sh.opts);
-          }
+          out.replaceChildren(); const ch = renderMinimums(out, all, mean);
+          showMine(all);
+          if (recState) { recState.checks = ch; for (const sh of recState.shelves) renderRecs(sh.holder, sh.cands, all, mean, ch, sh.opts); }
         } catch (err) { harder.textContent = 'Wikidata didn’t answer. Try again in a minute.'; harder.disabled = false; }
       });
-      out.append(el('details', { class: 'missbox' }, el('summary', { text: `${fmt.format(miss.length)} films didn’t match` }),
+      out.append(el('details', { class: 'missbox' }, el('summary', { text: `${fmt.format(miss.length)} films we couldn’t find` }),
         el('p', { text: 'Mostly TV, stand-up specials and very new or regional releases. “Search harder” runs a slower full-text search on just these. Anyone can also add a missing film to Wikidata; each link opens a search there.' }), harder, ul));
     }
     const again = el('button', { type: 'button', class: 'btn ghost', text: 'Start over' });
-    again.addEventListener('click', () => { out.replaceChildren(); sources = new Map(); say('Cleared. The only things kept on this device are the Wikidata lookups for each title.'); });
+    again.addEventListener('click', () => { $('#results').replaceChildren(); $('#more').replaceChildren(); $('#details').hidden = true; sources = new Map(); say('Cleared. The only things kept on this device are the Wikidata lookups for each title.'); });
     out.append(again);
     return results;
   }
@@ -553,8 +555,7 @@
   function why(c, top) {
     const t = top[0]; if (!t) return '';
     const how = LBNet.linkWhy(c, t.r);
-    return `Linked to ${t.r.name} (you gave it ${t.r.rating}★)${how ? ': ' + how : ''}.` +
-      (top[1] ? ` Also ${top[1].r.name} (${top[1].r.rating}★).` : '');
+    return `You gave ${t.r.name} ${t.r.rating}★${how ? ` (${how})` : ''}` + (top[1] ? ` and ${top[1].r.name} ${top[1].r.rating}★.` : '.');
   }
   function renderRecs(holder, wl, all, mean, checks, { source = 'watchlist', total = 0 } = {}) {
     holder.replaceChildren();
@@ -589,8 +590,8 @@
       if (!pick) continue;
       // Replace the lowest-ranked pure best match.
       for (let i = slate.length - 1; i >= 0; i--) if (slate[i].kind === 'best') {
-        slate[i] = { f: pick, kind: c.dim, label: `${c.name.replace(/s$/, '')} minimum: ${leader}` };
-        swaps.push(`${c.name.toLowerCase().replace(/s$/, '')} ${leader}`); break;
+        slate[i] = { f: pick, kind: c.dim, label: `For your taste: ${leader}` };
+        swaps.push(leader); break;
       }
     }
     // One lesser-known seat (catalog shelf): if all 12 are well covered on Wikipedia, the best match from the less-covered
@@ -612,13 +613,15 @@
       slate[lo] = { f: up, kind: 'best' }; lifted++;
     }
     const matched = wl.filter(f => f.fac).length;
-    const avgLine = `These 12 average a predicted ${avg().toFixed(2)}★; your median rating is ${median}★` +
-      (lifted ? `, so ${lifted} pick${lifted > 1 ? 's were' : ' was'} swapped for films you’d likely rate higher.` : avg() > median ? '.' : '. Even the films you’d rate highest couldn’t lift the average above it.');
-    holder.append(el('p', { class: 'cover', text: (source === 'catalog'
-      ? `Picked from ${fmt.format(wl.length)} films in the site’s catalog of ${fmt.format(total)} notable films that you haven’t logged or put on your watchlist. `
-      : `Picked from the ${fmt.format(matched)} of your ${fmt.format(wl.length)} unwatched watchlist films that matched Wikidata. `) +
-      (swaps.length ? `Minimum seats used: ${swaps.join(', ')}.` : 'Your best matches already covered every minimum you unlocked, so no seats were swapped.') + ' ' + avgLine +
-      (adultOn ? '' : hidden ? ` ${fmt.format(hidden)} adult film${hidden > 1 ? 's are' : ' is'} hidden.` : '') }));
+    const from = source === 'catalog' ? `Picked from ${fmt.format(wl.length)} films you haven’t logged or put on your watchlist, out of ${fmt.format(total)} in the catalog.`
+      : `Picked from the ${fmt.format(matched)} of your ${fmt.format(wl.length)} unwatched watchlist films I could find on Wikidata.`;
+    const how = [from,
+      swaps.length ? `Your strongest matches alone left out some of what you watch, so these got a seat: ${swaps.join(', ')}.` : 'Your strongest matches already covered everything you watch a lot of, so nothing was swapped in.',
+      `On average you’d give these about ${avg().toFixed(1)}★. Your median rating is ${median}★.` + (lifted ? ` To get above it, ${lifted} pick${lifted > 1 ? 's were' : ' was'} swapped for something you’d likely rate higher.` : ''),
+      !adultOn && hidden ? `${fmt.format(hidden)} adult film${hidden > 1 ? 's are' : ' is'} hidden.` : ''].filter(Boolean).join(' ');
+    holder.append(el('p', { class: 'cover', text: source === 'catalog'
+      ? 'Your strongest matches come first. If they leave out a director, language or genre you watch a lot, the best film from it takes one of the 12 spots.'
+      : 'The same idea, using only films already on your watchlist.' }));
     const ol = el('ol', { class: 'recs' });
     slate.forEach((s, i) => {
       const f = s.f;
@@ -626,9 +629,9 @@
         el('span', { class: 'tag', text: s.kind === 'best' ? `Best match #${pool.indexOf(f) + 1}` : s.label }),
         el('a', { class: 'title', href: f.uri || '#', target: '_blank', rel: 'noopener', text: f.name }),
         el('span', { class: 'yr', text: String(f.year || '') }),
-        el('span', { class: 'pred', title: 'What the network predicts you’d rate it', text: `You’d rate it ~${Math.min(5, Math.max(0.5, f.pred)).toFixed(1)}★` }),
-        el('p', { class: 'why', text: (s.kind === 'best' ? '' : s.kind === 'gem' ? 'Here so the 12 aren’t all big releases: your best match among films with little Wikipedia coverage. '
-          : `Here because ${s.label.split(': ')[1]} is a leader in your history and your top 12 had none. `) + why(f.c, f.top) })));
+        el('span', { class: 'pred', title: 'Predicted from the films you’ve rated, to the nearest half star', text: `You’d give it ${halfStars(f.pred)}` }),
+        el('p', { class: 'why', text: (s.kind === 'best' ? '' : s.kind === 'gem' ? 'Something less famous, so the 12 aren’t all big releases. '
+          : `You watch a lot of ${s.label.split(': ')[1]}, and your strongest matches had none. `) + why(f.c, f.top) })));
     });
     holder.append(ol); addPosters(ol);
     const picks = slate.map(s => ({ name: s.f.name, year: s.f.year, uri: s.f.uri || null, qid: s.f.qid || null, label: s.kind === 'best' ? 'Best match' : s.label }));
@@ -640,9 +643,9 @@
     for (const t of model.table) tbody.append(el('tr', {}, el('th', { scope: 'row', text: t.name[0].toUpperCase() + t.name.slice(1) }),
       el('td', { text: fmt.format(t.pairs) }), el('td', { text: t.gap == null ? '–' : t.gap.toFixed(2) + '★' }), el('td', { text: t.weight.toFixed(2) })));
     tb.append(tbody);
-    holder.append(el('h4', { class: 'mt-m', text: 'How your films link up' }),
+    holder.append(el('details', { class: 'howpicked' }, el('summary', { text: 'How these were picked' }), el('p', { text: how }),
       el('p', { class: 'note', text: 'Every pair of films you rated, and how far apart your two ratings were. A link that comes with smaller gaps than any two films predicts your taste, so it gets more weight. Shared genres, shared topics and close in year count when they’re at least half. Weight is how much smaller the gap is, trusted more when more pairs back it up, and kept close to an equal default until there’s enough evidence (yours is ' + Math.round(model.keep * 100) + '% default, ' + Math.round((1 - model.keep) * 100) + '% learned from your ratings).' }),
-      tb, el('p', { class: 'note', text: 'Version 0: built only from your own history and Wikidata, not yet from other people’s ratings. Titles link to Letterboxd.' }));
+      tb, el('p', { class: 'note', text: 'This only uses your own history and Wikidata so far, not other people’s ratings.' })));
     return picks;
   }
 
@@ -694,8 +697,8 @@
     LBViz.draw(netHost, n.films, { model: n.model, linkBy: linkSel.value, who: n.label, posters: !!(pc && pc.checked) });
   }
   function showMine(all) {
-    if (!netHost || nets.has('me')) return;
-    nets.set('me', { films: all, model: netModel(all), label: 'you' });
+    if (!netHost) return;
+    nets.set('me', { films: all.slice(), model: netModel(all), label: 'you' });
     let o = who.querySelector('option[value="me"]');
     if (!o) { o = el('option', { value: 'me', text: 'You (this upload)' }); who.prepend(o); }
     who.value = 'me'; $('#networks').hidden = false; redraw();
@@ -723,7 +726,7 @@
       LBStore.publicList().then(rows => {
         if (!rows.length) { if (!nets.has('me')) netHost.replaceChildren(el('p', { class: 'note', text: 'No one has shown their network yet. Upload yours above to see it here.' })); }
         for (const r of rows) who.append(el('option', { value: r.username, text: `@${r.username} (${fmt.format(r.films)} films)` }));
-        const want = LBStore.cleanUser(new URLSearchParams(location.search).get('network') || '');
+        const want = LBStore.cleanUser(params.get('network') || '');
         if (!nets.has('me') && rows.length) { who.value = rows.some(r => r.username === want) ? want : rows[0].username; showUser(who.value); }
         $('#networks').hidden = false;
       }).catch(() => { /* list unavailable: the section still works for your own upload */ });
@@ -734,7 +737,8 @@
   /* ---------- Movie night: one slate for several people (?with=a,b) ---------- */
   // Sathvik, Dec 24: a shareable link that builds 12 films for a group from their saved public networks. Only people
   // whose latest upload ticked "Show my network publicly" can be included (that's the data the page may show), and
-  // watchlists stay private, so they're never read here.
+  // watchlists stay private, so they're never read here. Scored as one combined person until there's enough
+  // multi-user data to do better.
   function jointLink(names) { return location.origin + location.pathname + '?with=' + names.join(','); }
   async function jointSlate(names) {
     const box = el('div', { class: 'joint', id: 'joint' });
@@ -756,53 +760,69 @@
     }
     const ok = [];
     for (const p of people) {
-      const watched = p.films.filter(f => f.fac).map(LBNet.prep), rated = watched.filter(f => f.rating > 0);
+      const rated = p.films.filter(f => f.fac && f.rating > 0).length;
       let note;
       if (!p.films.length) note = 'no public network saved. Ask them to upload with “Show my network publicly” ticked.';
-      else if (rated.length < 20) note = `only ${rated.length} rated films matched, so they're left out (20 needed).`;
-      else {
-        const stars = rated.map(f => f.rating).sort((a, b) => a - b);
-        const mean = stars.reduce((t, x) => t + x, 0) / stars.length;
-        const median = stars.length % 2 ? stars[stars.length >> 1] : (stars[stars.length / 2 - 1] + stars[stars.length / 2]) / 2;
-        ok.push({ ...p, watched, model: LBNet.learn(rated), mean, median });
-        note = `${fmt.format(p.films.length)} films · median ${median}★`;
-      }
+      else { ok.push(p); note = `${fmt.format(p.films.length)} films, ${fmt.format(rated)} rated`; }
       whoList.append(el('li', {}, el('b', { text: '@' + p.u }), ' ', el('span', { text: note }),
         p.films.length ? el('span', { class: 'muted', text: p.source === 'export' ? ' · username from their export' : ' · username typed, unverified' }) : null));
     }
     if (ok.length < 2) { prog.textContent = 'A movie night needs at least two people with public networks.'; return; }
     const cat = await loadCatalog(box);
     if (!cat) { prog.remove(); return; }
-    const seenQ = new Set(ok.flatMap(p => p.films.map(f => f.qid)).filter(Boolean));
-    const seenK = new Set(ok.flatMap(p => p.films.map(f => `${f.name}|${f.year}`)));
+    // The group as one person (Sathvik, Dec 24: "the best workaround till we have multiple people's data"). Every
+    // member's films go into one history; a film two of you rated gets the average of your stars. The network then
+    // learns one set of link weights from that history and ranks the catalog exactly as it would for one person.
+    const merged = new Map();
+    for (const p of ok) for (const f of p.films) {
+      const k = f.qid || `${f.name}|${f.year}`;
+      const m = merged.get(k) || { name: f.name, year: f.year, qid: f.qid, fac: f.fac, stars: [], who: [], liked: false };
+      if (f.rating > 0) { m.stars.push(f.rating); m.who.push(p.u); }
+      m.liked = m.liked || !!f.liked; merged.set(k, m);
+    }
+    const group = [...merged.values()].map(m => ({ ...m, rating: m.stars.length ? m.stars.reduce((t, x) => t + x, 0) / m.stars.length : 0 }));
+    const gw = group.filter(f => f.fac).map(LBNet.prep), gr = gw.filter(f => f.rating > 0);
+    const gstars = gr.map(f => f.rating).sort((a, b) => a - b);
+    const gmean = gstars.reduce((t, x) => t + x, 0) / gstars.length;
+    const gmedian = gstars.length % 2 ? gstars[gstars.length >> 1] : (gstars[gstars.length / 2 - 1] + gstars[gstars.length / 2]) / 2;
+    if (gr.length < 20) { prog.textContent = `Together you have ${gr.length} rated films that matched Wikidata; the network needs at least 20.`; return; }
+    const model = LBNet.learn(gr);
+    const shared = group.filter(f => f.stars.length > 1).length;
+    const seenQ = new Set(group.map(f => f.qid).filter(Boolean));
+    const seenK = new Set(group.map(f => `${f.name}|${f.year}`));
     const cands = cat.filter(c => !seenQ.has(c.qid) && !seenK.has(`${c.name}|${c.year}`) && !isAdult(c));
     const pool = [];
     for (let i = 0; i < cands.length; i++) {
-      if (i % 400 === 0) { prog.textContent = `Scoring ${fmt.format(cands.length)} films for ${ok.length} people… ${Math.round(i / cands.length * 100)}%`; await new Promise(r => setTimeout(r)); }
-      const f = cands[i], c = LBNet.prep(f);
-      const per = ok.map(p => { const r = LBNet.predict(c, p.watched, p.model, p.mean); return { ...r, t: r.dev + 0.1 * Math.log1p(r.habit), happy: r.pred > p.median }; });
+      if (i % 600 === 0) { prog.textContent = `Scoring ${fmt.format(cands.length)} films for the group… ${Math.round(i / cands.length * 100)}%`; await new Promise(r => setTimeout(r)); }
+      const f = cands[i], c = LBNet.prep(f), r = LBNet.predict(c, gw, model, gmean);
       const crit = f.crit != null ? f.crit : CRIT_MID;
-      pool.push({ f, c, per, happy: per.every(x => x.happy), total: per.reduce((t, x) => t + x.t, 0) / per.length + CRIT_W * (crit - CRIT_MID) });
+      pool.push({ f, c, ...r, total: r.dev + 0.1 * Math.log1p(r.habit) + CRIT_W * (crit - CRIT_MID) });
     }
     pool.sort((a, b) => b.total - a.total);
-    // Each person's predicted rating should clear their own median, so nobody sits through the night's weakest pick.
-    const slate = pool.filter(x => x.happy).slice(0, 12);
-    const nHappy = slate.length;
-    for (const x of pool) { if (slate.length >= 12) break; if (!slate.includes(x)) slate.push(x); }
-    prog.replaceChildren(el('span', { text: `Picked from ${fmt.format(cands.length)} catalog films none of you has logged, ranked by how well each matches all of you on average. ` +
-      (nHappy === 12 ? 'Every pick is predicted above each person’s median rating.' : `${nHappy} of 12 are predicted above everyone’s median; the rest are the next best overall.`) +
+    // Same rule as for one person: the 12 must average a predicted rating above the group's median.
+    const slate = pool.slice(0, 12), avg = () => slate.reduce((t, x) => t + x.pred, 0) / slate.length;
+    let lifted = 0;
+    for (let guard = 0; guard < 12 && avg() <= gmedian; guard++) {
+      let lo = 0; slate.forEach((x, i) => { if (x.pred < slate[lo].pred) lo = i; });
+      const up = pool.slice(0, 300).filter(x => !slate.includes(x)).sort((a, b) => b.pred - a.pred)[0];
+      if (!up || up.pred <= slate[lo].pred) break;
+      slate[lo] = up; lifted++;
+    }
+    prog.replaceChildren(el('span', { text: `For now the group counts as one person: all ${fmt.format(group.length)} of your films in one history (${fmt.format(shared)} rated by more than one of you, averaged), so one network learns the group’s taste. ` +
+      `Picked from ${fmt.format(cands.length)} catalog films none of you has logged. These 12 average a predicted ${avg().toFixed(2)}★ against the group’s median of ${+gmedian.toFixed(2)}★` +
+      (lifted ? `, after ${lifted} swap${lifted > 1 ? 's' : ''} for films the group would likely rate higher.` : '.') +
       ' Watchlists stay private, so a film someone already plans to watch can still show up. Adult films are left out.' }));
     prog.classList.add('cover');
     const ol = el('ol', { class: 'recs' });
-    slate.forEach((x, i) => {
+    slate.forEach(x => {
       const f = x.f;
-      const likes = ok.map((p, k) => { const t = x.per[k].top[0]; return t ? `@${p.u} gave ${t.r.name} ${t.r.rating}★` : null; }).filter(Boolean);
+      const why = x.top.slice(0, 2).map(t => `${t.r.name} (${t.r.who.map(u => '@' + u).join(' & ')}: ${+t.r.rating.toFixed(1)}★)`);
       ol.append(el('li', { class: 'rec', 'data-qid': f.qid || '' },
-        el('span', { class: 'tag', text: `Group pick #${i + 1}` }),
+        el('span', { class: 'tag', text: `Group pick #${pool.indexOf(x) + 1}` }),
         el('a', { class: 'title', href: f.uri || '#', target: '_blank', rel: 'noopener', text: f.name }),
         el('span', { class: 'yr', text: String(f.year || '') }),
-        el('span', { class: 'pred', title: 'What the network predicts each of you would rate it', text: ok.map((p, k) => `@${p.u} ~${Math.min(5, Math.max(0.5, x.per[k].pred)).toFixed(1)}★`).join(' · ') }),
-        el('p', { class: 'why', text: likes.join(' · ') })));
+        el('span', { class: 'pred', title: 'What the network predicts the group would rate it', text: `Group would rate it ~${Math.min(5, Math.max(0.5, x.pred)).toFixed(1)}★` }),
+        el('p', { class: 'why', text: why.length ? 'Linked to ' + why.join(', ') + '.' : '' })));
     });
     box.append(ol); addPosters(ol);
     box.append(el('p', { class: 'note' }, 'Share this page’s link to show the same 12. Add a name after a comma to bring someone else in: ',
@@ -816,7 +836,7 @@
     else $('#joint-users').setCustomValidity('Add at least two usernames'), jf.reportValidity(), setTimeout(() => $('#joint-users').setCustomValidity(''), 2000);
   });
   {
-    const raw = new URLSearchParams(location.search).get('with');
+    const raw = params.get('with');
     if (raw && window.LBStore && LBStore.on() && window.LBNet) {
       const names = [...new Set(raw.split(/[\s,+&]+/).map(LBStore.cleanUser).filter(LBStore.validUser))].slice(0, 6);
       if (names.length >= 2) jointSlate(names).catch(err => say('Movie night didn’t load right now (' + err.message + ').', true));
@@ -852,7 +872,7 @@
       } catch (err) { res.textContent = 'Lookup didn’t work right now (' + err.message + ').'; }
     });
   }
-  const del = new URLSearchParams(location.search).get('delete');
+  const del = params.get('delete');
   if (del && window.LBStore && LBStore.on()) {
     const [id, c] = del.split('.');
     const btn = el('button', { type: 'button', class: 'btn', text: 'Delete my saved upload' });
@@ -864,5 +884,5 @@
     root.prepend(el('div', { class: 'saved' }, el('p', { text: 'You opened a private delete link.' }), btn));
   }
 
-  $('#forget').addEventListener('click', () => { localStorage.removeItem(CK); localStorage.removeItem(FK); say('Forgot the saved matches on this device.'); });
+  $('#forget').addEventListener('click', () => { [CK, FK, 'lbx-tmdbid-v1', 'lbx-enwiki-v1'].forEach(k => localStorage.removeItem(k)); say('Forgot the saved matches on this device.'); });
 })();
