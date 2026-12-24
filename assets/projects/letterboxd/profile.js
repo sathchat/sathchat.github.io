@@ -212,25 +212,49 @@
     const checks = renderMinimums(out, all, mean, keep);
     showMine(all);   // your network is drawn as soon as your films are matched; the watchlist can take a while
 
-    // Recommendations from the watchlist
+    // Recommendations. Shelf 1: films new to you, from the site's Wikidata catalog (minus everything you've logged or
+    // put on your watchlist). Shelf 2: your watchlist, ranked the same way.
     const seenKeys = new Set(films.keys());
     const wl = (data['watchlist.csv'] || []).filter(r => r.Name && !seenKeys.has(`${r.Name}|${r.Year}`))
       .map(r => ({ name: r.Name, year: +r.Year, uri: r['Letterboxd URI'] }));
-    if (!wl.length) return;
     // The 12 go above the minimums readout, since they're what people came for.
-    const head = el('h3', { text: 'Your 12: what to watch next from your watchlist', id: 'recs' });
+    const head = el('h3', { text: 'Your 12: films new to you', id: 'recs' });
     const holder = el('div', { class: 'recwrap' });
     out.insertBefore(head, dlg); out.insertBefore(holder, dlg);
-    recState = { wl, holder };
-    if (!(await attach(wl, holder, `Matching ${fmt.format(wl.length)} watchlist films to Wikidata…`))) return;
-    const picks = renderRecs(holder, wl, all, mean, checks);
-    if (saveReq) await saveUpload(out, saveReq, all, mean, checks, picks);
+    const wlHead = el('h3', { text: 'From your watchlist' }), wlHolder = el('div', { class: 'recwrap' });
+    if (wl.length) { out.insertBefore(wlHead, dlg); out.insertBefore(wlHolder, dlg); }
+    recState = { shelves: [] };
+    let picks = [];
+    const cat = await loadCatalog(holder);
+    if (cat) {
+      const seenQ = new Set(all.map(f => f.qid).filter(Boolean));
+      const wlKeys = new Set(wl.map(f => `${f.name}|${f.year}`));
+      // Watchlist films are matched to Wikidata below; until then, drop catalog films by title and year too.
+      const cands = cat.filter(c => !seenQ.has(c.qid) && !seenKeys.has(`${c.name}|${c.year}`) && !wlKeys.has(`${c.name}|${c.year}`));
+      const shelf = { holder, cands, opts: { source: 'catalog', total: cat.length } };
+      recState.shelves.push(shelf);
+      picks = renderRecs(holder, cands, all, mean, checks, shelf.opts) || [];
+    }
+    if (wl.length && (await attach(wl, wlHolder, `Matching ${fmt.format(wl.length)} watchlist films to Wikidata…`))) {
+      const shelf = { holder: wlHolder, cands: wl, opts: { source: 'watchlist' } };
+      recState.shelves.push(shelf);
+      renderRecs(wlHolder, wl, all, mean, checks, shelf.opts);
+      if (cat && recState.shelves[0].holder === holder) {   // now drop watchlist films from "new to you" by Wikidata ID as well
+        const wq = new Set(wl.map(f => f.qid).filter(Boolean)), s0 = recState.shelves[0];
+        const before = s0.cands.length; s0.cands = s0.cands.filter(c => !wq.has(c.qid));
+        if (s0.cands.length !== before) picks = renderRecs(holder, s0.cands, all, mean, checks, s0.opts) || picks;
+      }
+    }
+    if (saveReq) await saveUpload(out, saveReq, all, mean, checks, picks, wl);
   }
 
-  async function saveUpload(out, { u: username, pub }, all, mean, checks, picks) {
+  async function saveUpload(out, { u: username, pub }, all, mean, checks, picks, wl = []) {
     const box = el('div', { class: 'saved', role: 'status' }, el('p', { text: 'Saving…' }));
     out.prepend(box);
     const films = all.map(f => ({ name: f.name, year: f.year, qid: f.qid || null, rating: f.rating || null, liked: !!f.liked }));
+    // Watchlist films help the catalog find indie and new films early. Private: never shown in lookups or public
+    // networks (public_network() strips them). Off until that database function is updated (config.saveWatchlist).
+    if ((window.LB_CONFIG || {}).saveWatchlist) for (const f of wl) films.push({ name: f.name, year: f.year, qid: f.qid || null, watchlist: true });
     const rated = all.filter(f => f.rating > 0);
     const summary = { films: all.length, rated: rated.length, mean: +mean.toFixed(2), liked: all.filter(f => f.liked).length,
       matched: all.filter(f => f.fac).length, leaders: Object.fromEntries(checks.map(c => [c.dim, c.ok ? c.order.slice(0, 3) : []])), picks: picks || [] };
@@ -241,7 +265,8 @@
         el('p', {}, el('input', { type: 'text', readonly: '', value: r.link, class: 'dellink', 'aria-label': 'Private delete link' })));
     } catch (err) { box.replaceChildren(el('p', { text: 'Couldn’t save right now (' + err.message + '). Your results above are unaffected.' })); }
   }
-  let recState = null, saveReq = null;
+  let recState = null, saveReq = null, predV = 0;
+  const predCache = new WeakMap();
   const PUBLIC_DEFAULT = true;
 
   // Match films to Wikidata and attach director/language/genre/country (cached on this device). Shows progress in `where`.
@@ -328,12 +353,13 @@
           const fac = await getFacets(ids, onP);
           saveCache(cache);
           for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
-          const recNodes = recState ? [recState.holder.previousSibling, recState.holder] : [];
+          predV++;
+          const recNodes = recState ? recState.shelves.flatMap(sh => [sh.holder.previousSibling, sh.holder]) : [];
           out.replaceChildren(...keep); const ch = renderMinimums(out, all, mean, keep);
-          if (recState && recState.wl.some(f => 'fac' in f)) {
+          if (recState) {
             const dlg = keep.find(n => n.tagName === 'H3' && n.textContent.startsWith('Directors'));
             recNodes.forEach(n => out.insertBefore(n, dlg));
-            renderRecs(recState.holder, recState.wl, all, mean, ch);
+            for (const sh of recState.shelves) renderRecs(sh.holder, sh.cands, all, mean, ch, sh.opts);
           }
         } catch (err) { harder.textContent = 'Wikidata didn’t answer. Try again in a minute.'; harder.disabled = false; }
       });
@@ -356,14 +382,19 @@
     return `Linked to ${t.r.name} (you gave it ${t.r.rating}★)${how ? ': ' + how : ''}.` +
       (top[1] ? ` Also ${top[1].r.name} (${top[1].r.rating}★).` : '');
   }
-  function renderRecs(holder, wl, all, mean, checks) {
+  function renderRecs(holder, wl, all, mean, checks, { source = 'watchlist', total = 0 } = {}) {
     holder.replaceChildren();
     const watched = all.filter(f => f.fac).map(LBNet.prep), rated = watched.filter(f => f.rating > 0);
     if (rated.length < 20) { holder.append(el('p', { text: 'Rate at least 20 films on Letterboxd (and include ratings.csv) so the network has something to learn from.' })); return; }
     const model = LBNet.learn(rated);
-    const pool = wl.filter(f => f.fac).map(f => { const c = LBNet.prep(f); const p = LBNet.predict(c, watched, model, mean); return { ...f, c, ...p, total: p.dev + 0.1 * Math.log1p(p.habit) }; })
+    // Scoring the whole catalog takes a few seconds, so each film's score is kept until your history changes.
+    const pool = wl.filter(f => f.fac).map(f => { let r = predCache.get(f); if (!r || r.v !== predV) { const c = LBNet.prep(f); const p = LBNet.predict(c, watched, model, mean); r = { v: predV, c, p }; predCache.set(f, r); }
+      // Your links say what you'd like; critics' scores (when Wikidata has one) say whether it's any good. Without the
+      // second, a weak 90s comedy that shares a decade and a genre with films you rated highly would top the list.
+      const crit = f.crit != null ? f.crit : CRIT.has(f.qid) ? CRIT.get(f.qid) / 100 : null;
+      return { ...f, c: r.c, ...r.p, crit, total: r.p.dev + 0.1 * Math.log1p(r.p.habit) + CRIT_W * ((crit == null ? CRIT_MID : crit) - CRIT_MID) }; })
       .sort((a, b) => b.total - a.total);
-    if (pool.length < 12) { holder.append(el('p', { text: 'Not enough of your watchlist matched Wikidata to pick 12 yet.' })); return; }
+    if (pool.length < 12) { holder.append(el('p', { text: source === 'catalog' ? 'Not enough catalog films left to pick 12.' : 'Not enough of your watchlist matched Wikidata to pick 12 yet.' })); return; }
     const slate = pool.slice(0, 12).map(f => ({ f, kind: 'best' }));
     const has = (f, dim, v) => f.fac[dim].some(x => clean(dim, x) === v);
     const swaps = [];
@@ -381,8 +412,16 @@
         swaps.push(`${c.name.toLowerCase().replace(/s$/, '')} ${leader}`); break;
       }
     }
+    // One lesser-known seat (catalog shelf): if all 12 are well covered on Wikipedia, the best match from the less-covered
+    // half of the catalog replaces the lowest pure pick, so big releases can't crowd out everything else.
+    if (source === 'catalog' && !slate.some(s => s.f.known >= 0.5)) {
+      const inSlate = new Set(slate.map(s => s.f)), gem = pool.find(f => f.known >= 0.5 && !inSlate.has(f));
+      if (gem) for (let i = slate.length - 1; i >= 0; i--) if (slate[i].kind === 'best') { slate[i] = { f: gem, kind: 'gem', label: 'Lesser-known pick' }; swaps.push('a lesser-known pick'); break; }
+    }
     const matched = wl.filter(f => f.fac).length;
-    holder.append(el('p', { class: 'cover', text: `Picked from the ${fmt.format(matched)} of your ${fmt.format(wl.length)} unwatched watchlist films that matched Wikidata. ` +
+    holder.append(el('p', { class: 'cover', text: (source === 'catalog'
+      ? `Picked from ${fmt.format(wl.length)} films in the site’s catalog of ${fmt.format(total)} notable films that you haven’t logged or put on your watchlist. `
+      : `Picked from the ${fmt.format(matched)} of your ${fmt.format(wl.length)} unwatched watchlist films that matched Wikidata. `) +
       (swaps.length ? `Minimum seats used: ${swaps.join(', ')}.` : 'Your best matches already covered every minimum you unlocked, so no seats were swapped.') }));
     const ol = el('ol', { class: 'recs' });
     slate.forEach((s, i) => {
@@ -391,7 +430,8 @@
         el('span', { class: 'tag', text: s.kind === 'best' ? `Best match #${pool.indexOf(f) + 1}` : s.label }),
         el('a', { class: 'title', href: f.uri || '#', target: '_blank', rel: 'noopener', text: f.name }),
         el('span', { class: 'yr', text: String(f.year || '') }),
-        el('p', { class: 'why', text: (s.kind === 'best' ? '' : `Here because ${s.label.split(': ')[1]} is a leader in your history and your top 12 had none. `) + why(f.c, f.top) })));
+        el('p', { class: 'why', text: (s.kind === 'best' ? '' : s.kind === 'gem' ? 'Here so the 12 aren’t all big releases: your best match among films with little Wikipedia coverage. '
+          : `Here because ${s.label.split(': ')[1]} is a leader in your history and your top 12 had none. `) + why(f.c, f.top) })));
     });
     holder.append(ol); addPosters(ol);
     const picks = slate.map(s => ({ name: s.f.name, year: s.f.year, uri: s.f.uri || null, qid: s.f.qid || null, label: s.kind === 'best' ? 'Best match' : s.label }));
@@ -404,9 +444,24 @@
       el('td', { text: fmt.format(t.pairs) }), el('td', { text: t.gap == null ? '–' : t.gap.toFixed(2) + '★' }), el('td', { text: t.weight.toFixed(2) })));
     tb.append(tbody);
     holder.append(el('h4', { class: 'mt-m', text: 'How your films link up' }),
-      el('p', { class: 'note', text: 'Every pair of films you rated, and how far apart your two ratings were. A link that comes with smaller gaps than any two films predicts your taste, so it gets more weight. Shared genres, shared topics and close in year count when they’re at least half. Weight is how much smaller the gap is, trusted more when more pairs back it up.' }),
+      el('p', { class: 'note', text: 'Every pair of films you rated, and how far apart your two ratings were. A link that comes with smaller gaps than any two films predicts your taste, so it gets more weight. Shared genres, shared topics and close in year count when they’re at least half. Weight is how much smaller the gap is, trusted more when more pairs back it up, and kept close to an equal default until there’s enough evidence (yours is ' + Math.round(model.keep * 100) + '% default, ' + Math.round((1 - model.keep) * 100) + '% learned from your ratings).' }),
       tb, el('p', { class: 'note', text: 'Version 0: built only from your own history and Wikidata, not yet from other people’s ratings. Titles link to Letterboxd.' }));
     return picks;
+  }
+
+  /* ---------- Catalog of notable films (built from Wikidata by tools/build-catalog.cjs) ---------- */
+  let catalogP = null;
+  const CRIT = new Map(), CRIT_W = 1, CRIT_MID = 0.55;   // a film with no score counts as middling
+  function loadCatalog(where) {
+    const prog = el('p', { class: 'note', text: 'Loading the film catalog…' }); where.append(prog);
+    catalogP = catalogP || fetch('../../assets/projects/letterboxd/catalog.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(c => {
+      const pick = (dim, ix) => (ix || []).map(i => c.dict[dim][i]);
+      // Films are stored most-covered first, so position = how well known a film is (0 = most, 1 = least).
+      // crit: critics' score 0–1 (Metacritic and Rotten Tomatoes, as recorded on Wikidata), null when there's none.
+      return c.films.map(([qid, name, year, lb, dir, lang, gen, cty, top, q], i, arr) => (q >= 0 && CRIT.set(qid, q), { qid, name, year, known: i / arr.length, crit: q >= 0 ? q / 100 : null, uri: lb ? `https://letterboxd.com/film/${lb}/` : `https://letterboxd.com/search/films/${encodeURIComponent(name)}/`,
+        fac: { dir: pick('dir', dir), lang: pick('lang', lang), gen: pick('gen', gen), cty: pick('cty', cty), top: pick('top', top) } }));
+    });
+    return catalogP.then(c => { prog.remove(); return c; }, err => { prog.textContent = 'The film catalog didn’t load (' + err.message + ').'; catalogP = null; return null; });
   }
 
   // Director/language/genre lookups are cached per Wikidata item, so a repeat visit makes no requests at all.
@@ -452,7 +507,7 @@
     if (nets.has(u)) { redraw(); return; }
     netHost.replaceChildren(el('p', { class: 'note', text: `Loading @${u}’s network…` }));
     try {
-      const films = await LBStore.network(u);
+      const films = ((await LBStore.network(u)) || []).filter(f => !f.watchlist);   // belt and braces: the database strips these too
       if (!films || !films.length) { netHost.replaceChildren(el('p', { class: 'note', text: `@${u} hasn’t chosen to show a network.` })); return; }
       const ids = [...new Set(films.map(f => f.qid).filter(Boolean))];
       const prog = el('p', { class: 'note', text: 'Looking up directors, languages and genres…' }); netHost.replaceChildren(prog);

@@ -77,3 +77,15 @@ revoke all on function public.public_profiles() from public;
 revoke all on function public.public_network(text) from public;
 grant execute on function public.public_profiles() to anon;
 grant execute on function public.public_network(text) to anon;
+
+-- Watchlists (added Dec 21 2026): uploads may include watchlist films as {name, year, qid, watchlist: true}.
+-- They're private training data: public networks never show them.
+create or replace function public.public_network(p_username text)
+returns jsonb
+language sql security definer set search_path = public as $$
+  select coalesce(jsonb_agg(e), '[]'::jsonb) from (
+    select l.films from (select films, show_public from lb_uploads
+                         where username = lower(p_username) order by created_at desc limit 1) l
+    where l.show_public) t, jsonb_array_elements(t.films) e
+  where coalesce((e->>'watchlist')::boolean, false) = false;
+$$;

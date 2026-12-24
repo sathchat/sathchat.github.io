@@ -25,6 +25,9 @@
   // A link's weight = how much smaller your rating gap is for pairs with that link than for any two films,
   // trusted in proportion to how many pairs back it up (38 pairs is a hint; 3,000 is evidence).
   const TRUST = 50;
+  // The default every link starts from (equal, on the scale learned weights usually land on) and how many rated
+  // films it counts as. Raise PRIOR_N to keep weights lighter for longer.
+  const PRIOR = { dir: 0.05, lang: 0.05, cty: 0.05, gen: 0.05, top: 0.05, yr: 0.05 }, PRIOR_N = 300;
   function learn(rated) {
     const sums = FEATURES.map(() => ({ on: 0, gap: 0 }));
     let all = 0, gapAll = 0;
@@ -34,12 +37,17 @@
       for (let k = 0; k < x.length; k++) if (x[k] >= 0.5) { sums[k].on++; sums[k].gap += g; }
     }
     const base = all ? gapAll / all : 0, w = {}, table = [];
+    // Light weights (Sathvik, Dec 21): until there's a lot of evidence, every kind of link starts at the same default
+    // weight, and a person's ratings only pull a weight away from it in proportion to how many films back it up.
+    // With 50 rated films the default still carries ~86%; with 300, half; with 1,000, ~23%.
+    const n = rated.length, keep = PRIOR_N / (n + PRIOR_N);
     FEATURES.forEach((f, k) => {
       const gap = sums[k].on ? sums[k].gap / sums[k].on : null;
-      w[f] = gap == null ? 0 : Math.max(0, base - gap) * sums[k].on / (sums[k].on + TRUST);
-      table.push({ f, name: NAMES[f], pairs: sums[k].on, gap, weight: w[f] });
+      const learned = gap == null ? 0 : Math.max(0, base - gap) * sums[k].on / (sums[k].on + TRUST);
+      w[f] = keep * PRIOR[f] + (1 - keep) * learned;
+      table.push({ f, name: NAMES[f], pairs: sums[k].on, gap, learned, weight: w[f] });
     });
-    return { w, base, pairs: all, table };
+    return { w, base, pairs: all, table, keep };
   }
 
   const sim = (a, b, w) => { const x = features(a, b); let s = 0; FEATURES.forEach((f, k) => { s += w[f] * x[k]; }); return s; };

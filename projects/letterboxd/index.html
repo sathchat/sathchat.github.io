@@ -160,7 +160,7 @@
 </div>
 <ol class="ladder">
 <li><div><strong>Your own Letterboxd export</strong><p>Letterboxd lets every member download their ratings as CSV. Uploading yours is consent by design, needs no scraping, and can’t be broken by site changes. This is the main path.</p></div><span class="tag yes">Primary</span></li>
-<li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors. Public domain (CC0). Your export only has titles and years, so each film is matched by title: exact first, then spelling variants (long vowels and the many ways a Telugu, Hindi or Japanese title gets romanized, like <em>Bāhubali</em> and <em>Baahubali</em>), then fuzzy search, with the year and film type checked. On my own 981 films that matches 93%.</p></div><span class="tag yes">Primary</span></li>
+<li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors. Public domain (CC0). Your export only has titles and years, so each film is matched by title: exact first, then spelling variants (long vowels and the many ways a Telugu, Hindi or Japanese title gets romanized, like <em>Bāhubali</em> and <em>Baahubali</em>), then fuzzy search, with the year and film type checked. On my own 981 films that matches 93%. Wikidata also supplies the catalog the “New to you” shelf picks from: about 23,000 films, the ones most covered across Wikipedias each year plus the top films per language per decade, so Telugu or Korean cinema isn’t crowded out by Hollywood. Wikipedia coverage still favours big releases, so every 12 also gets one lesser-known pick. Where Wikidata records a critics’ score (Metacritic or Rotten Tomatoes), it nudges the ranking, so a film has to suit you and be well regarded; films with no score count as middling.</p></div><span class="tag yes">Primary</span></li>
 <li><div><strong>Official Letterboxd API</strong><p>Their API page says they aren’t granting access to recommendation or personal projects right now. I’m not asking until there’s a finished product worth showing them.</p></div><span class="tag wait">Not yet</span></li>
 <li><div><strong>Archived research datasets</strong><p>Published ratings datasets (Kaggle, Hugging Face). Dropped: Letterboxd exports from people who choose to share, plus Wikidata, cover what this project needs.</p></div><span class="tag no">Not used</span></li>
 <li><div><strong>TMDB</strong><p>The obvious film database, but its API terms don’t allow its data in machine-learning applications, and a recommender is one. So TMDB is used for one thing only: showing posters. Your browser fetches a film’s poster when it’s on screen; posters and TMDB data are never saved, uploaded, or used by the recommender. Each film’s TMDB ID comes from Wikidata, so no TMDB search is needed.</p></div><span class="tag yes">Posters only</span></li>
@@ -214,6 +214,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-21">Dec 21, 2026</time><span>Recommendations now go beyond your watchlist: “Your 12” picks from a catalog of about 23,000 films you haven’t logged, with one lesser-known seat and a nudge from critics’ scores; your watchlist gets its own shelf. Link weights start equal and only move as far as your ratings justify, which also predicts held-out ratings slightly better (0.91★ error vs 0.92★).</span></li>
 <li><time datetime="2026-12-21">Dec 21, 2026</time><span>Posters: TMDB allowed for display only (never stored or used for training). Posters on your 12 picks, saved-profile lookups, hover cards and as the dots of the network.</span></li>
 <li><time datetime="2026-12-21">Dec 21, 2026</time><span>Film networks redrawn with sigma.js: clusters found by community detection and named after what their films share, curved links, a dark stage, search, zoom, and click a cluster to isolate it.</span></li>
 <li><time datetime="2026-12-20">Dec 20, 2026</time><span>Film networks: a picture of each person’s films and how they link, with a switcher for everyone who shows theirs publicly (a second box, checked by default, explained under Data and consent).</span></li>
@@ -225,7 +226,7 @@
 <li><time datetime="2026-12-05">Dec 5, 2026</time><span>Project page live. Read Letterboxd’s terms and API policy; decided on an upload-first, consent-only data plan. Daily palette and the dots art shipped.</span></li>
 </ul>
 <div class="prose mt-m">
-<p><strong>Next:</strong> a view of how your film network grew over time, and training on everyone’s saved uploads.</p>
+<p><strong>Next:</strong> a backtest of how well the recommender would have predicted what you watched and enjoyed later, then training on everyone’s saved uploads.</p>
 </div>
 </section>
 
