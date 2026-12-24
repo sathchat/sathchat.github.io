@@ -884,5 +884,5 @@
     root.prepend(el('div', { class: 'saved' }, el('p', { text: 'You opened a private delete link.' }), btn));
   }
 
-  $('#forget').addEventListener('click', () => { [CK, FK, 'lbx-tmdbid-v1', 'lbx-enwiki-v1'].forEach(k => localStorage.removeItem(k)); say('Forgot the saved matches on this device.'); });
+  $('#forget').addEventListener('click', () => { [CK, FK, 'lbx-tmdbid-v2', 'lbx-enwiki-v1'].forEach(k => localStorage.removeItem(k)); say('Forgot the saved matches on this device.'); });
 })();

@@ -164,13 +164,12 @@
 .netbar { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 14px 0 8px; font-size: 14px; }
 .netbar label { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
 .netbar select { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); max-width: 260px; }
-/* Edge to edge and as tall as the window under the header. clip (not hidden) keeps the sticky header working. */
-[data-theme="letterboxd"] body { overflow-x: clip; }
-.netwrap { position: relative; width: 100vw; margin-left: calc(50% - 50vw); height: calc(100vh - 64px); height: calc(100svh - 64px); min-height: 420px; overflow: hidden; color-scheme: dark;
+/* In the page's column with rounded corners. Edge to edge looked bad (Sathvik, Dec 24); full screen is a button. */
+.netwrap { position: relative; height: min(640px, 78vh); min-height: 420px; border-radius: 14px; overflow: hidden; color-scheme: dark;
   background: radial-gradient(ellipse at 50% 40%, #1c2027 0%, #121418 65%, #0d0f12 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }
 .netstage { position: absolute; inset: 0; }
-.netwrap:fullscreen { width: 100%; height: 100%; margin: 0; }
-.netwrap.full { position: fixed; inset: 0; z-index: 100; width: auto; height: auto; margin: 0; }
+.netwrap:fullscreen { width: 100%; height: 100%; border-radius: 0; }
+.netwrap.full { position: fixed; inset: 0; z-index: 100; height: auto; border-radius: 0; }
 .netfull { overflow: hidden; }
 .nettools { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
 .nettools > * { pointer-events: auto; }
@@ -188,9 +187,7 @@
 .nettip .syn:empty { display: none; }
 .nettip a { color: #9cc7ff; }
 #networks details { margin-top: 10px; font-size: 14px; }
-@media (max-width: 560px) { .netfind { width: 140px; }
-  /* leave page to grab above and below the picture, since dragging inside it moves the picture */
-  .netwrap:not(.full):not(:fullscreen) { height: 72vh; height: 72svh; } }
+@media (max-width: 560px) { .netfind { width: 140px; } }
 
 /* Posters (TMDB, display only) */
 .rec.hasposter { display: grid; grid-template-columns: 64px 1fr; column-gap: 12px; align-items: start; }
