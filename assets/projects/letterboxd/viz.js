@@ -122,26 +122,29 @@
         let name = base, n = 2; if (used.has(name) && extra) name = base + ' · ' + extra.v; while (used.has(name)) name = base + ' ' + n++;
         used.add(name); cl.name = name; cl.dir = linkBy === 'dir' ? key : ''; continue;
       }
-      // After the genre, only broad descriptors compete (Sathvik, Dec 24: a director is too narrow): language, country, decade.
-      const fs = features(members, nodes).filter(f => f.kind === 'gen' || f.kind === 'lang' || f.kind === 'cty' || f.kind === 'dec');
-      const gens = fs.filter(f => f.kind === 'gen');
-      const lead = gens.find(g => !leads.has(g.v)) || gens[0];
+      // Shortest name that says what the cluster is (Sathvik, Dec 24: "Family", not "Family · 2010s"). One descriptor;
+      // a second only when the name would clash with a bigger cluster's. Descriptors are broad: genre, language,
+      // country, decade (a director is too narrow).
+      const all = features(members, nodes).filter(f => f.kind === 'gen' || f.kind === 'lang' || f.kind === 'cty' || f.kind === 'dec');
+      // Where the films are from: country or language, never both. The country wins whenever it covers at least as many
+      // films (an Indian cluster with Hindi, Telugu and Tamil films is "Indian", not "Hindi").
+      const L = all.find(f => f.kind === 'lang'), Cc = all.find(f => f.kind === 'cty');
+      const drop = L && Cc ? (Cc.n >= L.n ? L : Cc) : null;
+      const fs = all.filter(f => f !== drop);
+      const gens = fs.filter(f => f.kind === 'gen'), place = fs.find(f => f.kind === 'lang' || f.kind === 'cty');
       const overlaps = (a, b) => a.v.split(' ').some(w => b.v.split(' ').includes(w));
-      // Second genre only if no broad descriptor fits; a language and its country say the same thing, so keep one.
-      const broad = fs.filter(f => f.kind !== 'gen'), gen2 = fs.filter(f => f.kind === 'gen' && f !== lead && !(lead && overlaps(f, lead)));
-      // Language or country, not both. Pick the wider one: if the country covers clearly more of the cluster (an Indian
-      // cluster with Hindi and Tamil films too, not only Telugu), it's the better description (Sathvik, Dec 24).
-      const L = broad.find(f => f.kind === 'lang'), Cc = broad.find(f => f.kind === 'cty');
-      const drop = L && Cc ? (Cc.n >= L.n * 1.15 ? L : Cc) : null;
-      const rest = [...broad, ...gen2].filter(f => f !== drop);
-      let parts = lead ? [lead] : [];
-      // Add telling features until the name is new and has at least two parts (or nothing more to add).
-      for (const f of rest) {
-        if (parts.length >= 2 && !used.has(label(parts))) break;
-        if (f.kind === 'gen' && parts.filter(p => p.kind === 'gen').length >= 2) continue;
-        if (parts.some(p => p.kind === f.kind && f.kind !== 'gen')) continue;
+      // Lead: the most telling genre a bigger cluster hasn't already led with; where the films come from leads instead
+      // when it describes the cluster much better than any genre.
+      let lead = gens.find(g => !leads.has(g.v)) || null;
+      if (place && !leads.has(place.v) && (!lead || place.score > 1.5 * lead.score)) lead = place;
+      if (!lead) lead = gens[0] || place || fs[0] || null;
+      const parts = lead ? [lead] : [];
+      for (const f of fs) {
+        if (parts.length && !used.has(label(parts))) break;
+        if (parts.includes(f) || parts.some(p => p.kind === f.kind && f.kind !== 'gen')) continue;
+        if (f.kind === 'gen' && parts.some(p => p.kind === 'gen' && overlaps(p, f))) continue;
+        if ((f.kind === 'lang' || f.kind === 'cty') && parts.some(p => p.kind === 'lang' || p.kind === 'cty')) continue;
         parts.push(f);
-        if (parts.length >= 3 && !used.has(label(parts))) break;
       }
       let name = label(parts), n = 2;
       while (used.has(name)) name = label(parts) + ' ' + n++;
