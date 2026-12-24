@@ -4,6 +4,7 @@
 [data-theme="letterboxd"] h1, [data-theme="letterboxd"] h2, [data-theme="letterboxd"] h3,
 [data-theme-scope="letterboxd"] h3 { letter-spacing: -0.02em; line-height: 1.02; }
 [data-theme="letterboxd"] h1 { font-size: clamp(44px, 6.4vw, 84px); }
+@media (max-width: 480px) { [data-theme="letterboxd"] h1 { font-size: clamp(30px, 10vw, 44px); } }   /* "Recommendations" has to fit on one line */
 [data-theme="letterboxd"] h2 { font-size: clamp(28px, 3.6vw, 40px); }
 [data-theme="letterboxd"] .brand { font-family: var(--font-display); }
 
