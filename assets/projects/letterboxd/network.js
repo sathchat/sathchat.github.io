@@ -76,6 +76,41 @@
     return parts.join(', ');
   }
 
-  const api = { FEATURES, NAMES, prep, features, learn, sim, predict, linkWhy };
+  // For the drawing: how much two films have in common, counting rare things more than common ones. Both being detective
+  // films says a lot; both being dramas, or both American and in English, says little. Rarity is measured in this
+  // person's own films, so Telugu counts for more in a mostly English history, and less in a mostly Telugu one.
+  // Predictions keep using sim(): on Sathvik's ratings this version predicted held-out films slightly worse.
+  const GENRE_MIN = 0.25;
+  function linker(films, w) {
+    const KINDS = ['dir', 'lang', 'cty', 'gen', 'top'], n = Math.max(2, films.length), count = {};
+    for (const d of KINDS) { count[d] = new Map(); for (const f of films) for (const v of f.S[d]) count[d].set(v, (count[d].get(v) || 0) + 1); }
+    const rare = (d, v) => Math.log(n / (count[d].get(v) || 1)) / Math.log(n);   // 0 = every film has it, 1 = only one does
+    const both = (d, a, b) => [...a.S[d]].filter(v => b.S[d].has(v)).sort((x, y) => rare(d, y) - rare(d, x));
+    const rarest = (d, a, b) => { let m = 0; for (const v of a.S[d]) if (b.S[d].has(v)) m = Math.max(m, rare(d, v)); return m; };
+    const overlap = (d, a, b) => {
+      let i = 0, u = 0;
+      for (const v of a.S[d]) { const r = rare(d, v); u += r; if (b.S[d].has(v)) i += r; }
+      for (const v of b.S[d]) if (!a.S[d].has(v)) u += rare(d, v);
+      return u ? i / u : 0;
+    };
+    const score = (a, b) => w.dir * rarest('dir', a, b) + w.lang * rarest('lang', a, b) + w.cty * rarest('cty', a, b)
+      + w.gen * overlap('gen', a, b) + w.top * overlap('top', a, b) + w.yr / 2 * features(a, b)[5];
+    // Something you could name as the reason: a director, a topic, a fair share of genres, or a language most of the films aren't in.
+    const usual = (d, v) => count[d].get(v) > n / 2;
+    const specific = (a, b) => any(a.S.dir, b.S.dir) || any(a.S.top, b.S.top) || overlap('gen', a, b) >= GENRE_MIN || both('lang', a, b).some(v => !usual('lang', v));
+    const list = v => v.length > 1 ? v.slice(0, -1).join(', ') + ' and ' + v[v.length - 1] : v[0];
+    function reasons(a, b) {
+      const dir = both('dir', a, b), gen = both('gen', a, b), top = both('top', a, b), lang = both('lang', a, b), cty = both('cty', a, b), out = [];
+      if (dir.length) out.push('both directed by ' + list(dir.slice(0, 2)));
+      if (gen.length) out.push('both ' + list(gen.slice(0, 3)));
+      if (top.length) out.push('both about ' + list(top.slice(0, 2)));
+      const l = lang.filter(v => !usual('lang', v)); if (l.length) out.push('both in ' + l[0].replace(/ language$/, ''));
+      if (!out.length && (lang.length || cty.length)) out.push('only ' + (lang.length ? 'the same language' : 'the same country') + ' in common');
+      return out.join('; ') || 'close in year';
+    }
+    return { score, specific, reasons };
+  }
+
+  const api = { FEATURES, NAMES, prep, features, learn, sim, predict, linkWhy, linker };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LBNet = api;
 })(this);
