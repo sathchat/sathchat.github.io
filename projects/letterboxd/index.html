@@ -12,21 +12,21 @@
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="../../assets/theme.js"></script>
 <link rel="stylesheet" href="../../assets/site.css">
-<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=37">
+<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=38">
 <script src="../../assets/field.js" defer></script>
 <!-- Change ?v= whenever these files change, so a browser never mixes old and new ones from its cache. -->
-<script src="../../assets/projects/letterboxd/match.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/wiki.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/network.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/backtest.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/top4.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/config.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/posters.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/storage.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/synopsis.js?v=37" defer></script>
-<script src="../../assets/vendor/graphkit.min.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/viz.js?v=37" defer></script>
-<script src="../../assets/projects/letterboxd/profile.js?v=37" defer></script>
+<script src="../../assets/projects/letterboxd/match.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/wiki.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/network.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/top4.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/config.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js?v=38" defer></script>
+<script src="../../assets/vendor/graphkit.min.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js?v=38" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -73,13 +73,13 @@
 <section id="networks" hidden>
 <h2>Your film network</h2>
 <div class="prose">
-<p>Every film gets a dot, joined to the four films it has most in common with. Films with a lot in common share a colour. You can also look at the network of anyone who chose to show theirs.</p>
+<p>Every film gets a dot, joined to up to four films it has the most in common with. The rarer the thing they share, the more it counts, so two detective films link before two American ones. Click a film to see the reason for each link. Films with a lot in common share a colour. You can also look at the network of anyone who chose to show theirs.</p>
 </div>
 <div class="netbar">
 <label>Whose network <select id="net-who"></select></label>
 <label hidden><input type="checkbox" id="net-posters" checked> Posters</label>
 <label>Link films by <select id="net-link">
-<option value="learned">What predicts their ratings</option>
+<option value="learned">Everything in common</option>
 <option value="dir">Same director only</option>
 <option value="lang">Same language only</option>
 <option value="gen">Shared genres and topics</option>
@@ -190,6 +190,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-24">Dec 24, 2026</time><span>The network now joins films over things that set them apart, like a director, a rare genre or a shared topic, and hardly counts being American, in English or from the same few years. Click a film to read why it links to each neighbour. The 12 are ranked as before: on my ratings, the new links predicted held-out films slightly worse. <em>Midsommar</em> also counts as English now, because a foreign title gives way to the language its director nearly always works in.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Each film now counts under one main language. Wikidata lists every language heard in a film, in no order, so <em>Do the Right Thing</em> came up as Italian. For 202 catalog films the main language had been left out completely.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>The 12 now check six things instead of three. Writers, composers and eras join directors, languages and genres. A swap also no longer removes the only film from your favourite in another check.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>If Wikipedia stops answering partway, the page keeps what it found, says how many films weren’t checked, and “Search harder” asks again.</span></li>

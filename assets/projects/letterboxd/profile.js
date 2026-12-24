@@ -699,7 +699,7 @@
   }
 
   // Director/language/genre lookups are cached per Wikidata item, so a repeat visit makes no requests at all.
-  const FK = 'lbx-facets-v3';   // v3 adds writers and composers
+  const FK = 'lbx-facets-v4';   // v3 added writers and composers, v4 the director's usual language
   async function getFacets(ids, onP) {
     let fc = {}; try { fc = JSON.parse(localStorage.getItem(FK)) || {}; } catch (e) {}
     const need = ids.filter(q => !(q in fc));

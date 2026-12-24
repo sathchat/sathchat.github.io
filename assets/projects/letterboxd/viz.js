@@ -1,7 +1,7 @@
 /* Letterboxd Recs: draw one person's film network.
    Films are dots (bigger = rated higher). Each film is joined to the few films it links to most strongly, using the
    links the recommender learns from (network.js): same director, language or country, shared genres or topics,
-   close in year. Louvain community detection then finds the clusters, shown as colours (no names: Sathvik, Dec 24).
+   close in year. The rarer the thing two films share, the more it counts here. Louvain community detection then finds the clusters, shown as colours (no names: Sathvik, Dec 24).
    Rendering: sigma.js (WebGL) + graphology, ForceAtlas2 layout, bundled in assets/vendor/graphkit.min.js (MIT).
    Everything is seeded from the films, so the same history always draws the same picture. */
 (function () {
@@ -38,13 +38,16 @@
     if (!Object.values(w).some(v => v > 0)) return { dir: 1, lang: 1, cty: 0.5, gen: 1, top: 1, yr: 0.5 };
     return w;
   }
-  function buildEdges(nodes, w) {
-    const N = window.LBNet, seen = new Map();
+  // For the usual drawing a film keeps its strongest link, plus up to three more that have a nameable reason, so films
+  // aren't joined just for being American, in English and a few years apart.
+  function buildEdges(nodes, w, linkBy) {
+    const N = window.LBNet, L = linkBy === 'learned' ? N.linker(nodes, w) : null, seen = new Map();
     nodes.forEach((a, i) => {
       const cand = [];
-      nodes.forEach((b, j) => { if (i === j) return; const s = N.sim(a, b, w); if (s > 1e-9) cand.push({ j, s, t: s + 1e-4 * N.features(a, b)[5] }); });
+      nodes.forEach((b, j) => { if (i === j) return; const s = L ? L.score(a, b) : N.sim(a, b, w); if (s > 1e-9) cand.push({ j, s, t: s + 1e-4 * N.features(a, b)[5] }); });
       cand.sort((x, y) => y.t - x.t);
-      for (const c of cand.slice(0, PER_NODE)) { const k = i < c.j ? i + ',' + c.j : c.j + ',' + i; if (!seen.has(k)) seen.set(k, { a: Math.min(i, c.j), b: Math.max(i, c.j), s: c.s }); }
+      const keep = []; for (const c of cand) { if (keep.length >= PER_NODE) break; if (!keep.length || !L || L.specific(a, nodes[c.j])) keep.push(c); }
+      for (const c of keep) { const k = i < c.j ? i + ',' + c.j : c.j + ',' + i; if (!seen.has(k)) seen.set(k, { a: Math.min(i, c.j), b: Math.max(i, c.j), s: c.s }); }
     });
     return [...seen.values()];
   }
@@ -60,7 +63,7 @@
     const nodes = pickNodes(films).map(N.prep);   // trimmed below to films with links
     if (nodes.length < 3) return null;
     const w = weights(linkBy, model);
-    let edges = buildEdges(nodes, w);
+    let edges = buildEdges(nodes, w, linkBy);
     // Films with no link to any other drawn film would float alone; leave them out and say how many.
     const linked = new Set(); edges.forEach(e => { linked.add(e.a); linked.add(e.b); });
     const alone = nodes.length - linked.size;
@@ -125,17 +128,28 @@
     const wrap = el('div', { class: 'netwrap' }, stage, tools, tip);
 
     // The same links as a list, for screen readers and for anyone who'd rather read than hover.
+    const L = linkBy === 'learned' ? N.linker(nodes, w) : null;
     const why = (a, b) => {
+      if (L) return L.reasons(a, b);
       const x = N.features(a, b), on = [x[0], x[1], x[2], x[3] >= 0.3 ? x[3] : 0, x[4] > 0 ? x[4] : 0, x[5] >= 0.6 ? x[5] : 0];
       const parts = N.FEATURES.map((f, k) => ({ k, v: on[k] * (w[f] || 0) })).filter(p => p.v > 0).sort((p, q) => q.v - p.v).slice(0, 2).map(p => N.NAMES[N.FEATURES[p.k]]);
       return parts.join(', ') || 'weak link';
     };
-    const topE = edges.slice().sort((x, y) => y.s - x.s).slice(0, 25);
+    // With a film clicked, the list shows that film's links and the reason for each; otherwise the strongest of all.
+    const byStrength = edges.slice().sort((x, y) => y.s - x.s);
     const tb = el('table', { class: 'rules' }, el('thead', {}, el('tr', {}, el('th', { text: 'Film' }), el('th', { text: 'Linked to' }), el('th', { text: 'Because' }))));
-    const body = el('tbody'); topE.forEach(e => body.append(el('tr', {}, el('td', { text: nodes[e.a].name }), el('td', { text: nodes[e.b].name }), el('td', { text: why(nodes[e.a], nodes[e.b]) })))); tb.append(body);
+    const body = el('tbody'), listTitle = el('summary'), linkList = el('details', { class: 'netlinks' }, listTitle, tb); tb.append(body);
+    function listLinks(k) {
+      const i = k == null ? -1 : +k, own = i < 0 ? byStrength.slice(0, 25) : byStrength.filter(e => e.a === i || e.b === i);
+      body.replaceChildren(...own.map(e => { const a = e.b === i ? e.b : e.a, b = a === e.a ? e.b : e.a;
+        return el('tr', {}, el('td', { text: nodes[a].name }), el('td', { text: nodes[b].name }), el('td', { text: why(nodes[a], nodes[b]) })); }));
+      listTitle.textContent = i < 0 ? 'Strongest links as a list' : `Why ${nodes[i].name} links to these films`;
+      linkList.open = i >= 0;
+    }
+    listLinks(null);
     const count = `${nodes.length} films` + (alone ? ` (${alone} more had no strong link, so they’re left out)` : '');
-    host.append(el('p', { class: 'note', text: `${count}. Bigger dots are the ones ${who === 'you' ? 'you' : 'they'} rated higher, liked or rewatched. Point at a film to see what it’s about, click to keep it open.` }),
-      wrap, el('details', {}, el('summary', { text: 'Strongest links as a list' }), tb));
+    host.append(el('p', { class: 'note', text: `${count}. Bigger dots are the ones ${who === 'you' ? 'you' : 'they'} rated higher, liked or rewatched. Point at a film to see what it’s about. Click one to keep it open and list its links, with reasons, under the picture.` }),
+      wrap, linkList);
 
     // In the page the layout keeps its natural round shape. In full screen it's stretched to fill the screen; that only
     // ever spreads films apart, so nothing starts to overlap.
@@ -215,16 +229,16 @@
     // delay lets the mouse cross other dots on its way to the pinned card.
     sig.on('enterNode', ({ node }) => { clearTimeout(hoverT); hoverT = setTimeout(() => setFocus(node), pinned == null ? 0 : 150); stage.style.cursor = 'pointer'; });
     sig.on('leaveNode', () => { clearTimeout(hoverT); if (focusNode !== pinned) setFocus(pinned); stage.style.cursor = ''; });
-    sig.on('clickNode', ({ node }) => { clearTimeout(hoverT); pinned = pinned === node ? null : node; setFocus(pinned); });
-    sig.on('clickStage', () => { pinned = null; setFocus(null); });
+    sig.on('clickNode', ({ node }) => { clearTimeout(hoverT); pinned = pinned === node ? null : node; setFocus(pinned); listLinks(pinned); });
+    sig.on('clickStage', () => { pinned = null; setFocus(null); listLinks(null); });
     sig.on('afterRender', placeTip);
     const cam = sig.getCamera();
     zin.onclick = () => cam.animatedZoom({ duration: 300 });
     zout.onclick = () => cam.animatedUnzoom({ duration: 300 });
-    zfit.onclick = () => { pinned = null; setFocus(null); cam.animatedReset({ duration: 400 }); };
+    zfit.onclick = () => { pinned = null; setFocus(null); listLinks(null); cam.animatedReset({ duration: 400 }); };
     find.addEventListener('change', () => {
       const i = nodes.findIndex(f => f.name.toLowerCase() === find.value.trim().toLowerCase()); if (i < 0) return;
-      const k = String(i), d = sig.getNodeDisplayData(k); pinned = k; setFocus(k);
+      const k = String(i), d = sig.getNodeDisplayData(k); pinned = k; setFocus(k); listLinks(k);
       cam.animate({ x: d.x, y: d.y, ratio: 0.35 }, { duration: 500 });
     });
 
