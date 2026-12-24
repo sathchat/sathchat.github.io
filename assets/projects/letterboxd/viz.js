@@ -82,13 +82,19 @@
     // One genre can't repeat a word of another ("crime" and "crime thriller").
     return out.sort((a, b) => b.score - a.score);
   }
+  const DEMONYM = { 'India': 'Indian', 'United States': 'American', 'United States of America': 'American', 'Japan': 'Japanese', 'South Korea': 'Korean',
+    'United Kingdom': 'British', 'France': 'French', 'China': 'Chinese', "People's Republic of China": 'Chinese', 'Italy': 'Italian', 'Germany': 'German',
+    'Spain': 'Spanish', 'Mexico': 'Mexican', 'Canada': 'Canadian', 'Hong Kong': 'Hong Kong', 'Australia': 'Australian', 'Brazil': 'Brazilian', 'Iran': 'Iranian',
+    'Taiwan': 'Taiwanese', 'Sweden': 'Swedish', 'Denmark': 'Danish', 'Russia': 'Russian', 'Soviet Union': 'Soviet', 'Pakistan': 'Pakistani', 'Nigeria': 'Nigerian' };
   function label(parts) {
-    const g = parts.filter(p => p.kind === 'gen' || p.kind === 'top').map(p => p.v), lang = parts.find(p => p.kind === 'lang');
-    // A language already says where a film is from ("Telugu" implies India), so never show both.
-    const tail = parts.filter(p => (p.kind === 'cty' && !lang) || p.kind === 'dec' || p.kind === 'dir').map(p => p.v);
-    // No genre stands out: name it by the language ("Telugu films") rather than "Mixed".
-    let core = g.join(' & ') || (lang ? 'films' : 'Mixed');
-    core = lang ? lang.v + ' ' + core : core[0].toUpperCase() + core.slice(1);
+    const g = parts.filter(p => p.kind === 'gen' || p.kind === 'top').map(p => p.v);
+    // Where the films are from: a language ("Telugu") or a country as an adjective ("Indian"); never both.
+    const lang = parts.find(p => p.kind === 'lang'), cty = !lang && parts.find(p => p.kind === 'cty');
+    const from = lang ? lang.v : cty && DEMONYM[cty.v] ? DEMONYM[cty.v] : null;
+    const tail = parts.filter(p => (p.kind === 'cty' && !lang && !from) || p.kind === 'dec' || p.kind === 'dir').map(p => p.v);
+    // No genre stands out: name it by where it's from ("Indian films") rather than "Mixed".
+    let core = g.join(' & ') || (from ? 'films' : 'Mixed');
+    core = from ? from + ' ' + core : core[0].toUpperCase() + core.slice(1);
     return [core, ...tail].join(' · ');
   }
   // When the links are one kind only (same director, same language, close in year), every cluster is defined by that
@@ -123,8 +129,11 @@
       const overlaps = (a, b) => a.v.split(' ').some(w => b.v.split(' ').includes(w));
       // Second genre only if no broad descriptor fits; a language and its country say the same thing, so keep one.
       const broad = fs.filter(f => f.kind !== 'gen'), gen2 = fs.filter(f => f.kind === 'gen' && f !== lead && !(lead && overlaps(f, lead)));
-      const place = k => k === 'lang' || k === 'cty';
-      const rest = [...broad, ...gen2].filter((f, i, arr) => !(place(f.kind) && arr.some((o, j) => j < i && place(o.kind))));
+      // Language or country, not both. Pick the wider one: if the country covers clearly more of the cluster (an Indian
+      // cluster with Hindi and Tamil films too, not only Telugu), it's the better description (Sathvik, Dec 24).
+      const L = broad.find(f => f.kind === 'lang'), Cc = broad.find(f => f.kind === 'cty');
+      const drop = L && Cc ? (Cc.n >= L.n * 1.15 ? L : Cc) : null;
+      const rest = [...broad, ...gen2].filter(f => f !== drop);
       let parts = lead ? [lead] : [];
       // Add telling features until the name is new and has at least two parts (or nothing more to add).
       for (const f of rest) {
