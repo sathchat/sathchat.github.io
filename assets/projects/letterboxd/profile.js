@@ -675,7 +675,7 @@
   }
 
   /* ---------- Match cache (titles and Wikidata IDs only, on this device) ---------- */
-  const CK = 'lbx-match-v1';
+  const CK = 'lbx-match-v2';   // v2: names in every language, so earlier misses are looked up again
   function loadCache() { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } }
   function saveCache(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
   /* ---------- Posters (TMDB, display only; see posters.js) ---------- */

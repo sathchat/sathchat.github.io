@@ -2,15 +2,24 @@
    then reads director, original language, genre and country. Runs in the browser (and in Node 18+ for tests).
    Wikidata is CC0. Steps, in order of cost:
      1. Exact label lookup (English or multilingual label), many titles per query.
-     2. For misses: spelling variants (long vowels, romanization, punctuation, subtitles) sent to Wikidata's
+     2. For misses, and for matches to near-empty items: the same exact lookup on names, aliases and original titles
+        in every language a film's title is likely to be recorded in.
+     3. For misses: spelling variants (long vowels, romanization, punctuation, subtitles) sent to Wikidata's
         label/alias search, then full-text fuzzy search.
-     3. Every candidate is scored: fuzzy title similarity on a romanization-folded key, release year, and
-        whether the item is a film, TV work or carries a Letterboxd ID. Below the bar = left unmatched. */
+     4. Every candidate is scored: fuzzy title similarity on a romanization-folded key, release year, and
+        whether the item is a film, TV work or carries a Letterboxd ID. Items with no
+        release date use the year in their description ("2022 film by Vimal Krishna"). Below the bar = left unmatched. */
 (function (root) {
   'use strict';
   const SPARQL = 'https://query.wikidata.org/sparql';
   const FILM = 'Q11424', TV = ['Q5398426', 'Q1261214', 'Q526877'];   // TV series, TV special, web series (not single episodes)
   const EPISODE = 'Q21191270';
+  // Languages checked for a film's name. English variants; Welsh, where many items carry the English title; the
+  // languages of the biggest film industries, in their own script or romanized; and the big Wikipedias.
+  const LANGS = ['en', 'mul', 'en-gb', 'en-ca', 'en-us', 'simple', 'cy', 'hi', 'te', 'ta', 'ml', 'kn', 'bn', 'mr', 'pa', 'gu', 'ur', 'ne', 'si',
+    'ja', 'ja-latn', 'ko', 'zh', 'zh-hans', 'zh-hant', 'zh-latn', 'yue', 'th', 'vi', 'id', 'ms', 'tl', 'fa', 'ar', 'he', 'tr', 'ru', 'uk',
+    'fr', 'de', 'es', 'it', 'pt', 'pt-br', 'ca', 'gl', 'nl', 'sv', 'da', 'nb', 'fi', 'is', 'pl', 'cs', 'hu', 'ro', 'el', 'sr', 'hr'];
+  const LATIN = ['en', 'mul', 'en-gb', 'cy', 'de', 'fr', 'id'];   // enough for alternative spellings
   const isNode = typeof window === 'undefined';
   const HEADERS = isNode ? { 'User-Agent': 'film-taste-research/0.1 (personal project)' } : {};
 
@@ -69,8 +78,10 @@
       out.add(t.replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim());
       out.add(t.replace(/7/g, 'v').replace(/·/g, '-'));
     }
+    // Long vowels and aspirates are often dropped when a title is romanized ("Aarya" / "Arya", "Khushi" / "Kushi").
+    const plain = title.replace(/aa/gi, m => m[0]).replace(/([kgtdpb])h/gi, '$1'); if (plain !== title) out.add(plain).add(title.replace(/aa/gi, m => m[0]));
     const uniq = new Map(); for (const v of out) if (v && v.length > 1 && !uniq.has(v.toLowerCase())) uniq.set(v.toLowerCase(), v);
-    return [...uniq.values()].slice(0, 6);
+    return [...uniq.values()].slice(0, 8);
   }
 
   /* ---------- Network ---------- */
@@ -128,27 +139,30 @@
   }
 
   /* ---------- Candidate details and scoring ---------- */
+  // Many items for recent Indian films have no release date, only a description like "2022 Indian film".
+  const descYears = d => (d.match(/\b(?:18[89]|19\d|20\d)\d\b/g) || []).map(Number);
   async function details(ids, cache) {
     const need = ids.filter(id => !cache.has(id));
     const starts = []; for (let i = 0; i < need.length; i += 50) starts.push(i);
     await pool(starts, 3, async i => {
       const part = need.slice(i, i + 50), vals = part.map(q => 'wd:' + q).join(' ');
-      for (const id of part) cache.set(id, { years: new Set(), labels: new Set(), film: false, tv: false, ep: false, lb: false, sl: 0, desc: '' });
+      for (const id of part) cache.set(id, { years: new Set(), labels: new Set(), other: new Set(), film: false, tv: false, ep: false, lb: false, sl: 0, desc: '' });
       // Three small queries instead of one: joined together, labels × dates × descriptions multiply and time out.
       const [labs, dates, cls] = await Promise.all([
-        sparql(`SELECT ?f ?lab WHERE { VALUES ?f { ${vals} } ?f rdfs:label|skos:altLabel ?lab FILTER(LANG(?lab) IN ("en","mul")) }`),
+        sparql(`SELECT ?f ?lab WHERE { VALUES ?f { ${vals} } ?f rdfs:label|skos:altLabel|wdt:P1476 ?lab FILTER(LANG(?lab) IN (${LANGS.map(l => `"${l}"`).join(',')})) }`),
         sparql(`SELECT ?f ?d ?sl ?desc WHERE { VALUES ?f { ${vals} } OPTIONAL { ?f wdt:P577|wdt:P580 ?d } OPTIONAL { ?f wikibase:sitelinks ?sl }
           OPTIONAL { ?f schema:description ?desc FILTER(LANG(?desc)="en") } }`),
         sparql(`SELECT ?f ?film ?tv ?ep ?lb WHERE { VALUES ?f { ${vals} }
           BIND(EXISTS { ?f wdt:P31/wdt:P279* wd:${FILM} } AS ?film)
           BIND(EXISTS { VALUES ?c { ${TV.map(t => 'wd:' + t).join(' ')} } ?f wdt:P31/wdt:P279* ?c } AS ?tv)
           BIND(EXISTS { ?f wdt:P31/wdt:P279* wd:${EPISODE} } AS ?ep) BIND(EXISTS { ?f wdt:P6127 [] } AS ?lb) }`)]);
-      for (const b of labs) cache.get(qid(b.f.value)).labels.add(b.lab.value);
+      for (const b of labs) { const c = cache.get(qid(b.f.value)); (['en', 'mul'].includes(b.lab['xml:lang']) ? c.labels : c.other).add(b.lab.value); }
       for (const b of dates) {
         const c = cache.get(qid(b.f.value));
         if (b.d) c.years.add(+b.d.value.slice(0, 4)); if (b.sl) c.sl = +b.sl.value;
         if (b.desc) c.desc = b.desc.value;
       }
+      for (const id of part) { const c = cache.get(id); if (!c.years.size) descYears(c.desc).forEach(y => c.years.add(y)); }
       for (const b of cls) {
         const c = cache.get(qid(b.f.value));
         c.film = b.film.value === 'true'; c.tv = b.tv.value === 'true'; c.ep = b.ep.value === 'true'; c.lb = b.lb.value === 'true';
@@ -162,6 +176,9 @@
     const yTol = c.tv && !c.film ? 4 : 1;
     if (dy > yTol) return 0;
     let s = 0; for (const l of c.labels) s = Math.max(s, sim(title, l));
+    // Names in other languages have to match outright: comparing every spelling loosely against 50 languages would let
+    // the wrong film through.
+    const k = squash(title); if (s < 0.97 && k) for (const l of c.other) if (squash(l) === k) { s = 0.97; break; }
     if (s < 0.82) return 0;                     // bonuses below can't rescue a weak title match ("Trip" is not "Bad Trip")
     // Same title, same year (two films called "Trap" in 2024): favor the one with a Letterboxd ID and more
     // Wikipedia articles, since that is far more likely to be the one a Letterboxd member logged.
@@ -196,8 +213,10 @@
       const st = []; for (let i = 0; i < ids.length; i += 200) st.push(i);
       await pool(st, 4, async i => {
         const part = ids.slice(i, i + 200); part.forEach(id => yearCache.set(id, []));
-        const rows = await sparql(`SELECT ?f ?d WHERE { VALUES ?f { ${part.map(q => 'wd:' + q).join(' ')} } ?f wdt:P577|wdt:P580 ?d }`);
-        for (const r of rows) yearCache.get(qid(r.f.value)).push(+r.d.value.slice(0, 4));
+        const rows = await sparql(`SELECT ?f ?d ?desc WHERE { VALUES ?f { ${part.map(q => 'wd:' + q).join(' ')} }
+          { ?f wdt:P577|wdt:P580 ?d } UNION { ?f schema:description ?desc FILTER(LANG(?desc)="en") } }`);
+        for (const r of rows) if (r.d) yearCache.get(qid(r.f.value)).push(+r.d.value.slice(0, 4));
+        for (const r of rows) if (r.desc && !yearCache.get(qid(r.f.value)).length) yearCache.get(qid(r.f.value)).push(...descYears(r.desc.value));
       });
       for (const f of list) for (const id of [...cand.get(f.k)]) {
         const ys = cache.has(id) ? [...cache.get(id).years] : yearCache.get(id) || [];
@@ -211,15 +230,29 @@
       }
     };
     await pick(uniq, 'exact');
-    // 2. spelling variants via label/alias search
+    // 2. exact names in any language. Also re-checks matches to items with no Wikipedia article and no Letterboxd ID:
+    // those are often near-empty duplicates of a fuller item that lacks a date, and the fuller one scores higher.
+    const thin = f => { const r = res.get(f.k), c = r && cache.get(r.qid); return !r || (!c.lb && !c.sl); };
+    const again = uniq.filter(thin), groups = []; for (let i = 0; i < again.length; i += 10) groups.push(i);
+    done = 0; total = again.length; if (total) tick('Looking up names in other languages');
+    await pool(groups, 4, async i => {
+      const b = again.slice(i, i + 10);
+      const vals = b.flatMap(f => [...LANGS.map(l => [f.name, l]), ...variants(f.name).slice(1).flatMap(v => LATIN.map(l => [v, l]))]
+        .map(([v, l]) => `(${lit(v)}@${l} ${lit(f.k)})`)).join(' ');
+      const rows = await sparql(`SELECT DISTINCT ?t ?f WHERE { VALUES (?lab ?t) { ${vals} } ?f rdfs:label|skos:altLabel|wdt:P1476 ?lab }`);
+      for (const r of rows) if (cand.has(r.t.value)) cand.get(r.t.value).add(qid(r.f.value));
+      done += b.length; tick('Looking up names in other languages');
+    });
+    // 3. spelling variants via label/alias search
     let miss = uniq.filter(f => !res.has(f.k)); done = 0;
     const vmap = new Map(miss.map(f => [f.k, variants(f.name)]));
     done = 0; total = miss.length; tick('Trying other spellings');
     const found = await searchBatch([...new Set([...vmap.values()].flat())]);
     for (const f of miss) for (const v of vmap.get(f.k)) found.get(v).forEach(id => cand.get(f.k).add(id));
     done = miss.length; tick('Trying other spellings');
-    await pick(miss, 'variant');
-    // 3. full-text fuzzy search
+    // Everything found so far competes, so another film's nickname can't win before the right film is looked up.
+    await pick(again, 'search');
+    // 4. full-text fuzzy search
     miss = uniq.filter(f => !res.has(f.k)); done = 0;
     // Full-text search goes straight to Wikidata's search API (fast), one at a time so it isn't throttled.
     done = 0; total = miss.length; if (opts.deep) tick('Full-text search');
