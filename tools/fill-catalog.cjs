@@ -18,6 +18,7 @@ const AT = { dir: 4, lang: 5, gen: 6, cty: 7 };
   const todo = gap.map(f => f[0]).filter(q => !(q in done)), at = await W.titles(todo);
   for (let i = 0; i < todo.length; i += 50) {
     const b = todo.slice(i, i + 50), got = await W.pages(b.map(q => at[q]));
+    if (got.unread.size) throw new Error('Wikipedia stopped answering; run this again to carry on');
     for (const q of b) { const p = got.get(at[q]); done[q] = p && p.qid === q ? p : null; }
     fs.writeFileSync(CACHE, JSON.stringify(done)); console.error('read', Math.min(i + 50, todo.length), 'of', todo.length);
   }

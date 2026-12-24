@@ -537,6 +537,7 @@
           const cache = loadCache();
           const m = await LBMatch.matchFilms(miss, onP, { deep: true });
           for (const [k, v] of m) cache[k] = v ? v.qid : null;
+          await askWikipedia(miss.filter(f => !cache[`${f.name}|${f.year}`]), cache, onP);
           const known = f => cache[`${f.name}|${f.year}`] || f.qid;
           const ids = [...new Set(all.map(known).filter(Boolean))];
           const fac = await getFacets(ids, onP);
@@ -548,8 +549,10 @@
           if (recState) { recState.checks = ch; for (const sh of recState.shelves) renderRecs(sh.holder, sh.cands, all, mean, ch, sh.opts); }
         } catch (err) { harder.textContent = 'Wikidata didn’t answer. Try again in a minute.'; harder.disabled = false; }
       });
+      const tried = loadTried(), unasked = miss.filter(f => f.year && !tried[`${f.name}|${f.year}`]).length;
       out.append(el('details', { class: 'missbox' }, el('summary', { text: `${fmt.format(miss.length)} films we couldn’t find` }),
-        el('p', { text: 'Mostly TV, stand-up specials and very new or regional releases. “Search harder” runs a slower full-text search on just these. Anyone can also add a missing film to Wikidata; each link opens a search there.' }), harder, ul));
+        unasked ? el('p', {}, el('b', { text: `Wikipedia didn’t answer for ${fmt.format(unasked)} of these. ` }), 'It’s where films filed under another name turn up. “Search harder” asks again.') : '',
+        el('p', { text: 'Mostly TV, stand-up specials and very new or regional releases. “Search harder” runs a slower full-text search on just these and asks Wikipedia again if it didn’t answer. Anyone can also add a missing film to Wikidata; each link opens a search there.' }), harder, ul));
     }
     const again = el('button', { type: 'button', class: 'btn ghost', text: 'Start over' });
     again.addEventListener('click', () => { $('#results').replaceChildren(); $('#more').replaceChildren(); $('#details').hidden = true; sources = new Map(); say('Cleared. The only things kept on this device are the Wikidata lookups for each title.'); });
@@ -682,8 +685,8 @@
     // Fields Wikidata leaves empty are read from the film's Wikipedia categories (wiki.js), once per film.
     const tried = loadTried(), thin = ids.filter(q => fc[q] && !tried[q] && LBWiki.gaps(fc[q]).length);
     if (thin.length) {
-      try { await LBWiki.fill(new Map(thin.map(q => [q, fc[q]])), onP); thin.forEach(q => { tried[q] = 1; }); saveTried(tried); }
-      catch (e) { /* Wikipedia didn't answer: carry on with what Wikidata has and ask again next visit */ }
+      try { const n = await LBWiki.fill(new Map(thin.map(q => [q, fc[q]])), onP); thin.forEach(q => { if (!n.unread.has(q)) tried[q] = 1; }); saveTried(tried); }
+      catch (e) { /* Wikipedia didn't answer: carry on with what Wikidata has and ask again next time */ }
     }
     try { localStorage.setItem(FK, JSON.stringify(fc)); } catch (e) {}
     return new Map(ids.map(q => [q, fc[q]]));
@@ -699,10 +702,10 @@
   async function askWikipedia(miss, cache, onP) {
     const tried = loadTried(), ask = miss.filter(f => f.year && !tried[`${f.name}|${f.year}`]);
     if (!ask.length) return;
-    try {
-      for (const [k, q] of await LBWiki.find(ask, onP)) { cache[k] = q; miss.forEach(f => { if (`${f.name}|${f.year}` === k) f.qid = undefined; }); }
-      ask.forEach(f => { tried[`${f.name}|${f.year}`] = 1; }); saveTried(tried);
-    } catch (e) { /* Wikipedia didn't answer: these stay unmatched for now and are asked about again next visit */ }
+      const got = await LBWiki.find(ask, onP);
+      for (const [k, q] of got) { cache[k] = q; miss.forEach(f => { if (`${f.name}|${f.year}` === k) f.qid = undefined; }); }
+      // Films Wikipedia didn't get to are asked about again next time, or with "Search harder".
+      ask.forEach(f => { const k = `${f.name}|${f.year}`; if (!got.unread.has(k)) tried[k] = 1; }); saveTried(tried);
   }
   function saveCache(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
   /* ---------- Posters (TMDB, display only; see posters.js) ---------- */
