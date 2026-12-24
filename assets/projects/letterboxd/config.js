@@ -7,4 +7,5 @@ window.LB_CONFIG = {
   tmdbKey: '5c6ad5ba26c4f48ae586275fdb1f85ed',   // TMDB API key (v3, public by design) for posters, display only; empty = no posters
   saveWatchlist: true,   // save watchlist film IDs with uploads (private); turn on only after backend/letterboxd-supabase.sql's public_network() strips them
   contactEmail: 'sathvikchatta@gmail.com',   // shown on the page as the address for removal requests; empty = GitHub issues link
+  example: 'sathvikchatta',   // whose public network the “See mine” example uses; empty = no example button
 };
