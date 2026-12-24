@@ -17,7 +17,7 @@
     { path: 'watched.csv', label: 'Watched films', use: 'Every film you’ve logged. This is the core of the profile.', on: true },
     { path: 'ratings.csv', label: 'Ratings', use: 'Your stars, so the profile knows what you love, not just what you watched.', on: true },
     { path: 'likes/films.csv', label: 'Liked films', use: 'Films you hearted.', on: true },
-    { path: 'watchlist.csv', label: 'Watchlist', use: 'Films you want to see. Your first recommendations are picked from here.', on: true },
+    { path: 'watchlist.csv', label: 'Watchlist', use: 'Films you want to see: ranked on their own shelf, and kept out of “new to you”. If you save, saved privately to help the catalog find films early; never shown.', on: true },
     { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year, how often you rewatch each film (bigger dots in your network) and the backtest. Only dates, stars and the rewatch flag are read; tags and notes are skipped.', on: true },
   ];
   const NEVER = ['reviews.csv', 'comments.csv', 'profile.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
@@ -135,7 +135,7 @@
     const pub = el('input', { type: 'checkbox', id: 'lb-pub' }); pub.checked = saveOn && PUBLIC_DEFAULT; pub.disabled = !saveOn;
     box.append(el('div', { class: 'savebox' },
       el('label', { for: 'lb-save' }, keep, el('span', {}, el('b', { text: 'Save my upload. ' }),
-        saveOn ? 'Stores your films, star ratings, likes and rewatch counts under your username to train the recommender. Anyone can look up your summary (counts, average, leading director, language and genre) and your 12 picks by username. Uncheck to keep everything on this device.'
+        saveOn ? 'Stores your films, star ratings, likes, rewatch counts and watchlist (the watchlist privately: never shown to anyone) under your username to train the recommender. Anyone can look up your summary (counts, average, leading director, language and genre) and your 12 picks by username. Uncheck to keep everything on this device.'
           : 'Saving isn’t switched on yet, so everything stays on this device.')),
       el('label', { for: 'lb-pub', class: 'publine' }, pub, el('span', {}, el('b', { text: 'Show my network publicly. ' }),
         'Lists your username under “Whose network” on this page. Anyone can see every film of yours that matched Wikidata, with your star ratings, likes and how many times you rewatched each. Uncheck to keep your network private.')),

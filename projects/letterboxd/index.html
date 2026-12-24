@@ -37,7 +37,7 @@
 <p class="crumbs"><a href="../">Projects</a> / <span class="dots-mark" aria-hidden="true"><i></i><i></i><i></i></span>Letterboxd Recs</p>
 <h1>Recommendations that cover all of your taste.</h1>
 <p class="lead">Twelve films: your strongest matches first. If your history shows real range in directors, languages or genres, the slate guarantees a seat for the top one it would otherwise leave out. Bring friends into a room and get a slate the whole group can agree on.</p>
-<p class="status-pill"><b>Status: version 0 live.</b> Drop your Letterboxd export below for 12 picks from your own watchlist, your taste profile and which minimums you unlock.</p>
+<p class="status-pill"><b>Status: version 0 live.</b> Drop your Letterboxd export below for 12 picks of films new to you, a shelf from your watchlist, your taste profile, your film network and a backtest.</p>
 <div class="art-hint"><span>✳ &nbsp; Move your mouse: the dots follow · Click for a ripple</span><button type="button" class="motion-toggle" data-field-toggle aria-pressed="false">Pause motion</button></div>
 </div>
 </div>
@@ -151,7 +151,7 @@
 <div class="prose">
 <p><strong>Saving and showing.</strong> Both boxes next to the upload start checked. Here is exactly what each one does:</p>
 <ul>
-<li><strong>“Save my upload”</strong> stores, under the Letterboxd username you type: every film you logged (title and year), your star rating, whether you liked it and how many times you rewatched it (counted from your diary; the dates themselves aren’t stored), each film’s Wikidata match, and a summary (counts, average rating, your leading director, language and genre, and your 12 picks). The stored films and ratings are used to train the recommender. Anyone can type your username into “Look up a saved profile” and see the summary and your 12 picks.</li>
+<li><strong>“Save my upload”</strong> stores, under the Letterboxd username you type: every film you logged (title and year), your star rating, whether you liked it and how many times you rewatched it (counted from your diary; the dates themselves aren’t stored), each film’s Wikidata match, the films on your watchlist (title, year and Wikidata match only, kept private: never shown in lookups or public networks, used to train the recommender and to find films the catalog is missing), and a summary (counts, average rating, your leading director, language and genre, and your 12 picks). The stored films and ratings are used to train the recommender. Anyone can type your username into “Look up a saved profile” and see the summary and your 12 picks.</li>
 <li><strong>“Show my network publicly”</strong> (only works with saving on) lists your username under “Whose network” on this page. Anyone can then see your network: every film of yours that matched Wikidata, with each film’s title, year, your star rating, whether you liked it and how many times you rewatched it, and how the films link up. Bigger dots are films you rated higher, liked and rewatched more.</li>
 <li><strong>Never read or stored:</strong> reviews, comments, deleted items, lists, your profile file, and the tags and notes in your diary.</li>
 </ul>
@@ -215,6 +215,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-24">Dec 24, 2026</time><span>Saves now include your watchlist, kept private (never shown in lookups or public networks), so the recommender can learn what people want to see and the catalog can find films it’s missing.</span></li>
 <li><time datetime="2026-12-23">Dec 23, 2026</time><span>Backtest: with a diary, the page goes back every 3 months, asks what the recommender would have said with only the films logged by then, and checks it against what was watched next and enjoyed (rated above that person’s average at the time). Compared with ranking by critics’ score and by Wikipedia coverage, with the latest 6 months kept apart as a final test. On my diary the film network alone is barely better than a coin flip; most of the skill comes from critics’ scores.</span></li>
 <li><time datetime="2026-12-23">Dec 23, 2026</time><span>Every pick shows the rating you’d likely give it, and the 12 together must average above your median rating: if they don’t, the picks you’d rate lowest are swapped for better-liked films from the top of the list. Adult films are hidden unless you opt in (18+). Networks now show every matched film, sized by stars, likes and rewatches, instead of the top 150.</span></li>
 <li><time datetime="2026-12-21">Dec 21, 2026</time><span>Recommendations now go beyond your watchlist: “Your 12” picks from a catalog of about 23,000 films you haven’t logged, with one lesser-known seat and a nudge from critics’ scores; your watchlist gets its own shelf. Link weights start equal and only move as far as your ratings justify, which also predicts held-out ratings slightly better (0.91★ error vs 0.92★).</span></li>
