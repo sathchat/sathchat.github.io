@@ -12,20 +12,21 @@
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="../../assets/theme.js"></script>
 <link rel="stylesheet" href="../../assets/site.css">
-<link rel="stylesheet" href="../../assets/projects/letterboxd.css">
+<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=36">
 <script src="../../assets/field.js" defer></script>
-<script src="../../assets/projects/letterboxd/match.js" defer></script>
-<script src="../../assets/projects/letterboxd/wiki.js" defer></script>
-<script src="../../assets/projects/letterboxd/network.js" defer></script>
-<script src="../../assets/projects/letterboxd/backtest.js" defer></script>
-<script src="../../assets/projects/letterboxd/top4.js" defer></script>
-<script src="../../assets/projects/letterboxd/config.js" defer></script>
-<script src="../../assets/projects/letterboxd/posters.js" defer></script>
-<script src="../../assets/projects/letterboxd/storage.js" defer></script>
-<script src="../../assets/projects/letterboxd/synopsis.js" defer></script>
-<script src="../../assets/vendor/graphkit.min.js" defer></script>
-<script src="../../assets/projects/letterboxd/viz.js" defer></script>
-<script src="../../assets/projects/letterboxd/profile.js" defer></script>
+<!-- Change ?v= whenever these files change, so a browser never mixes old and new ones from its cache. -->
+<script src="../../assets/projects/letterboxd/match.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/wiki.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/network.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/top4.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/config.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js?v=36" defer></script>
+<script src="../../assets/vendor/graphkit.min.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js?v=36" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js?v=36" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -39,7 +40,7 @@
 <div class="shell">
 <p class="crumbs"><a href="../">Projects</a> / <span class="dots-mark" aria-hidden="true"><i></i><i></i><i></i></span>Letterboxd Recs</p>
 <h1>Recommendations that cover all of your taste.</h1>
-<p class="lead">I’m trying to pick 12 films that cover everything you like, not just the kind you watch most. To get yours, open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">your Letterboxd data settings</a>, choose Export your data, and drop the zip below.</p>
+<p class="lead">I’m trying to pick 12 films that cover everything you like, not just the kind you watch most. To get yours, open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">your Letterboxd data settings</a>, choose Export your data, and drop the zip file below.</p>
 </div>
 </div>
 
@@ -185,6 +186,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-24">Dec 24, 2026</time><span>If Wikipedia stops answering partway, the page keeps what it found, says how many films weren’t checked, and “Search harder” asks again.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Wikipedia now backs up Wikidata. It found 7 more of my films by their other names, like <em>In the Name of God</em> (filed under <em>Ram Ke Naam</em>), and filled in about 640 missing genres, languages, directors and countries in the catalog. On 150 films where Wikidata already had the answer, at least one value agreed 95% of the time or more for director, language and country, and 85% for genre.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>No Letterboxd account? “See mine” now runs the whole page on my own public films: the 12, the network and the stats. Lookups also stopped counting the same export twice.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Films are now looked up by their name in about 50 languages, and by the year in their Wikidata description when there’s no release date. On my export that finds 22 more films, many of them recent Telugu and Tamil ones, and swaps 7 near-empty matches for the right film.</span></li>

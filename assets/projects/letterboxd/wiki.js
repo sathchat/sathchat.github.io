@@ -77,10 +77,12 @@
       } catch (err) { if (a + 1 >= opt.tries) throw err; await sleep(1000 * (wait + Math.min(2 * a, 15))); }
     }
   }
-  // Titles -> Map(title asked for -> { title, qid, cats }), following redirects. 50 titles per request.
+  // Titles -> Map(title asked for -> { title, qid, cats }), following redirects. 50 titles per request. If Wikipedia
+  // stops answering, what was read so far is returned and the titles it didn't get to are in `.unread`.
   async function pages(titles, onBatch = () => {}) {
     const out = new Map(), ask = [...new Set(titles)].filter(t => t && !/[#<>[\]|{}]/.test(t) && t.length < 200);
-    for (let i = 0; i < ask.length; i += 50) {
+    out.unread = new Set();
+    for (let i = 0; i < ask.length; i += 50) try {
       const batch = ask.slice(i, i + 50), to = new Map(), got = new Map();
       let more = {};
       do {
@@ -98,19 +100,27 @@
       } while (more.continue);
       for (const t of batch) { let x = t; for (let n = 0; n < 4 && to.has(x); n++) x = to.get(x); if (got.has(x)) out.set(t, got.get(x)); }
       onBatch(Math.min(i + 50, ask.length), ask.length);
-    }
+    } catch (err) { ask.slice(i).forEach(t => out.unread.add(t)); break; }
     return out;
   }
 
-  // films: [{ name, year }] -> Map("name|year" -> Wikidata ID)
+  // films: [{ name, year }] -> Map("name|year" -> Wikidata ID); `.unread` holds the films Wikipedia didn't get to.
+  // Film names are asked first and TV names only for what's left, which keeps it to a few requests.
   async function find(films, onProgress = () => {}) {
-    const names = f => [`${f.name} (${f.year} film)`, `${f.name} (film)`, `${f.name} (TV series)`, `${f.name} (miniseries)`, f.name,
-      ...(/²/.test(f.name) ? [f.name.replace(/[()]/g, '').replace(/²/g, ' Square')] : [])], out = new Map();
-    const got = await pages(films.flatMap(names), (d, n) => onProgress({ stage: 'Checking Wikipedia', done: Math.round(films.length * d / n), total: films.length }));
-    for (const f of films) for (const t of names(f)) {
-      const p = got.get(t); if (!p || !p.qid || p.dis) continue;
-      const e = read(p.cats);
-      if (e.work && e.years.some(y => Math.abs(y - f.year) <= 1)) { out.set(`${f.name}|${f.year}`, p.qid); break; }
+    const key = f => `${f.name}|${f.year}`, out = new Map(); out.unread = new Set();
+    const rounds = [f => [`${f.name} (${f.year} film)`, `${f.name} (film)`, f.name, ...(/²/.test(f.name) ? [f.name.replace(/[()]/g, '').replace(/²/g, ' Square')] : [])],
+      f => [`${f.name} (TV series)`, `${f.name} (miniseries)`]];
+    for (const names of rounds) {
+      const left = films.filter(f => !out.has(key(f)) && !out.unread.has(key(f)));
+      const got = await pages(left.flatMap(names), (d, n) => onProgress({ stage: 'Checking Wikipedia', done: Math.round(left.length * d / n), total: left.length }));
+      for (const f of left) {
+        for (const t of names(f)) {
+          const p = got.get(t); if (!p || !p.qid || p.dis) continue;
+          const e = read(p.cats);
+          if (e.work && e.years.some(y => Math.abs(y - f.year) <= 1)) { out.set(key(f), p.qid); break; }
+        }
+        if (!out.has(key(f)) && names(f).some(t => got.unread.has(t))) out.unread.add(key(f));
+      }
     }
     return out;
   }
@@ -138,13 +148,15 @@
     for (const k of ks) f[k] = e[k].slice(0, k === 'gen' ? 4 : 2);
     return ks;
   }
-  // facets: Map(Wikidata ID -> { dir, lang, gen, cty, top }), filled in place. Returns how many fields were filled.
+  // facets: Map(Wikidata ID -> { dir, lang, gen, cty, top }), filled in place. Returns how many fields were
+  // filled, and in `unread` the IDs Wikipedia didn't get to.
   async function fill(facets, onProgress = () => {}) {
-    const need = [...facets].filter(([, f]) => gaps(f).length).map(x => x[0]), n = { films: 0, dir: 0, lang: 0, cty: 0, gen: 0 };
+    const need = [...facets].filter(([, f]) => gaps(f).length).map(x => x[0]), n = { films: 0, dir: 0, lang: 0, cty: 0, gen: 0, unread: new Set() };
     if (!need.length) return n;
     const at = await titles(need), has = need.filter(q => at[q]);
     const got = await pages(has.map(q => at[q]), (d, t) => onProgress({ stage: 'Filling blanks from Wikipedia', done: d, total: t }));
     for (const q of has) {
+      if (got.unread.has(at[q])) n.unread.add(q);
       const p = got.get(at[q]); if (!p || p.qid !== q) continue;
       const ks = apply(facets.get(q), p);
       ks.forEach(k => { n[k]++; }); if (ks.length) n.films++;
