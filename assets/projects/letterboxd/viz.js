@@ -71,14 +71,17 @@
     return { name, dir };
   }
 
-  let live = null;   // the current sigma instance, killed on redraw
-  function draw(host, films, { model, linkBy = 'learned', who = 'you', posters = false } = {}) {
+  // Films -> links -> Louvain communities, each named. Shared by the drawing and the Top 4 (same seed, same clusters).
+  let memo = null;   // the last result, so the Top 4 and the drawing don't each find the same clusters
+  function communities(films, { model, linkBy = 'learned', posters = false } = {}) {
+    if (memo && memo.films === films && memo.model === model && memo.linkBy === linkBy && memo.posters === posters) return memo.out;
+    const out = findCommunities(films, { model, linkBy, posters });
+    memo = { films, model, linkBy, posters, out }; return out;
+  }
+  function findCommunities(films, { model, linkBy, posters }) {
     const K = window.LBGraphKit, N = window.LBNet;
-    if (live) { live.kill(); live = null; }
-    host.replaceChildren();
-    if (!K) { host.append(el('p', { class: 'note', text: 'The network drawing didn’t load. Try reloading the page.' })); return; }
     const nodes = pickNodes(films).map(N.prep);   // trimmed below to films with links
-    if (nodes.length < 3) { host.append(el('p', { class: 'note', text: 'Not enough matched films to draw a network yet.' })); return; }
+    if (nodes.length < 3) return null;
     const w = weights(linkBy, model);
     let edges = buildEdges(nodes, w);
     // Films with no link to any other drawn film would float alone; leave them out and say how many.
@@ -108,6 +111,18 @@
     // Two clusters with the same genres: tell them apart by their director, or number them.
     const seenN = new Map(); clusters.forEach(cl => { if (!cl.name) return; const n = seenN.get(cl.name) || 0; seenN.set(cl.name, n + 1);
       if (n) cl.name = cl.dir ? `${cl.name} · ${cl.dir}` : `${cl.name} ${n + 1}`; });
+    return { nodes, edges, alone, g, clusters, rand, pz, smax, w };
+  }
+
+  let live = null;   // the current sigma instance, killed on redraw
+  function draw(host, films, { model, linkBy = 'learned', who = 'you', posters = false } = {}) {
+    const K = window.LBGraphKit, N = window.LBNet;
+    if (live) { live.kill(); live = null; }
+    host.replaceChildren();
+    if (!K) { host.append(el('p', { class: 'note', text: 'The network drawing didn’t load. Try reloading the page.' })); return; }
+    const C = communities(films, { model, linkBy, posters });
+    if (!C) { host.append(el('p', { class: 'note', text: 'Not enough matched films to draw a network yet.' })); return; }
+    const { nodes, edges, alone, g, clusters, rand, pz, w } = C;
     const byC = new Map(clusters.map(c => [c.c, c]));
     // Start each cluster in its own slice of a circle, so ForceAtlas2 settles them apart.
     clusters.forEach((cl, r) => {
@@ -238,5 +253,5 @@
     paintLegend();
   }
 
-  window.LBViz = { draw, LINKS };
+  window.LBViz = { draw, LINKS, communities };
 })();

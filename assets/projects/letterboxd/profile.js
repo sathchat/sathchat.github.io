@@ -18,9 +18,10 @@
     { path: 'ratings.csv', label: 'Ratings', use: 'Your stars, so the profile knows what you love, not just what you watched.', on: true },
     { path: 'likes/films.csv', label: 'Liked films', use: 'Films you hearted.', on: true },
     { path: 'watchlist.csv', label: 'Watchlist', use: 'Films you want to see: ranked on their own shelf, and kept out of “new to you”. If you save, saved privately to help the catalog find films early; never shown.', on: true },
+    { path: 'profile.csv', label: 'Profile: favourite films only', use: 'Only the column with your four favourite films is read, to compare them with the Top 4 picks. Your name, email, bio and everything else in this file are skipped, and nothing from it is saved.', on: false },
     { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year, how often you rewatch each film (bigger dots in your network) and the backtest. Only dates, stars and the rewatch flag are read; tags and notes are skipped.', on: true },
   ];
-  const NEVER = ['reviews.csv', 'comments.csv', 'profile.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
+  const NEVER = ['reviews.csv', 'comments.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
   const canon = p => {
     p = p.replace(/\\/g, '/').toLowerCase();
     if (/(^|\/)(deleted|orphaned)\//.test(p)) return null;   // deleted/diary.csv is not your diary
@@ -179,8 +180,11 @@
     // Films = union of watched, ratings, likes (keyed by title|year)
     const films = new Map();
     const add = (r, extra) => { if (!r.Name) return; const k = `${r.Name}|${r.Year}`; films.set(k, { ...(films.get(k) || { name: r.Name, year: +r.Year }), ...extra }); };
-    (data['watched.csv'] || []).forEach(r => add(r, {}));
-    (data['ratings.csv'] || []).forEach(r => add(r, { rating: +r.Rating }));
+    (data['watched.csv'] || []).forEach(r => add(r, { uri: r['Letterboxd URI'] }));
+    (data['ratings.csv'] || []).forEach(r => add(r, { rating: +r.Rating, uri: r['Letterboxd URI'] }));
+    // profile.csv: keep only the favourite films column (boxd.it links); drop the rest of the file at once.
+    const favUris = data['profile.csv'] ? String((data['profile.csv'][0] || {})['Favorite Films'] || '').split(',').map(x => x.trim()).filter(Boolean) : [];
+    delete data['profile.csv'];
     (data['likes/films.csv'] || []).forEach(r => add(r, { liked: true }));
     // Rewatches per film (diary entries marked as rewatches), only for films already in your history.
     for (const r of data['diary.csv'] || []) { const f = films.get(`${r.Name}|${r.Year}`); if (f && r.Rewatch === 'Yes') f.rewatches = (f.rewatches || 0) + 1; }
@@ -251,8 +255,45 @@
         if (s0.cands.length !== before) picks = renderRecs(holder, s0.cands, all, mean, checks, s0.opts) || picks;
       }
     }
+    if (window.LBTop4) top4Panel(out, dlg, all, diary, cat, favUris);
     if (diary && cat && window.LBBacktest) backtestPanel(out, dlg, all, diary, cat);
     if (saveReq) await saveUpload(out, saveReq, all, mean, checks, picks, wl);
+  }
+
+  /* ---------- Top 4: five ways to pick your four favourites (see top4.js) ---------- */
+  function top4Panel(out, before, all, diary, cat, favUris) {
+    const me = nets.get('me'), pcb = $('#net-posters');
+    const comm = me && window.LBViz && window.LBGraphKit ? LBViz.communities(me.films, { model: me.model, linkBy: 'learned', posters: !!(pcb && pcb.checked) }) : null;
+    const known = new Map((cat || []).map(c => [c.qid, c.known]));
+    const r = LBTop4.compute({ films: all, diary, comm, favUris,
+      info: { known: q => known.has(q) ? known.get(q) : null, crit: q => CRIT.has(q) ? CRIT.get(q) / 100 : null } });
+    if (!r.modes.length) return;
+    const box = el('div', { class: 'top4' });
+    const tabs = el('div', { class: 'top4tabs', role: 'tablist', 'aria-label': 'Ways to pick your top 4' });
+    const panel = el('div', { class: 'top4panel', role: 'tabpanel' });
+    const all4 = r.current ? [r.current, ...r.modes] : r.modes;
+    const repLine = m => m.rep ? `These four come from ${m.rep.clusters} of your network’s clusters, which hold ${Math.round(m.rep.pct * 100)}% of your films.` : '';
+    const show = m => {
+      tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.k === m.k)));
+      const ol = el('ol', { class: 'four' });
+      m.picks.forEach(p => ol.append(el('li', { 'data-qid': p.f.qid || '', style: p.color ? `--c:${p.color}` : '' },
+        el('div', { class: 'ph' }, el('span', { text: p.f.name })),
+        el('a', { class: 'title', href: p.f.uri || '#', target: '_blank', rel: 'noopener', text: p.f.name }),
+        el('span', { class: 'yr', text: String(p.f.year || '') }), el('p', { class: 'why', text: p.why }))));
+      panel.replaceChildren(el('p', { class: 'note', text: m.blurb + ' ' + repLine(m) }), ol);
+      if (r.current && m.k !== 'current' && r.current.rep && m.rep) panel.append(el('p', { class: 'note', text: `Your current four: ${Math.round(r.current.rep.pct * 100)}%.` }));
+      fourPosters(ol);
+    };
+    for (const m of all4) { const b = el('button', { type: 'button', role: 'tab', 'data-k': m.k, text: m.title }); b.addEventListener('click', () => show(m)); tabs.append(b); }
+    box.append(el('p', { class: 'note', text: 'Your four favourites say a lot, and people choose them for different reasons. Here are five ways to pick four from your own history.' + (r.current ? '' : ' Tick “Profile: favourite films only” when you upload to compare these with the four on your profile.') }), tabs, panel);
+    out.insertBefore(el('h3', { text: 'Your top 4' }), before); out.insertBefore(box, before);
+    show(all4[0]);
+  }
+  async function fourPosters(ol) {
+    if (!window.LBPoster || !LBPoster.on()) return;
+    const items = [...ol.querySelectorAll('li[data-qid]')].filter(li => li.dataset.qid);
+    const urls = await LBPoster.forQids(items.map(li => li.dataset.qid), 'w342');
+    for (const li of items) { const u = urls.get(li.dataset.qid); if (u) li.querySelector('.ph').replaceChildren(el('img', { src: u, alt: '', loading: 'lazy' })); }
   }
 
   /* ---------- Backtest: would the recommender have worked on your own past? (see backtest.js) ---------- */
