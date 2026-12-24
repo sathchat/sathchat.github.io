@@ -147,9 +147,10 @@
   const gaps = f => FIELDS.filter(k => !f[k].length);
   // Fill one film's empty fields from its article. Returns the fields that were filled.
   function apply(f, page) {
-    const e = read(page.cats), ks = e.work ? [...gaps(f), ...EXTRA.filter(k => !(f[k] || []).length)].filter(k => e[k].length) : [];
+    const e = read(page.cats);
+    // Articles can be filed under several languages. That doesn't say which is the main one, so only a single one is used.
+    e.lang = M.mainLang(e.lang); const ks = e.work ? [...gaps(f), ...EXTRA.filter(k => !(f[k] || []).length)].filter(k => e[k].length) : [];
     for (const k of ks) f[k] = e[k].slice(0, k === 'gen' ? 4 : 2);
-    if (ks.includes('lang')) f.lang = M.mainLang(e.lang, [], f.cty);
     return ks;
   }
   // facets: Map(Wikidata ID -> { dir, lang, gen, cty, top }), filled in place. Returns how many fields were

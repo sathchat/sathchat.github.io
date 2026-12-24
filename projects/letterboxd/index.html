@@ -12,21 +12,21 @@
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="../../assets/theme.js"></script>
 <link rel="stylesheet" href="../../assets/site.css">
-<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=38">
+<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=39">
 <script src="../../assets/field.js" defer></script>
 <!-- Change ?v= whenever these files change, so a browser never mixes old and new ones from its cache. -->
-<script src="../../assets/projects/letterboxd/match.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/wiki.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/network.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/backtest.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/top4.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/config.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/posters.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/storage.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/synopsis.js?v=38" defer></script>
-<script src="../../assets/vendor/graphkit.min.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/viz.js?v=38" defer></script>
-<script src="../../assets/projects/letterboxd/profile.js?v=38" defer></script>
+<script src="../../assets/projects/letterboxd/match.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/wiki.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/network.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/top4.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/config.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js?v=39" defer></script>
+<script src="../../assets/vendor/graphkit.min.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js?v=39" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -98,8 +98,8 @@
 <h2>How it works</h2>
 <div class="prose">
 <p>Most recommenders lean toward whatever you’ve watched the most. If you love Hollywood and Telugu films and log more Hollywood, you’ll get 12 Hollywood films. I want the 12 to cover all of it.</p>
-<p><strong>It starts with your 12 strongest matches.</strong> Every pair of films you’ve rated gets compared on director, language, country, genre, topic and year. If films by the same director tend to get similar stars from you, sharing a director counts for more. About 23,000 films are then ranked by how close they are to the ones you rated highly, with a nudge from critics’ scores.</p>
-<p><strong>Then it checks for gaps</strong> in six things: directors, writers, composers, languages, genres and eras. If you watch a real variety in one of those and your favourite is missing from the 12, the best film from it replaces the weakest pick. If you mostly watch one kind of film, nothing gets forced in.</p>
+<p><strong>It starts with your 12 strongest matches.</strong> Every pair of films you’ve rated gets compared on director, language, country, genre, topic and year. If films by the same director tend to get similar stars from you, sharing a director counts for more. About 22,900 films are then ranked by how close they are to the ones you rated highly, with a nudge from critics’ scores.</p>
+<p><strong>Then it checks for gaps</strong> in six things: directors, writers, composers, actors, languages and genres. If you watch a real variety in one of those and your favourite is missing from the 12, the best film from it replaces the weakest pick. If you mostly watch one kind of film, nothing gets forced in.</p>
 </div>
 <ol class="slate" aria-label="Illustration of the 12-slot slate: 6 to 12 best matches, plus up to 6 minimum slots">
 <li data-slot="score"><span class="why"><b>Best match</b>#1</span></li>
@@ -113,7 +113,7 @@
 <li data-slot="minimum-3"><span class="why"><b>Genre minimum</b>Or best match #9</span></li>
 <li data-slot="minimum-4"><span class="why"><b>Writer minimum</b>Or best match #10</span></li>
 <li data-slot="minimum-5"><span class="why"><b>Composer minimum</b>Or best match #11</span></li>
-<li data-slot="minimum-6"><span class="why"><b>Era minimum</b>Or best match #12</span></li>
+<li data-slot="minimum-6"><span class="why"><b>Actor minimum</b>Or best match #12</span></li>
 </ol>
 <ul class="slots" aria-hidden="true">
 <li><i style="background:var(--accent)"></i>Best matches by predicted score</li>
@@ -130,7 +130,7 @@
 <tr><th scope="row">Genres</th><td>At least 4 genres, each 10% or more of what you watch</td><td>Your top genre with no film in the top 12</td></tr>
 <tr><th scope="row">Writers</th><td>At least 3 writers, with the same bar as directors. Films they also directed don’t count here, since the director check covers those</td><td>Your top writer with no film in the top 12</td></tr>
 <tr><th scope="row">Composers</th><td>At least 3 composers, with the same bar as directors</td><td>Your top composer with no film in the top 12</td></tr>
-<tr><th scope="row">Eras</th><td>At least 2 decades besides your most-watched one, each 5% or more of what you watch</td><td>Your top decade with no film in the top 12</td></tr>
+<tr><th scope="row">Actors</th><td>At least 3 actors, with the same bar as directors. People who mostly make cameos, like Stan Lee, don’t count</td><td>Your top actor with no film in the top 12</td></tr>
 </tbody>
 </table>
 <div class="prose mt-m">
@@ -164,7 +164,7 @@
 <li>Data for some film cultures will be thin for a long time, so recommendations there are less certain and the model will miss.</li>
 <li>Usernames aren’t verified (Letterboxd offers no sign-in for outside sites), so a lookup shows whatever was last uploaded under that name.</li>
 <li>Popular films still have an edge, because Wikidata knows more about them.</li>
-<li>This covers <em>your</em> taste. Nobody gets pushed toward a particular cinema, because a swapped-in film only comes from a director, writer, composer, language, genre or era you already watch a lot of.</li>
+<li>This covers <em>your</em> taste. Nobody gets pushed toward a particular cinema, because a swapped-in film only comes from a director, writer, composer, actor, language or genre you already watch a lot of.</li>
 <li>Adult films are hidden unless you tick “Include adult films (18+)” above your picks. That box starts unchecked and is only for people 18 and over. “Adult” means Wikidata lists the film under a pornographic genre; erotic dramas and thrillers aren’t hidden. Nothing illegal is ever shown, under any setting.</li>
 <li>Everything on this page about terms and law is my reading as a student, not legal advice; I’ll re-check before launch.</li>
 </ul>
@@ -190,6 +190,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-24">Dec 24, 2026</time><span>Actors replace eras as the sixth check, using casts from Wikidata. People who mostly make cameos don’t count. Films whose main language isn’t clear are now left out of the recommendations instead of guessed. Films can also be matched by their Letterboxd address, which Wikidata records, so <em>In the Name of God</em> turns up without asking Wikipedia.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>The network now joins films over things that set them apart, like a director, a rare genre or a shared topic, and hardly counts being American, in English or from the same few years. Click a film to read why it links to each neighbour. The 12 are ranked as before: on my ratings, the new links predicted held-out films slightly worse. <em>Midsommar</em> also counts as English now, because a foreign title gives way to the language its director nearly always works in.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Each film now counts under one main language. Wikidata lists every language heard in a film, in no order, so <em>Do the Right Thing</em> came up as Italian. For 202 catalog films the main language had been left out completely.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>The 12 now check six things instead of three. Writers, composers and eras join directors, languages and genres. A swap also no longer removes the only film from your favourite in another check.</span></li>
@@ -248,7 +249,7 @@
 </div>
 <ol class="ladder">
 <li><div><strong>Your own Letterboxd export</strong><p>Letterboxd lets every member download their ratings as CSV. Uploading yours is consent by design, needs no scraping, and can’t be broken by site changes. This is the main path.</p></div><span class="tag yes">Primary</span></li>
-<li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors, writers, composers. When it lists several languages for a film, one is picked as the main one from its original title and where it was made. Public domain (CC0). Your export only has titles and years, so each film is matched by title: exact first, then its name in about 50 languages, then spelling variants (long vowels and the many ways a Telugu, Hindi or Japanese title gets romanized, like <em>Bāhubali</em> and <em>Baahubali</em>), then fuzzy search, with the year and film type checked. On my own 981 films that matches 94%. Wikidata also supplies the catalog the “New to you” shelf picks from: about 23,000 films, the ones most covered across Wikipedias each year plus the top films per language per decade, so Telugu or Korean cinema isn’t crowded out by Hollywood. Wikipedia coverage still favours big releases, so every 12 also gets one lesser-known pick. Where Wikidata records a critics’ score (Metacritic or Rotten Tomatoes), it nudges the ranking, so a film has to suit you and be well regarded; films with no score count as middling.</p></div><span class="tag yes">Primary</span></li>
+<li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors, writers, composers, casts. When it lists several languages for a film, one counts as the main one only if the original title, the countries and the director’s other films don’t disagree. Otherwise the film stays out of the recommendations. Public domain (CC0). Your export only has titles and years, so each film is matched by title: exact first, then its name in about 50 languages, then spelling variants (long vowels and the many ways a Telugu, Hindi or Japanese title gets romanized, like <em>Bāhubali</em> and <em>Baahubali</em>), then fuzzy search, with the year and film type checked. On my own 981 films that matches 94%. Wikidata also supplies the catalog the “New to you” shelf picks from: about 23,000 films, the ones most covered across Wikipedias each year plus the top films per language per decade, so Telugu or Korean cinema isn’t crowded out by Hollywood. Wikipedia coverage still favours big releases, so every 12 also gets one lesser-known pick. Where Wikidata records a critics’ score (Metacritic or Rotten Tomatoes), it nudges the ranking, so a film has to suit you and be well regarded; films with no score count as middling.</p></div><span class="tag yes">Primary</span></li>
 <li><div><strong>Wikipedia</strong><p>The short synopsis on a film’s card in the network is quoted from its English Wikipedia article (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a link to the article. It’s fetched when you point at the film, never saved, and never used to pick films. Wikipedia also backs up Wikidata. If a title can’t be found there, Wikipedia is asked for it, since it sends a film’s other names to the right article, and the match only counts if the year and film type fit. If Wikidata has no director, language, country or genre for a film, those come from the article’s categories, like “2022 Telugu-language films”. Wikidata’s own values are never changed.</p></div><span class="tag yes">Synopses and gaps</span></li>
 <li><div><strong>Official Letterboxd API</strong><p>Their API page says they aren’t granting access to recommendation or personal projects right now. I’m not asking until there’s a finished product worth showing them.</p></div><span class="tag wait">Not yet</span></li>
 <li><div><strong>Archived research datasets</strong><p>Published ratings datasets (Kaggle, Hugging Face). Dropped: Letterboxd exports from people who choose to share, plus Wikidata, cover what this project needs.</p></div><span class="tag no">Not used</span></li>

@@ -252,7 +252,17 @@
     done = miss.length; tick('Trying other spellings');
     // Everything found so far competes, so another film's nickname can't win before the right film is looked up.
     await pick(again, 'search');
-    // 4. full-text fuzzy search
+    // 4. the film's address on Letterboxd, which Wikidata records (P6127). It's built from the title Letterboxd uses, plus the
+    // year when another film has that title, so it finds "In the Name of God" filed on Wikidata as "Ram ke Naam".
+    miss = uniq.filter(f => !res.has(f.k));
+    const slug = t => fold(t).replace(/['’.]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const by = new Map(); for (const f of miss) { const s = slug(f.name); if (s) for (const x of [s, `${s}-${f.year}`]) by.set(x, [...(by.get(x) || []), f]); }
+    const slugs = [...by.keys()], sb = []; for (let i = 0; i < slugs.length; i += 200) sb.push(i);
+    await pool(sb, 3, async i => {
+      const rows = await sparql(`SELECT ?s ?f ?d WHERE { VALUES ?s { ${slugs.slice(i, i + 200).map(lit).join(' ')} } ?f wdt:P6127 ?s ; wdt:P577|wdt:P580 ?d }`);
+      for (const r of rows) for (const f of by.get(r.s.value)) if (Math.abs(+r.d.value.slice(0, 4) - f.year) <= 1) res.set(f.k, { qid: qid(r.f.value), score: 1, how: 'letterboxd id' });
+    });
+    // 5. full-text fuzzy search
     miss = uniq.filter(f => !res.has(f.k)); done = 0;
     // Full-text search goes straight to Wikidata's search API (fast), one at a time so it isn't throttled.
     done = 0; total = miss.length; if (opts.deep) tick('Full-text search');
@@ -268,12 +278,7 @@
 
   /* ---------- One main language per film ---------- */
   // Wikidata lists every language heard in a film, in no order: "Do the Right Thing" comes back as Italian, Spanish and
-  // English. Only the main one should count. The language of the original title settles most films. English titles are
-  // checked against the countries, because many films from elsewhere are filed under their English title. Without a
-  // title, it's the listed language most common in films from those countries, and a country that rarely makes films in
-  // English outranks its co-producers ("The Lunchbox": India with France, Germany and the US, so Hindi).
-  // A title in another language gives way to English when the film was made in a mostly English-speaking country by a
-  // director who nearly always works in English: "Midsommar" is a Swedish word, but not a Swedish-language film.
+  // English. Only the main one should count.
   // SPOKEN: how films from each country split by language, counted from the catalog's one-language films.
   const SPOKEN = {
     'United States': { English: .99 }, France: { French: .48, English: .2, Italian: .08 }, 'United Kingdom': { English: .96 },
@@ -318,21 +323,35 @@
     bn: 'Bangla', ur: 'Urdu', mr: 'Marathi', pa: 'Punjabi', zh: 'Mandarin', yue: 'Cantonese', ar: 'Arabic', he: 'Hebrew', fa: 'Persian', tr: 'Turkish', sv: 'Swedish', da: 'Danish', nb: 'Norwegian', no: 'Norwegian', fi: 'Finnish',
     nl: 'Dutch', pl: 'Polish', cs: 'Czech', hu: 'Hungarian', ro: 'Romanian', el: 'Modern Greek', sr: 'Serbian', hr: 'Croatian', uk: 'Ukrainian', th: 'Thai', vi: 'Vietnamese', id: 'Indonesian', ca: 'Catalan', sq: 'Albanian',
     bg: 'Bulgarian', et: 'Estonian', ka: 'Georgian' };
-  // langs: labels from Wikidata; titleLangs: language codes of its original title; countries: labels; usual: the
-  // language its director mostly works in, if known. Returns [main] or [].
-  function mainLang(langs, titleLangs = [], countries = [], usual = null) {
+  // One main language for a film that lists several, or [] when it isn't clear. Three things get a say: the original
+  // title (if it isn't also the English title, which "Midsommar" is, so there it says nothing), the countries, and the
+  // language the director nearly always works in. If any two disagree, or none can tell, the film has no main language
+  // rather than a guess (Sathvik, Dec 24).
+  // langs, countries: labels; titles: [{ code, text }]; label: the film's English title; usual: the director's language.
+  const plain = t => (t || '').normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase();
+  function mainLang(langs, { titles = [], label = '', countries = [], usual = null } = {}) {
     const all = [...new Set(langs.map(l => SAME[l] || l))];
     if (all.length < 2) return all;
-    const share = l => countries.reduce((t, c) => t + ((SPOKEN[c] || {})[l] || 0), 0);
-    const byTitle = [...new Set(titleLangs.map(t => TITLE[t.split('-')[0]]).filter(l => all.includes(l)))];
-    const anglo = countries.some(c => ((SPOKEN[c] || {}).English || 0) >= 0.5);
-    if (byTitle.length === 1 && byTitle[0] !== 'English' && usual === 'English' && anglo && all.includes('English')) return ['English'];
-    if (byTitle.length === 1 && (byTitle[0] !== 'English' || !countries.length || anglo)) return byTitle;
-    const local = l => Math.max(0, ...countries.filter(c => SPOKEN[c] && (SPOKEN[c].English || 0) < 0.15).map(c => SPOKEN[c][l] || 0));
-    const best = all.slice().sort((a, b) => (local(b) >= 0.1) - (local(a) >= 0.1) || share(b) - share(a))[0];
-    return [share(best) > 0 ? best : byTitle[0] || (all.includes('English') ? 'English' : all[0])];
+    const share = (c, l) => (SPOKEN[c] || {})[l] || 0, say = new Set();
+    const named = titles.map(t => ({ l: TITLE[t.code.split('-')[0]], own: plain(t.text) !== plain(label) })).filter(t => all.includes(t.l));
+    if (new Set(named.map(t => t.l)).size === 1) {
+      const l = named[0].l;
+      if (l === 'English' ? countries.some(c => share(c, l) >= 0.5) : named.some(t => t.own)) say.add(l);
+    }
+    // A country speaks for a language when most of its films in any of the listed ones are in it. If one country can't tell, or two differ, none do.
+    const from = countries.filter(c => all.some(l => share(c, l))).map(c => {
+      const best = all.slice().sort((x, y) => share(c, y) - share(c, x))[0], sum = all.reduce((t, l) => t + share(c, l), 0);
+      return share(c, best) >= 0.2 && share(c, best) >= 0.7 * sum ? best : null;
+    });
+    if (from.length && from.every(l => l && l === from[0])) say.add(from[0]);
+    // The director's language only counts if one of the countries makes films in it. On its own it can't beat English
+    // if a country makes films in English: Tinto Brass worked in Italian, but "Caligula" is in English.
+    if (all.includes(usual) && countries.some(c => share(c, usual) >= 0.1) && (say.size || usual === 'English' || !all.includes('English') || !countries.some(c => share(c, 'English') >= 0.1))) say.add(usual);
+    // "Nostalghia" is its title in English too, but an Italian title still counts against Russian. English is let off, since
+    // English films often take a foreign word for a title.
+    if (say.size === 1 && !say.has('English') && named.some(t => t.l !== 'English' && !say.has(t.l))) return [];
+    return say.size === 1 ? [...say] : [];
   }
-
   // Items -> the language each one's director mostly works in, from their other films (at least 2 films, and 80% of them).
   async function directorLangs(ids) {
     const out = new Map(); if (!ids.length) return out;
@@ -352,30 +371,29 @@
   }
 
   // Director, writer, composer, original language, genre, country and topics for matched items.
+  // act: cast and voice cast. cam: people Wikidata marks as a cameo or uncredited in that film.
   async function facets(ids, onProgress = () => {}) {
-    const out = new Map(), titled = new Map(); const list = [...new Set(ids)];
+    const out = new Map(), named = new Map(); const list = [...new Set(ids)];
     const starts = []; for (let i = 0; i < list.length; i += 80) starts.push(i);
     let done = 0;
     await pool(starts, 3, async i => {
       const part = list.slice(i, i + 80), vals = part.map(q => 'wd:' + q).join(' ');
-      const rows = await sparql(`SELECT ?f ?p ?vL ?tl WHERE { VALUES ?f { ${vals} }
+      const rows = await sparql(`SELECT ?f ?p ?vL ?t ?en WHERE { VALUES ?f { ${vals} }
         { ?f wdt:P57 ?v BIND("dir" AS ?p) } UNION { ?f wdt:P364 ?v BIND("lang" AS ?p) }
         UNION { ?f wdt:P136 ?v BIND("gen" AS ?p) } UNION { ?f wdt:P495 ?v BIND("cty" AS ?p) }
         UNION { ?f wdt:P921 ?v BIND("top" AS ?p) }
         UNION { ?f wdt:P58 ?v BIND("wri" AS ?p) } UNION { ?f wdt:P86 ?v BIND("mus" AS ?p) }
-        UNION { ?f wdt:P1476 ?t BIND(LANG(?t) AS ?tl) }
+        UNION { ?f p:P161|p:P725 ?s. ?s ps:P161|ps:P725 ?v. OPTIONAL { ?s pq:P3831 ?r. FILTER(?r IN (wd:Q191796, wd:Q16582801)) } BIND(IF(BOUND(?r), "cam", "act") AS ?p) }
+        UNION { ?f wdt:P1476 ?t } UNION { ?f rdfs:label ?en FILTER(LANG(?en) = "en") }
         SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". ?v rdfs:label ?vL } }`);   // label service: a plain label join times out
-      for (const q of part) out.set(q, { dir: [], lang: [], gen: [], cty: [], top: [], wri: [], mus: [] });
-      const tl = new Map(part.map(q => [q, []]));
-      for (const r of rows) { if (r.tl) { tl.get(qid(r.f.value)).push(r.tl.value); continue; } const e = out.get(qid(r.f.value)), v = r.vL.value; if (/^Q\d+$/.test(v)) continue; if (!e[r.p.value].includes(v)) e[r.p.value].push(v); }
-      for (const q of part) titled.set(q, tl.get(q));
+      for (const q of part) out.set(q, { dir: [], lang: [], gen: [], cty: [], top: [], wri: [], mus: [], act: [], cam: [] });
+      for (const q of part) named.set(q, { titles: [], label: '' });
+      for (const r of rows) { const id = qid(r.f.value); if (r.t) { named.get(id).titles.push({ code: r.t['xml:lang'], text: r.t.value }); continue; } if (r.en) { named.get(id).label = r.en.value; continue; } const e = out.get(id), v = r.vL.value; if (/^Q\d+$/.test(v)) continue; if (!e[r.p.value].includes(v)) e[r.p.value].push(v); }
       done += part.length; onProgress({ stage: 'Reading directors, languages and genres', done, total: list.length });
     });
-    // Films with several languages get one main one. The director's usual language is only looked up where it can decide:
-    // a title in another language on a film that lists English.
-    const several = list.filter(q => new Set(out.get(q).lang.map(l => SAME[l] || l)).size > 1);
-    const usual = await directorLangs(several.filter(q => { const t = titled.get(q).map(x => TITLE[x.split('-')[0]]); return t.length && out.get(q).lang.includes('English') && !t.includes('English'); }));
-    for (const q of list) { const e = out.get(q); e.lang = mainLang(e.lang, titled.get(q), e.cty, usual.get(q)); }
+    // Films with several languages get one main one, or none if it isn't clear (`unsure`).
+    const several = list.filter(q => new Set(out.get(q).lang.map(l => SAME[l] || l)).size > 1), usual = await directorLangs(several);
+    for (const q of list) { const e = out.get(q); e.lang = mainLang(e.lang, { ...named.get(q), countries: e.cty, usual: usual.get(q) }); if (several.includes(q) && !e.lang.length) e.unsure = true; }
     return out;
   }
 

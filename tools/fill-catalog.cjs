@@ -1,6 +1,7 @@
 // Fills blanks in assets/projects/letterboxd/catalog.json (director, language, country, genre) from the categories of
 // each film's English Wikipedia article, using the page's own reader (wiki.js). Run after tools/build-catalog.cjs with
 // Node 18+: NODE_USE_ENV_PROXY=1 node tools/fill-catalog.cjs
+// Films listed under `unsure`, or whose article lists several languages, are removed if they still have none afterwards.
 // Wikidata's own values are never changed. What was filled is listed in catalog.json under `wiki`, by field.
 // Progress goes to the file named in FILL_CACHE (default /tmp/fill-catalog.json), so a stopped run picks up where it was.
 'use strict';
@@ -32,7 +33,12 @@ const AT = { dir: 4, lang: 5, gen: 6, cty: 7, wri: 10, mus: 11 }, MAIN = [4, 5, 
   }
   const was = c.wiki ? c.wiki.filled : {};
   for (const k in filled) filled[k] += was[k] || 0;
-  const { dict, films, wiki, ...head } = c;
-  fs.writeFileSync(OUT, JSON.stringify({ ...head, wiki: { read: new Date().toISOString().slice(0, 10), filled }, dict, films }));
+  // Films whose main language isn't clear from Wikidata, or from Wikipedia either, are left out rather than guessed.
+  const unsure = new Set(c.unsure || []);
+  for (const f of c.films) if (done[f[0]] && W.read(done[f[0]].cats).lang.length > 1) unsure.add(f[0]);
+  const keep = c.films.filter(f => !unsure.has(f[0]) || f[AT.lang].length);
+  console.error('left out, main language unclear:', c.films.length - keep.length);
+  const { dict, films, wiki, unsure: u, ...head } = c;
+  fs.writeFileSync(OUT, JSON.stringify({ ...head, wiki: { read: new Date().toISOString().slice(0, 10), filled }, dict, films: keep }));
   console.error('filled', filled);
 })();

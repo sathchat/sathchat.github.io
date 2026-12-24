@@ -476,13 +476,12 @@
     } catch (err) { prog.firstChild.textContent = 'Wikidata didn’t answer: ' + err.message + '. Try again in a minute.'; return false; }
   }
 
-  const noFacts = () => ({ dir: [], lang: [], gen: [], cty: [], top: [], wri: [], mus: [] });
+  const noFacts = () => ({ dir: [], lang: [], gen: [], cty: [], top: [], wri: [], mus: [], act: [], cam: [] });
 
   /* ---------- Minimums ---------- */
   // What a film counts as in one check. Writers exclude people who also directed the film, since the director check
-  // already covers them. Era is the release decade.
+  // already covers them.
   function facet(f, dim) {
-    if (dim === 'era') return f.year ? [Math.floor(f.year / 10) * 10 + 's'] : [];
     const v = f.fac[dim] || [];
     if (dim === 'wri') return v.filter(x => !f.fac.dir.includes(x));
     return dim === 'gen' ? v.map(x => x.replace(/ film$/, '')) : v;
@@ -490,9 +489,18 @@
   // Leader = how often you watch it × (how much you like it)². "Like" is your average rating there relative to your
   // overall average, pulled toward your overall average when you've rated only a few, so one 5★ doesn't crown a
   // director. Squared so enjoyment counts as much as habit: a language you watch slightly less but rate higher wins.
+  // People who mostly turn up for a moment don't count as someone you watch: Wikidata marks some of Stan Lee's Marvel
+  // appearances as cameos, though not all, so an actor marked that way in a fifth or more of your films is left out.
+  const CAMEO = 0.2;
+  function cameos(films) {
+    const n = new Map();
+    for (const f of films) for (const d of ['act', 'cam']) for (const v of f.fac[d] || []) { const e = n.get(v) || { act: 0, cam: 0 }; e[d]++; n.set(v, e); }
+    return new Set([...n].filter(([, e]) => e.cam >= 2 && e.cam / (e.act + e.cam) >= CAMEO).map(([v]) => v));
+  }
   function tally(films, dim, mean) {
-    const t = new Map();
+    const t = new Map(), skip = dim === 'act' ? cameos(films) : new Set();
     for (const f of films) for (const v of new Set(facet(f, dim))) {
+      if (skip.has(v)) continue;
       const e = t.get(v) || { k: v, n: 0, sum: 0, r: 0 }; e.n++; if (f.rating > 0) { e.sum += f.rating; e.r++; } t.set(v, e);
     }
     const K = 5;
@@ -515,7 +523,7 @@
         eligible: rows => rows.filter(r => r.n / N >= 0.10), unlocked: xs => xs.length >= 4 },
       { dim: 'wri', name: 'Writers', rule: `at least 3 writers with ${dirBar}+ films you’ve watched (not counting films they directed too)`, eligible: people, unlocked: three },
       { dim: 'mus', name: 'Composers', rule: `at least 3 composers with ${dirBar}+ films you’ve watched`, eligible: people, unlocked: three },
-      { dim: 'era', name: 'Eras', rule: 'at least 2 decades besides your most-watched one, each 5%+ of what you watch', eligible: beyondMain, unlocked: xs => xs.length >= 2, main: true },
+      { dim: 'act', name: 'Actors', rule: `at least 3 actors with ${dirBar}+ films you’ve watched (not counting cameos)`, eligible: people, unlocked: three },
     ];
     const wrap = el('div', { class: 'mins' }), results = [];
     for (const c of checks) {
@@ -525,7 +533,7 @@
       const main = c.main ? rows.slice().sort((a, b) => b.n - a.n)[0] : null;
       if (ok) elig[0].top = true;
       results.push({ dim: c.dim, name: c.name, ok, order: ok ? elig.map(r => r.k) : [] });
-      const per = ['dir', 'wri', 'mus'].includes(c.dim);
+      const per = ['dir', 'wri', 'mus', 'act'].includes(c.dim);
       const card = el('div', { class: 'mincard' + (ok ? ' on' : '') },
         el('h4', {}, c.name + ' ', el('span', { class: 'badge', text: ok ? 'Unlocked' : 'Not unlocked' })),
         el('p', { class: 'rule', text: 'Needs ' + c.rule + '. You have ' + elig.length + '.' }));
@@ -580,7 +588,7 @@
   // See network.js: links between films (same director, language, country, shared genres and topics, close in year),
   // weighted by how well each predicts small gaps between your own ratings.
   const SEAT = { dir: ['Director', v => `films directed by ${v}`], lang: ['Language', v => `${v} films`], gen: ['Genre', v => v], wri: ['Writer', v => `films written by ${v}`],
-    mus: ['Composer', v => `films scored by ${v}`], era: ['Era', v => `${v} films`] };
+    mus: ['Composer', v => `films scored by ${v}`], act: ['Actor', v => `films with ${v}`] };
   function why(c, top) {
     const t = top[0]; if (!t) return '';
     const how = LBNet.linkWhy(c, t.r);
@@ -654,7 +662,7 @@
       `On average you’d give these about ${avg().toFixed(1)}★. Your median rating is ${median}★.` + (lifted ? ` To get above it, ${lifted} pick${lifted > 1 ? 's were' : ' was'} swapped for something you’d likely rate higher.` : ''),
       !adultOn && hidden ? `${fmt.format(hidden)} adult film${hidden > 1 ? 's are' : ' is'} hidden.` : ''].filter(Boolean).join(' ');
     holder.append(el('p', { class: 'cover', text: source === 'catalog'
-      ? 'Your strongest matches come first. If they leave out a director, writer, composer, language, genre or era you watch a lot, the best film from it takes one of the 12 spots.'
+      ? 'Your strongest matches come first. If they leave out a director, writer, composer, actor, language or genre you watch a lot, the best film from it takes one of the 12 spots.'
       : 'The same idea, using only films already on your watchlist.' }));
     const ol = el('ol', { class: 'recs' });
     slate.forEach((s, i) => {
@@ -692,14 +700,14 @@
       const pick = (dim, ix) => (ix || []).map(i => c.dict[dim][i]);
       // Films are stored most-covered first, so position = how well known a film is (0 = most, 1 = least).
       // crit: critics' score 0–1 (Metacritic and Rotten Tomatoes, as recorded on Wikidata), null when there's none.
-      return c.films.map(([qid, name, year, lb, dir, lang, gen, cty, top, q, wri, mus], i, arr) => (q >= 0 && CRIT.set(qid, q), { qid, name, year, known: i / arr.length, crit: q >= 0 ? q / 100 : null, uri: lb ? `https://letterboxd.com/film/${lb}/` : `https://letterboxd.com/search/films/${encodeURIComponent(name)}/`,
-        fac: { dir: pick('dir', dir), lang: pick('lang', lang), gen: pick('gen', gen), cty: pick('cty', cty), top: pick('top', top), wri: pick('wri', wri), mus: pick('mus', mus) } }));
+      return c.films.map(([qid, name, year, lb, dir, lang, gen, cty, top, q, wri, mus, act], i, arr) => (q >= 0 && CRIT.set(qid, q), { qid, name, year, known: i / arr.length, crit: q >= 0 ? q / 100 : null, uri: lb ? `https://letterboxd.com/film/${lb}/` : `https://letterboxd.com/search/films/${encodeURIComponent(name)}/`,
+        fac: { dir: pick('dir', dir), lang: pick('lang', lang), gen: pick('gen', gen), cty: pick('cty', cty), top: pick('top', top), wri: pick('wri', wri), mus: pick('mus', mus), act: pick('act', act) } }));
     });
     return catalogP.then(c => { prog.remove(); return c; }, err => { prog.textContent = 'The film catalog didn’t load (' + err.message + ').'; catalogP = null; return null; });
   }
 
   // Director/language/genre lookups are cached per Wikidata item, so a repeat visit makes no requests at all.
-  const FK = 'lbx-facets-v4';   // v3 added writers and composers, v4 the director's usual language
+  const FK = 'lbx-facets-v5';   // v3 added writers and composers, v5 casts and the stricter main language
   async function getFacets(ids, onP) {
     let fc = {}; try { fc = JSON.parse(localStorage.getItem(FK)) || {}; } catch (e) {}
     const need = ids.filter(q => !(q in fc));
@@ -715,10 +723,10 @@
   }
 
   /* ---------- Match cache (titles and Wikidata IDs only, on this device) ---------- */
-  const CK = 'lbx-match-v2';   // v2: names in every language, so earlier misses are looked up again
+  const CK = 'lbx-match-v3';   // v2: names in every language, v3: Letterboxd addresses. A new number looks earlier misses up again
   function loadCache() { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } }
   // Films Wikidata couldn't place, looked up by name on Wikipedia (wiki.js). Each is asked about once.
-  const WK = 'lbx-wiki-v2';
+  const WK = 'lbx-wiki-v3';
   function loadTried() { try { return JSON.parse(localStorage.getItem(WK)) || {}; } catch (e) { return {}; } }
   function saveTried(t) { try { localStorage.setItem(WK, JSON.stringify(t)); } catch (e) {} }
   async function askWikipedia(miss, cache, onP) {
@@ -937,7 +945,7 @@
         const ol = el('ol', { class: 'recs' });
         (s.picks || []).forEach(p => ol.append(el('li', { class: 'rec' + (p.label === 'Best match' ? '' : ' min'), 'data-qid': p.qid || '' }, el('span', { class: 'tag', text: p.label }),
           p.uri ? el('a', { class: 'title', href: p.uri, target: '_blank', rel: 'noopener', text: p.name }) : el('span', { class: 'title', text: p.name }), el('span', { class: 'yr', text: String(p.year || '') }))));
-        const lead = Object.entries(s.leaders || {}).filter(([, v]) => v.length).map(([k, v]) => `${{ dir: 'director', lang: 'language', gen: 'genre', wri: 'writer', mus: 'composer', era: 'era' }[k]}: ${v[0]}`).join(' · ');
+        const lead = Object.entries(s.leaders || {}).filter(([, v]) => v.length).map(([k, v]) => `${{ dir: 'director', lang: 'language', gen: 'genre', wri: 'writer', mus: 'composer', act: 'actor', era: 'era' }[k]}: ${v[0]}`).join(' · ');
         res.replaceChildren(el('p', {}, el('b', { text: `@${u}` }), ` · saved ${d.toLocaleDateString()} · ${r.uploads} upload${r.uploads > 1 ? 's' : ''} · `,
             el('span', { class: 'muted', text: s.source === 'export' ? 'username from their export' : 'username typed, unverified' })),
           el('div', { class: 'tiles' }, tile(fmt.format(s.films), 'films logged'), tile(fmt.format(s.rated), 'rated'), tile(s.mean + '★', 'average')),
