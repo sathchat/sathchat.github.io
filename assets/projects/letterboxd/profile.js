@@ -675,7 +675,7 @@
   }
 
   /* ---------- Match cache (titles and Wikidata IDs only, on this device) ---------- */
-  const CK = 'lbx-match-v1';
+  const CK = 'lbx-match-v2';   // v2: names in every language, so earlier misses are looked up again
   function loadCache() { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } }
   function saveCache(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
   /* ---------- Posters (TMDB, display only; see posters.js) ---------- */
@@ -884,5 +884,5 @@
     root.prepend(el('div', { class: 'saved' }, el('p', { text: 'You opened a private delete link.' }), btn));
   }
 
-  $('#forget').addEventListener('click', () => { [CK, FK, 'lbx-tmdbid-v1', 'lbx-enwiki-v1'].forEach(k => localStorage.removeItem(k)); say('Forgot the saved matches on this device.'); });
+  $('#forget').addEventListener('click', () => { [CK, FK, 'lbx-tmdbid-v2', 'lbx-enwiki-v1'].forEach(k => localStorage.removeItem(k)); say('Forgot the saved matches on this device.'); });
 })();

@@ -137,13 +137,15 @@
     host.append(el('p', { class: 'note', text: `${count}. Bigger dots are the ones ${who === 'you' ? 'you' : 'they'} rated higher, liked or rewatched. Point at a film to see what it’s about, click to keep it open.` }),
       wrap, el('details', {}, el('summary', { text: 'Strongest links as a list' }), tb));
 
-    // Stretch the layout to the shape of the stage, so a wide screen is filled instead of showing a circle with empty
-    // sides. Only ever spreads films apart, so nothing starts to overlap.
-    const xs = [], ys = []; g.forEachNode((k, a) => { xs.push(a.x); ys.push(a.y); });
-    const span = v => v.reduce((m, x) => Math.max(m, x), -Infinity) - v.reduce((m, x) => Math.min(m, x), Infinity) || 1;
-    const fit = (wrap.clientWidth / (wrap.clientHeight || 1) || 1) / (span(xs) / span(ys));
-    const sx = Math.min(2.4, Math.max(1, fit)), sy = Math.min(2.4, Math.max(1, 1 / fit));
-    g.updateEachNodeAttributes((k, a) => ({ ...a, x: a.x * sx, y: a.y * sy }));
+    // In the page the layout keeps its natural round shape. In full screen it's stretched to fill the screen; that only
+    // ever spreads films apart, so nothing starts to overlap.
+    const pos = new Map(); g.forEachNode((k, a) => pos.set(k, [a.x, a.y]));
+    const span = i => { let lo = Infinity, hi = -Infinity; for (const p of pos.values()) { lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); } return hi - lo || 1; };
+    function shape(fill) {
+      const fit = fill ? (wrap.clientWidth / (wrap.clientHeight || 1) || 1) / (span(0) / span(1)) : 1;
+      const sx = Math.min(2.4, Math.max(1, fit)), sy = Math.min(2.4, Math.max(1, 1 / fit));
+      g.updateEachNodeAttributes((k, a) => ({ ...a, x: pos.get(k)[0] * sx, y: pos.get(k)[1] * sy }));
+    }
 
     // Highlight state shared by hover, clicks and search
     let focusNode = null, pinned = null, hoverT = 0, synT = 0;
@@ -226,7 +228,7 @@
 
     // Full screen, with a plain CSS version where the browser has no full-screen mode for elements (iPhones).
     const isFull = () => document.fullscreenElement === wrap || wrap.classList.contains('full');
-    const synced = () => { zfull.textContent = isFull() ? 'Exit full screen' : 'Full screen'; if (live === sig) { sig.resize(); sig.refresh(); } };
+    const synced = () => { zfull.textContent = isFull() ? 'Exit full screen' : 'Full screen'; if (live === sig) { shape(isFull()); sig.resize(); sig.refresh(); } };
     const cssFull = onNow => { wrap.classList.toggle('full', onNow); document.documentElement.classList.toggle('netfull', onNow); synced(); };
     zfull.onclick = () => {
       if (document.fullscreenElement === wrap) document.exitFullscreen();
@@ -236,7 +238,7 @@
     };
     wrap.addEventListener('fullscreenchange', synced);
     wrap.addEventListener('keydown', e => { if (e.key === 'Escape' && wrap.classList.contains('full')) cssFull(false); });
-    // The picture is as big as the window, so plain scrolling has to keep moving the page. Zoom with + and −, a pinch,
+    // Plain scrolling over the picture keeps moving the page. Zoom with + and −, a pinch,
     // or Ctrl/⌘ and scroll; in full screen, scrolling zooms.
     wrap.addEventListener('wheel', e => { if (!isFull() && !e.ctrlKey && !e.metaKey) e.stopPropagation(); }, { capture: true });
   }
