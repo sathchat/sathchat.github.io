@@ -84,8 +84,10 @@
   }
   function label(parts) {
     const g = parts.filter(p => p.kind === 'gen' || p.kind === 'top').map(p => p.v), lang = parts.find(p => p.kind === 'lang');
-    const tail = parts.filter(p => p.kind === 'cty' || p.kind === 'dec' || p.kind === 'dir').map(p => p.v);
-    let core = g.join(' & ') || 'Mixed';
+    // A language already says where a film is from ("Telugu" implies India), so never show both.
+    const tail = parts.filter(p => (p.kind === 'cty' && !lang) || p.kind === 'dec' || p.kind === 'dir').map(p => p.v);
+    // No genre stands out: name it by the language ("Telugu films") rather than "Mixed".
+    let core = g.join(' & ') || (lang ? 'films' : 'Mixed');
     core = lang ? lang.v + ' ' + core : core[0].toUpperCase() + core.slice(1);
     return [core, ...tail].join(' · ');
   }
@@ -121,7 +123,8 @@
       const overlaps = (a, b) => a.v.split(' ').some(w => b.v.split(' ').includes(w));
       // Second genre only if no broad descriptor fits; a language and its country say the same thing, so keep one.
       const broad = fs.filter(f => f.kind !== 'gen'), gen2 = fs.filter(f => f.kind === 'gen' && f !== lead && !(lead && overlaps(f, lead)));
-      const rest = [...broad, ...gen2].filter((f, i, arr) => !(f.kind === 'cty' && arr.some(o => o.kind === 'lang' && arr.indexOf(o) < i)));
+      const place = k => k === 'lang' || k === 'cty';
+      const rest = [...broad, ...gen2].filter((f, i, arr) => !(place(f.kind) && arr.some((o, j) => j < i && place(o.kind))));
       let parts = lead ? [lead] : [];
       // Add telling features until the name is new and has at least two parts (or nothing more to add).
       for (const f of rest) {
