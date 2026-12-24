@@ -146,6 +146,14 @@
 .saved { margin: 12px 0; padding: 12px 14px; border: 1.5px dashed var(--accent-2); border-radius: 10px; background: var(--surface); font-size: 14px; }
 .saved p { margin: 0 0 6px; }
 .dellink { width: 100%; font: 13px ui-monospace, monospace; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); }
+/* Username from the export + movie night */
+.whoami { margin: 0 0 10px; font-size: 15px; }
+.whoami .muted, .jointwho .muted, .lookup-result .muted { color: var(--muted); }
+.savebox input[readonly] { background: var(--paper); }
+.joint { margin: 0 0 28px; padding: 18px 20px; border: 1.5px solid var(--accent); border-radius: 12px; background: var(--surface); }
+.joint h2 { margin: 0 0 8px; font-size: clamp(22px, 3vw, 30px); }
+.jointwho { list-style: none; padding: 0; margin: 0 0 10px; font-size: 15px; }
+.jointwho li { margin: 2px 0; }
 
 /* Film networks */
 .savebox .publine input:disabled + span { opacity: .55; }
