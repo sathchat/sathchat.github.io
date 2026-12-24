@@ -50,28 +50,88 @@
     return [...seen.values()];
   }
 
-  // Name a cluster by what its films share most distinctively: the two genres most over-represented there compared
-  // with the whole picture ("Crime & mystery"), a language if most of it isn't the person's main language, and a
-  // director with 3+ films there.
+  // Name each cluster by what sets it apart from the rest of the picture (Sathvik, Dec 24: "why do I have both Drama
+  // and Drama · David Fincher?"). Every feature a film has (genres, original language, decade, director, topic) is
+  // scored by how common it is in the cluster times how much more common than outside it, so "drama", which is
+  // everywhere, rarely wins. A name is the best genre plus the next most telling feature; if a bigger cluster already
+  // took that name or that lead genre, more telling features are added until it reads differently.
   const count = (list, get) => { const m = new Map(); list.forEach(f => new Set(get(f)).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return m; };
   const genres = f => f.fac.gen.map(g => g.replace(/ film$/, ''));
-  const mainLang = list => { const l = [...count(list, f => f.fac.lang.slice(0, 1))].sort((a, b) => b[1] - a[1]); return l.length ? l[0] : null; };
-  function nameCluster(members, all) {
-    const gAll = count(all, genres), gIn = count(members, genres);
-    const gs = [...gIn].filter(([, n]) => n >= Math.max(2, members.length * 0.25))
-      .map(([g, n]) => ({ g, sc: n * (n / members.length) / (gAll.get(g) / all.length) })).sort((x, y) => y.sc - x.sc).map(x => x.g)
-      // "Crime & crime thriller" says one thing twice: skip a second genre that repeats a word of the first.
-      .filter((g, i, arr) => i === 0 || !arr[0].split(' ').some(wd => g.split(' ').includes(wd))).slice(0, 2);
-    let name = gs.length ? gs.join(' & ') : 'Mixed';
-    name = name[0].toUpperCase() + name.slice(1);
-    const ml = mainLang(members), al = mainLang(all);
-    if (ml && al && ml[0] !== al[0] && ml[1] >= members.length * 0.5) name = ml[0].replace(/ language$/, '') + ' ' + name.toLowerCase();
-    const dirs = [...count(members, f => f.fac.dir)].sort((a, b) => b[1] - a[1]);
-    const dir = dirs.length && dirs[0][1] >= 3 ? dirs[0][0] : '';
-    return { name, dir };
+  const FEAT = [
+    ['gen', genres],
+    ['lang', f => f.fac.lang.slice(0, 1).map(l => l.replace(/ language$/, ''))],
+    ['dec', f => f.year ? [Math.floor(f.year / 10) * 10 + 's'] : []],
+    ['dir', f => f.fac.dir.slice(0, 2)],
+    ['top', f => f.fac.top || []],
+  ];
+  function features(members, all) {
+    const inSet = new Set(members), rest = all.filter(f => !inSet.has(f)), out = [];
+    for (const [kind, get] of FEAT) {
+      const cin = count(members, get), cout = count(rest, get);
+      for (const [v, n] of cin) {
+        const share = n / members.length, other = ((cout.get(v) || 0) + 0.5) / (rest.length + 1), lift = share / other;
+        // Minimum support: a genre or topic in a quarter of the cluster, a language in a third, a decade in half, a director 3+ films.
+        const need = kind === 'dir' ? n >= 3 : kind === 'lang' ? share >= 0.35 : kind === 'dec' ? share >= 0.5 : share >= 0.25;
+        if (need && lift > 1.15) out.push({ kind, v, score: share * Math.log(lift), n });
+      }
+    }
+    // One genre can't repeat a word of another ("crime" and "crime thriller").
+    return out.sort((a, b) => b.score - a.score);
+  }
+  function label(parts) {
+    const g = parts.filter(p => p.kind === 'gen' || p.kind === 'top').map(p => p.v), lang = parts.find(p => p.kind === 'lang');
+    const tail = parts.filter(p => p.kind === 'dec' || p.kind === 'dir').map(p => p.v);
+    let core = g.join(' & ') || 'Mixed';
+    core = lang ? lang.v + ' ' + core : core[0].toUpperCase() + core.slice(1);
+    return [core, ...tail].join(' · ');
+  }
+  // When the links are one kind only (same director, same language, close in year), every cluster is defined by that
+  // kind, so its name starts with it: "Trivikram Srinivas · action", "Telugu · drama", "2019–2023 · superhero".
+  const KEY = { dir: f => f.fac.dir.slice(0, 2), lang: f => f.fac.lang.slice(0, 1).map(l => l.replace(/ language$/, '')) };
+  function keyName(members, linkBy) {
+    if (linkBy === 'yr') {
+      const ys = members.map(f => f.year).filter(Boolean).sort((a, b) => a - b); if (!ys.length) return null;
+      const lo = ys[Math.floor(ys.length * 0.1)], hi = ys[Math.floor(ys.length * 0.9)];
+      return lo === hi ? String(lo) : `${lo}–${hi}`;
+    }
+    if (!KEY[linkBy]) return null;
+    const top = [...count(members, KEY[linkBy])].sort((a, b) => b[1] - a[1])[0];
+    return top ? top[0] : null;
+  }
+  function nameAll(clusters, nodes, linkBy) {
+    const used = new Set(), leads = new Set();
+    for (const cl of clusters) {
+      if (!cl.big) continue;
+      const members = cl.idx.map(i => nodes[i]), key = keyName(members, linkBy);
+      if (key) {
+        const g = features(members, nodes).filter(f => f.kind === 'gen' || f.kind === 'top').slice(0, 2).map(f => f.v);
+        const base = key + (g.length ? ' · ' + g.join(' & ') : '');
+        const extra = features(members, nodes).find(f => (f.kind === 'dec' || f.kind === 'dir') && f.v !== key);
+        let name = base, n = 2; if (used.has(name) && extra) name = base + ' · ' + extra.v; while (used.has(name)) name = base + ' ' + n++;
+        used.add(name); cl.name = name; cl.dir = linkBy === 'dir' ? key : ''; continue;
+      }
+      const fs = features(members, nodes).filter(f => f.kind !== 'dec');
+      const gens = fs.filter(f => f.kind === 'gen');
+      const lead = gens.find(g => !leads.has(g.v)) || gens[0];
+      const overlaps = (a, b) => a.v.split(' ').some(w => b.v.split(' ').includes(w));
+      const rest = fs.filter(f => f !== lead && !(f.kind === 'gen' && lead && overlaps(f, lead)));
+      let parts = lead ? [lead] : [];
+      // Add telling features until the name is new and has at least two parts (or nothing more to add).
+      for (const f of rest) {
+        if (parts.length >= 2 && !used.has(label(parts))) break;
+        if (f.kind === 'gen' && parts.filter(p => p.kind === 'gen').length >= 2) continue;
+        if (parts.some(p => p.kind === f.kind && f.kind !== 'gen')) continue;
+        parts.push(f);
+        if (parts.length >= 3 && !used.has(label(parts))) break;
+      }
+      let name = label(parts), n = 2;
+      while (used.has(name)) name = label(parts) + ' ' + n++;
+      used.add(name); if (lead) leads.add(lead.v);
+      const dir = fs.find(f => f.kind === 'dir');
+      cl.name = name; cl.dir = dir ? dir.v : '';
+    }
   }
 
-  // Films -> links -> Louvain communities, each named. Shared by the drawing and the Top 4 (same seed, same clusters).
   let memo = null;   // the last result, so the Top 4 and the drawing don't each find the same clusters
   function communities(films, { model, linkBy = 'learned', posters = false } = {}) {
     if (memo && memo.films === films && memo.model === model && memo.linkBy === linkBy && memo.posters === posters) return memo.out;
@@ -103,14 +163,8 @@
     K.louvain.assign(g, { getEdgeWeight: 'weight', rng: rand, resolution: nodes.length > 400 ? 0.5 : 0.8 });
     const groups = new Map(); g.forEachNode((k, a) => { const c = a.community; if (!groups.has(c)) groups.set(c, []); groups.get(c).push(+k); });
     const ranked = [...groups.entries()].sort((a, b) => b[1].length - a[1].length);
-    const clusters = ranked.map(([c, idx], r) => {
-      const big = r < NAMED && idx.length >= 3;
-      const nm = big ? nameCluster(idx.map(i => nodes[i]), nodes) : null;
-      return { c, idx, color: big ? COLORS[r] : OTHER, name: nm && nm.name, dir: nm && nm.dir };
-    });
-    // Two clusters with the same genres: tell them apart by their director, or number them.
-    const seenN = new Map(); clusters.forEach(cl => { if (!cl.name) return; const n = seenN.get(cl.name) || 0; seenN.set(cl.name, n + 1);
-      if (n) cl.name = cl.dir ? `${cl.name} · ${cl.dir}` : `${cl.name} ${n + 1}`; });
+    const clusters = ranked.map(([c, idx], r) => { const big = r < NAMED && idx.length >= 3; return { c, idx, big, color: big ? COLORS[r] : OTHER, name: null, dir: '' }; });
+    nameAll(clusters, nodes, linkBy);
     return { nodes, edges, alone, g, clusters, rand, pz, smax, w };
   }
 
@@ -242,12 +296,15 @@
       legend.replaceChildren();
       named.forEach(cl => {
         const on = focusCluster === cl.c;
-        const b = el('button', { type: 'button', class: 'netchip' + (on ? ' on' : ''), 'aria-pressed': String(on) }, el('i', { style: `background:${cl.color}` }), `${cl.name} (${cl.idx.length})`);
+        const b = el('button', { type: 'button', class: 'netchip' + (on ? ' on' : ''), 'aria-pressed': String(on), title: 'For example: ' + cl.idx.map(i => nodes[i]).sort((a, b) => dotSize(b) - dotSize(a)).slice(0, 3).map(f => f.name).join(', ') }, el('i', { style: `background:${cl.color}` }), `${cl.name} (${cl.idx.length})`);
         b.onclick = () => { pinned = false; focusNode = null; tip.hidden = true; focusCluster = on ? null : cl.c; sig.refresh({ skipIndexation: true }); paintLegend(); };
         legend.append(el('li', {}, b));
       });
       const rest = clusters.filter(c => !c.name).reduce((n, c) => n + c.idx.length, 0);
       if (rest) legend.append(el('li', { class: 'muted' }, el('i', { style: `background:${OTHER}` }), `Smaller clusters (${rest})`));
+      // A name is a summary; the films say what a cluster really is. Show the best-loved few of the isolated cluster.
+      const on = named.find(cl => cl.c === focusCluster);
+      if (on) legend.append(el('li', { class: 'netexamples', text: `${on.name}, for example: ` + on.idx.map(i => nodes[i]).sort((a, b) => dotSize(b) - dotSize(a)).slice(0, 5).map(f => f.name).join(', ') }));
       legend.append(el('li', { class: 'muted', text: 'Bigger dot = more stars, liked, rewatched · hover or tap a film · click a cluster to isolate it' }));
     }
     paintLegend();
