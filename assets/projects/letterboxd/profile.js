@@ -466,6 +466,7 @@
     try {
       const m = await LBMatch.matchFilms(need, onP);
       for (const [k, v] of m) cache[k] = v ? v.qid : null;
+      await askWikipedia(list.filter(f => known(f) === null), cache, onP);
       saveCache(cache);
       const ids = [...new Set(list.map(known).filter(Boolean))];
       const fac = await getFacets(ids, onP);
@@ -678,6 +679,12 @@
     let fc = {}; try { fc = JSON.parse(localStorage.getItem(FK)) || {}; } catch (e) {}
     const need = ids.filter(q => !(q in fc));
     if (need.length) { const got = await LBMatch.facets(need, onP); for (const [q, v] of got) fc[q] = v; }
+    // Fields Wikidata leaves empty are read from the film's Wikipedia categories (wiki.js), once per film.
+    const tried = loadTried(), thin = ids.filter(q => fc[q] && !tried[q] && LBWiki.gaps(fc[q]).length);
+    if (thin.length) {
+      try { await LBWiki.fill(new Map(thin.map(q => [q, fc[q]])), onP); thin.forEach(q => { tried[q] = 1; }); saveTried(tried); }
+      catch (e) { /* Wikipedia didn't answer: carry on with what Wikidata has and ask again next visit */ }
+    }
     try { localStorage.setItem(FK, JSON.stringify(fc)); } catch (e) {}
     return new Map(ids.map(q => [q, fc[q]]));
   }
@@ -685,6 +692,18 @@
   /* ---------- Match cache (titles and Wikidata IDs only, on this device) ---------- */
   const CK = 'lbx-match-v2';   // v2: names in every language, so earlier misses are looked up again
   function loadCache() { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } }
+  // Films Wikidata couldn't place, looked up by name on Wikipedia (wiki.js). Each is asked about once.
+  const WK = 'lbx-wiki-v1';
+  function loadTried() { try { return JSON.parse(localStorage.getItem(WK)) || {}; } catch (e) { return {}; } }
+  function saveTried(t) { try { localStorage.setItem(WK, JSON.stringify(t)); } catch (e) {} }
+  async function askWikipedia(miss, cache, onP) {
+    const tried = loadTried(), ask = miss.filter(f => f.year && !tried[`${f.name}|${f.year}`]);
+    if (!ask.length) return;
+    try {
+      for (const [k, q] of await LBWiki.find(ask, onP)) { cache[k] = q; miss.forEach(f => { if (`${f.name}|${f.year}` === k) f.qid = undefined; }); }
+      ask.forEach(f => { tried[`${f.name}|${f.year}`] = 1; }); saveTried(tried);
+    } catch (e) { /* Wikipedia didn't answer: these stay unmatched for now and are asked about again next visit */ }
+  }
   function saveCache(c) { try { localStorage.setItem(CK, JSON.stringify(c)); } catch (e) {} }
   /* ---------- Posters (TMDB, display only; see posters.js) ---------- */
   async function addPosters(list) {
@@ -914,5 +933,5 @@
     root.prepend(el('div', { class: 'saved' }, el('p', { text: 'You opened a private delete link.' }), btn));
   }
 
-  $('#forget').addEventListener('click', () => { [CK, FK, 'lbx-tmdbid-v2', 'lbx-enwiki-v1'].forEach(k => localStorage.removeItem(k)); say('Forgot the saved matches on this device.'); });
+  $('#forget').addEventListener('click', () => { [CK, FK, WK, 'lbx-tmdbid-v2', 'lbx-enwiki-v1'].forEach(k => localStorage.removeItem(k)); say('Forgot the saved matches on this device.'); });
 })();
