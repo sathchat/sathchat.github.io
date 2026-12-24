@@ -18,7 +18,7 @@
     { path: 'ratings.csv', label: 'Ratings', use: 'Your stars, so the profile knows what you love, not just what you watched.', on: true },
     { path: 'likes/films.csv', label: 'Liked films', use: 'Films you hearted.', on: true },
     { path: 'watchlist.csv', label: 'Watchlist', use: 'Films you want to see. Your first recommendations are picked from here.', on: true },
-    { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year and rewatches. Only the dates are read; tags and notes are skipped.', on: false },
+    { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year, how often you rewatch each film (bigger dots in your network) and the backtest. Only dates, stars and the rewatch flag are read; tags and notes are skipped.', on: true },
   ];
   const NEVER = ['reviews.csv', 'comments.csv', 'profile.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
   const canon = p => {
@@ -135,10 +135,10 @@
     const pub = el('input', { type: 'checkbox', id: 'lb-pub' }); pub.checked = saveOn && PUBLIC_DEFAULT; pub.disabled = !saveOn;
     box.append(el('div', { class: 'savebox' },
       el('label', { for: 'lb-save' }, keep, el('span', {}, el('b', { text: 'Save my upload. ' }),
-        saveOn ? 'Stores your films, star ratings and likes under your username to train the recommender. Anyone can look up your summary (counts, average, leading director, language and genre) and your 12 picks by username. Uncheck to keep everything on this device.'
+        saveOn ? 'Stores your films, star ratings, likes and rewatch counts under your username to train the recommender. Anyone can look up your summary (counts, average, leading director, language and genre) and your 12 picks by username. Uncheck to keep everything on this device.'
           : 'Saving isn’t switched on yet, so everything stays on this device.')),
       el('label', { for: 'lb-pub', class: 'publine' }, pub, el('span', {}, el('b', { text: 'Show my network publicly. ' }),
-        'Lists your username under “Whose network” on this page. Anyone can see up to 150 of the films you rated or liked most, with your star ratings and likes. Uncheck to keep your network private.')),
+        'Lists your username under “Whose network” on this page. Anyone can see every film of yours that matched Wikidata, with your star ratings, likes and how many times you rewatched each. Uncheck to keep your network private.')),
       el('label', { for: 'lb-user', class: 'userline' }, el('span', { text: 'Letterboxd username (needed to save)' }), user)));
     keep.addEventListener('change', () => { pub.disabled = !keep.checked; if (!keep.checked) pub.checked = false; });
     go.addEventListener('click', () => {
@@ -182,6 +182,8 @@
     (data['watched.csv'] || []).forEach(r => add(r, {}));
     (data['ratings.csv'] || []).forEach(r => add(r, { rating: +r.Rating }));
     (data['likes/films.csv'] || []).forEach(r => add(r, { liked: true }));
+    // Rewatches per film (diary entries marked as rewatches), only for films already in your history.
+    for (const r of data['diary.csv'] || []) { const f = films.get(`${r.Name}|${r.Year}`); if (f && r.Rewatch === 'Yes') f.rewatches = (f.rewatches || 0) + 1; }
     const all = [...films.values()], rated = all.filter(f => f.rating > 0);
     const mean = rated.length ? rated.reduce((s, f) => s + f.rating, 0) / rated.length : 0;
 
@@ -220,10 +222,14 @@
     // The 12 go above the minimums readout, since they're what people came for.
     const head = el('h3', { text: 'Your 12: films new to you', id: 'recs' });
     const holder = el('div', { class: 'recwrap' });
-    out.insertBefore(head, dlg); out.insertBefore(holder, dlg);
+    const adult = el('input', { type: 'checkbox', id: 'lb-adult' }); adult.checked = adultOn;
+    const adultBox = el('label', { for: 'lb-adult', class: 'adultline' }, adult, el('span', {}, el('b', { text: 'Include adult films (18+). ' }),
+      'Off by default. Only tick this if you’re 18 or older: it lets films Wikidata lists as pornographic into both shelves.'));
+    adult.addEventListener('change', () => { adultOn = adult.checked; if (recState) for (const sh of recState.shelves) renderRecs(sh.holder, sh.cands, all, mean, recState.checks, sh.opts); });
+    out.insertBefore(head, dlg); out.insertBefore(adultBox, dlg); out.insertBefore(holder, dlg);
     const wlHead = el('h3', { text: 'From your watchlist' }), wlHolder = el('div', { class: 'recwrap' });
     if (wl.length) { out.insertBefore(wlHead, dlg); out.insertBefore(wlHolder, dlg); }
-    recState = { shelves: [] };
+    recState = { shelves: [], checks };
     let picks = [];
     const cat = await loadCatalog(holder);
     if (cat) {
@@ -231,12 +237,12 @@
       const wlKeys = new Set(wl.map(f => `${f.name}|${f.year}`));
       // Watchlist films are matched to Wikidata below; until then, drop catalog films by title and year too.
       const cands = cat.filter(c => !seenQ.has(c.qid) && !seenKeys.has(`${c.name}|${c.year}`) && !wlKeys.has(`${c.name}|${c.year}`));
-      const shelf = { holder, cands, opts: { source: 'catalog', total: cat.length } };
+      const shelf = { holder, cands, nodes: [head, adultBox, holder], opts: { source: 'catalog', total: cat.length } };
       recState.shelves.push(shelf);
       picks = renderRecs(holder, cands, all, mean, checks, shelf.opts) || [];
     }
     if (wl.length && (await attach(wl, wlHolder, `Matching ${fmt.format(wl.length)} watchlist films to Wikidata…`))) {
-      const shelf = { holder: wlHolder, cands: wl, opts: { source: 'watchlist' } };
+      const shelf = { holder: wlHolder, cands: wl, nodes: [wlHead, wlHolder], opts: { source: 'watchlist' } };
       recState.shelves.push(shelf);
       renderRecs(wlHolder, wl, all, mean, checks, shelf.opts);
       if (cat && recState.shelves[0].holder === holder) {   // now drop watchlist films from "new to you" by Wikidata ID as well
@@ -251,7 +257,7 @@
   async function saveUpload(out, { u: username, pub }, all, mean, checks, picks, wl = []) {
     const box = el('div', { class: 'saved', role: 'status' }, el('p', { text: 'Saving…' }));
     out.prepend(box);
-    const films = all.map(f => ({ name: f.name, year: f.year, qid: f.qid || null, rating: f.rating || null, liked: !!f.liked }));
+    const films = all.map(f => ({ name: f.name, year: f.year, qid: f.qid || null, rating: f.rating || null, liked: !!f.liked, ...(f.rewatches ? { rewatches: f.rewatches } : {}) }));
     // Watchlist films help the catalog find indie and new films early. Private: never shown in lookups or public
     // networks (public_network() strips them). Off until that database function is updated (config.saveWatchlist).
     if ((window.LB_CONFIG || {}).saveWatchlist) for (const f of wl) films.push({ name: f.name, year: f.year, qid: f.qid || null, watchlist: true });
@@ -265,7 +271,11 @@
         el('p', {}, el('input', { type: 'text', readonly: '', value: r.link, class: 'dellink', 'aria-label': 'Private delete link' })));
     } catch (err) { box.replaceChildren(el('p', { text: 'Couldn’t save right now (' + err.message + '). Your results above are unaffected.' })); }
   }
-  let recState = null, saveReq = null, predV = 0;
+  let recState = null, saveReq = null, predV = 0, adultOn = false;
+  // Adult films (Sathvik, Dec 23): hidden unless the viewer opts in (unchecked by default, 18+). "Adult" = Wikidata lists
+  // a pornographic genre. Erotic dramas and thrillers (Basic Instinct, The Handmaiden) aren't hidden.
+  const ADULT = new Set(['pornographic film', 'softcore pornography', 'comedy porn film', 'pink film', 'MILF pornography', 'pornographic parody film', 'gay pornographic film', 'hardcore pornography']);
+  const isAdult = f => !!(f.fac && f.fac.gen.some(g => ADULT.has(g)));
   const predCache = new WeakMap();
   const PUBLIC_DEFAULT = true;
 
@@ -354,12 +364,12 @@
           saveCache(cache);
           for (const f of all) { const q = cache[`${f.name}|${f.year}`]; f.fac = q ? fac.get(q) || { dir: [], lang: [], gen: [], cty: [], top: [] } : null; }
           predV++;
-          const recNodes = recState ? recState.shelves.flatMap(sh => [sh.holder.previousSibling, sh.holder]) : [];
+          const recNodes = recState ? recState.shelves.flatMap(sh => sh.nodes) : [];
           out.replaceChildren(...keep); const ch = renderMinimums(out, all, mean, keep);
           if (recState) {
             const dlg = keep.find(n => n.tagName === 'H3' && n.textContent.startsWith('Directors'));
             recNodes.forEach(n => out.insertBefore(n, dlg));
-            for (const sh of recState.shelves) renderRecs(sh.holder, sh.cands, all, mean, ch, sh.opts);
+            recState.checks = ch; for (const sh of recState.shelves) renderRecs(sh.holder, sh.cands, all, mean, ch, sh.opts);
           }
         } catch (err) { harder.textContent = 'Wikidata didn’t answer. Try again in a minute.'; harder.disabled = false; }
       });
@@ -387,13 +397,19 @@
     const watched = all.filter(f => f.fac).map(LBNet.prep), rated = watched.filter(f => f.rating > 0);
     if (rated.length < 20) { holder.append(el('p', { text: 'Rate at least 20 films on Letterboxd (and include ratings.csv) so the network has something to learn from.' })); return; }
     const model = LBNet.learn(rated);
+    let hidden = 0;
     // Scoring the whole catalog takes a few seconds, so each film's score is kept until your history changes.
     const pool = wl.filter(f => f.fac).map(f => { let r = predCache.get(f); if (!r || r.v !== predV) { const c = LBNet.prep(f); const p = LBNet.predict(c, watched, model, mean); r = { v: predV, c, p }; predCache.set(f, r); }
       // Your links say what you'd like; critics' scores (when Wikidata has one) say whether it's any good. Without the
       // second, a weak 90s comedy that shares a decade and a genre with films you rated highly would top the list.
       const crit = f.crit != null ? f.crit : CRIT.has(f.qid) ? CRIT.get(f.qid) / 100 : null;
       return { ...f, c: r.c, ...r.p, crit, total: r.p.dev + 0.1 * Math.log1p(r.p.habit) + CRIT_W * ((crit == null ? CRIT_MID : crit) - CRIT_MID) }; })
+      .filter(f => adultOn || !isAdult(f) || (hidden++, false))
       .sort((a, b) => b.total - a.total);
+    // Your median star rating: the 12 together must average a predicted rating above it (Sathvik, Dec 23).
+    const stars = all.filter(f => f.rating > 0).map(f => f.rating).sort((a, b) => a - b);
+    const median = stars.length % 2 ? stars[stars.length >> 1] : (stars[stars.length / 2 - 1] + stars[stars.length / 2]) / 2;
+    const liked = f => f.pred > median;
     if (pool.length < 12) { holder.append(el('p', { text: source === 'catalog' ? 'Not enough catalog films left to pick 12.' : 'Not enough of your watchlist matched Wikidata to pick 12 yet.' })); return; }
     const slate = pool.slice(0, 12).map(f => ({ f, kind: 'best' }));
     const has = (f, dim, v) => f.fac[dim].some(x => clean(dim, x) === v);
@@ -404,7 +420,8 @@
       const leader = c.order.find(v => !slate.some(s => has(s.f, c.dim, v)));
       if (!leader) continue;
       const inSlate = new Set(slate.map(s => s.f));
-      const pick = pool.find(f => !inSlate.has(f) && has(f, c.dim, leader));
+      // The best-ranked film from that category that you'd likely rate above your median, else simply the best-ranked.
+      const pick = pool.find(f => !inSlate.has(f) && has(f, c.dim, leader) && liked(f)) || pool.find(f => !inSlate.has(f) && has(f, c.dim, leader));
       if (!pick) continue;
       // Replace the lowest-ranked pure best match.
       for (let i = slate.length - 1; i >= 0; i--) if (slate[i].kind === 'best') {
@@ -415,14 +432,29 @@
     // One lesser-known seat (catalog shelf): if all 12 are well covered on Wikipedia, the best match from the less-covered
     // half of the catalog replaces the lowest pure pick, so big releases can't crowd out everything else.
     if (source === 'catalog' && !slate.some(s => s.f.known >= 0.5)) {
-      const inSlate = new Set(slate.map(s => s.f)), gem = pool.find(f => f.known >= 0.5 && !inSlate.has(f));
+      const inSlate = new Set(slate.map(s => s.f)), gem = pool.find(f => f.known >= 0.5 && !inSlate.has(f) && liked(f)) || pool.find(f => f.known >= 0.5 && !inSlate.has(f));
       if (gem) for (let i = slate.length - 1; i >= 0; i--) if (slate[i].kind === 'best') { slate[i] = { f: gem, kind: 'gem', label: 'Lesser-known pick' }; swaps.push('a lesser-known pick'); break; }
     }
+    // Optimize across the 12: while their average predicted rating is at or below your median, swap the pure pick you'd
+    // rate lowest for the film you'd rate highest among the top 300 ranked (so picks stay good matches, not just safe ones).
+    const avg = () => slate.reduce((t, s) => t + s.f.pred, 0) / slate.length;
+    let lifted = 0;
+    for (let guard = 0; guard < 12 && avg() <= median; guard++) {
+      const inSlate = new Set(slate.map(s => s.f));
+      let lo = -1; slate.forEach((s, i) => { if (s.kind === 'best' && (lo < 0 || s.f.pred < slate[lo].f.pred)) lo = i; });
+      if (lo < 0) break;
+      const up = pool.slice(0, 300).filter(f => !inSlate.has(f)).sort((a, b) => b.pred - a.pred)[0];
+      if (!up || up.pred <= slate[lo].f.pred) break;
+      slate[lo] = { f: up, kind: 'best' }; lifted++;
+    }
     const matched = wl.filter(f => f.fac).length;
+    const avgLine = `These 12 average a predicted ${avg().toFixed(2)}★; your median rating is ${median}★` +
+      (lifted ? `, so ${lifted} pick${lifted > 1 ? 's were' : ' was'} swapped for films you’d likely rate higher.` : avg() > median ? '.' : '. Even the films you’d rate highest couldn’t lift the average above it.');
     holder.append(el('p', { class: 'cover', text: (source === 'catalog'
       ? `Picked from ${fmt.format(wl.length)} films in the site’s catalog of ${fmt.format(total)} notable films that you haven’t logged or put on your watchlist. `
       : `Picked from the ${fmt.format(matched)} of your ${fmt.format(wl.length)} unwatched watchlist films that matched Wikidata. `) +
-      (swaps.length ? `Minimum seats used: ${swaps.join(', ')}.` : 'Your best matches already covered every minimum you unlocked, so no seats were swapped.') }));
+      (swaps.length ? `Minimum seats used: ${swaps.join(', ')}.` : 'Your best matches already covered every minimum you unlocked, so no seats were swapped.') + ' ' + avgLine +
+      (adultOn ? '' : hidden ? ` ${fmt.format(hidden)} adult film${hidden > 1 ? 's are' : ' is'} hidden.` : '') }));
     const ol = el('ol', { class: 'recs' });
     slate.forEach((s, i) => {
       const f = s.f;
@@ -430,6 +462,7 @@
         el('span', { class: 'tag', text: s.kind === 'best' ? `Best match #${pool.indexOf(f) + 1}` : s.label }),
         el('a', { class: 'title', href: f.uri || '#', target: '_blank', rel: 'noopener', text: f.name }),
         el('span', { class: 'yr', text: String(f.year || '') }),
+        el('span', { class: 'pred', title: 'What the network predicts you’d rate it', text: `You’d rate it ~${Math.min(5, Math.max(0.5, f.pred)).toFixed(1)}★` }),
         el('p', { class: 'why', text: (s.kind === 'best' ? '' : s.kind === 'gem' ? 'Here so the 12 aren’t all big releases: your best match among films with little Wikipedia coverage. '
           : `Here because ${s.label.split(': ')[1]} is a leader in your history and your top 12 had none. `) + why(f.c, f.top) })));
     });
