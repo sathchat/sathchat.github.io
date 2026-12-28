@@ -23,7 +23,7 @@
     { path: 'likes/films.csv', label: 'Liked films', use: 'Films you hearted.', on: true },
     { path: 'watchlist.csv', label: 'Watchlist', use: 'Films you want to see: ranked on their own shelf, and kept out of “new to you”. If you save, saved privately to help the catalog find films early; never shown.', on: true },
     { path: 'profile.csv', label: 'Profile: username and favourite films only', use: 'Only two columns are read: your username (shown above, and used if you save) and your four favourites (to compare with the Top 4 picks). Your name, email, bio and everything else in this file are skipped. Only the username is ever saved.', on: true },
-    { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year, how often you rewatch each film (bigger dots in your network) and the backtest. Only dates, stars and the rewatch flag are read; tags and notes are skipped.', on: true },
+    { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year, how often you rewatch each film (bigger dots in your network) and the backtest. Tags link films you gave the same tag: each one becomes a plain number as the file is read, so its text is never shown, saved or sent. Notes are skipped.', on: true },
   ];
   const NEVER = ['reviews.csv', 'comments.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
   const canon = p => {
@@ -216,7 +216,23 @@
     (data['likes/films.csv'] || []).forEach(r => add(r, { liked: true }));
     // Rewatches per film (diary entries marked as rewatches), only for films already in your history.
     for (const r of data['diary.csv'] || []) { const f = films.get(`${r.Name}|${r.Year}`); if (f && r.Rewatch === 'Yes') f.rewatches = (f.rewatches || 0) + 1; }
+    readTags(data['diary.csv'], films);
     await build({ all: [...films.values()], diary: data['diary.csv'], watchlist: data['watchlist.csv'], favUris });
+  }
+
+  // Diary tags (Sathvik, Dec 28): films with the same tag link up in your own network. People tag with friends' names, so
+  // each tag is swapped for a number here and its text is dropped before anything else sees it. Numbers rather than
+  // hashes, because a hashed first name can be guessed. saveUpload() lists the fields it stores, and tags aren't one.
+  function readTags(rows, films) {
+    const ids = new Map();
+    for (const r of rows || []) {
+      const f = films.get(`${r.Name}|${r.Year}`);
+      for (const t of (r.Tags || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)) {
+        if (!ids.has(t)) ids.set(t, ids.size + 1);
+        if (f) f.tags = [...new Set([...(f.tags || []), ids.get(t)])];
+      }
+      delete r.Tags;
+    }
   }
 
   // Everything the page shows for one person's history. `example` is the visitor example (see showExample).
@@ -753,6 +769,11 @@
   function redraw() {
     const n = nets.get(who.value);
     if (!n) return;
+    // Only your own upload has tags; saved and public networks never carry them.
+    const tagOpt = linkSel.querySelector('option[value="tag"]'), used = new Set();
+    const hasTags = n.films.some(f => f.fac && (f.tags || []).some(t => used.has(t) || (used.add(t), false)));
+    tagOpt.hidden = tagOpt.disabled = !hasTags;
+    if (!hasTags && linkSel.value === 'tag') linkSel.value = 'learned';
     const pc = $('#net-posters');
     LBViz.draw(netHost, n.films, { model: n.model, linkBy: linkSel.value, who: n.label, posters: !!(pc && pc.checked) });
   }

@@ -13,7 +13,7 @@
 
   function prep(f) {
     const z = f.fac || {};
-    return { ...f, S: { dir: new Set(z.dir || []), lang: new Set(z.lang || []), cty: new Set(z.cty || []), gen: new Set((z.gen || []).map(clean)), top: new Set(z.top || []) } };
+    return { ...f, S: { dir: new Set(z.dir || []), lang: new Set(z.lang || []), cty: new Set(z.cty || []), gen: new Set((z.gen || []).map(clean)), top: new Set(z.top || []), tag: new Set(f.tags || []) } };
   }
   const any = (a, b) => { for (const x of a) if (b.has(x)) return 1; return 0; };
   const jac = (a, b) => { if (!a.size || !b.size) return 0; let i = 0; for (const x of a) if (b.has(x)) i++; return i / (a.size + b.size - i); };
@@ -80,9 +80,11 @@
   // films says a lot; both being dramas, or both American and in English, says little. Rarity is measured in this
   // person's own films, so Telugu counts for more in a mostly English history, and less in a mostly Telugu one.
   // Predictions keep using sim(): on Sathvik's ratings this version predicted held-out films slightly worse.
+  // Diary tags (Sathvik, Dec 28) count here and nowhere else: films you haven't seen have no tags, so they can't help rank
+  // the 12. A tag arrives as a bare number (see readTags in profile.js), so a reason can say "a diary tag" but never which.
   const GENRE_MIN = 0.25;
   function linker(films, w) {
-    const KINDS = ['dir', 'lang', 'cty', 'gen', 'top'], n = Math.max(2, films.length), count = {};
+    const KINDS = ['dir', 'lang', 'cty', 'gen', 'top', 'tag'], n = Math.max(2, films.length), count = {};
     for (const d of KINDS) { count[d] = new Map(); for (const f of films) for (const v of f.S[d]) count[d].set(v, (count[d].get(v) || 0) + 1); }
     const rare = (d, v) => Math.log(n / (count[d].get(v) || 1)) / Math.log(n);   // 0 = every film has it, 1 = only one does
     const both = (d, a, b) => [...a.S[d]].filter(v => b.S[d].has(v)).sort((x, y) => rare(d, y) - rare(d, x));
@@ -94,13 +96,16 @@
       return u ? i / u : 0;
     };
     const score = (a, b) => w.dir * rarest('dir', a, b) + w.lang * rarest('lang', a, b) + w.cty * rarest('cty', a, b)
-      + w.gen * overlap('gen', a, b) + w.top * overlap('top', a, b) + w.yr / 2 * features(a, b)[5];
-    // Something you could name as the reason: a director, a topic, a fair share of genres, or a language most of the films aren't in.
+      + w.gen * overlap('gen', a, b) + w.top * overlap('top', a, b) + w.yr / 2 * features(a, b)[5]
+      + (w.tag || 0) * rarest('tag', a, b);
+    const tagged = (a, b) => rarest('tag', a, b) > 0;
+    // Something you could name as the reason: a diary tag, a director, a topic, a fair share of genres, or a language most of the films aren't in.
     const usual = (d, v) => count[d].get(v) > n / 2;
-    const specific = (a, b) => any(a.S.dir, b.S.dir) || any(a.S.top, b.S.top) || overlap('gen', a, b) >= GENRE_MIN || both('lang', a, b).some(v => !usual('lang', v));
+    const specific = (a, b) => tagged(a, b) || any(a.S.dir, b.S.dir) || any(a.S.top, b.S.top) || overlap('gen', a, b) >= GENRE_MIN || both('lang', a, b).some(v => !usual('lang', v));
     const list = v => v.length > 1 ? v.slice(0, -1).join(', ') + ' and ' + v[v.length - 1] : v[0];
     function reasons(a, b) {
       const dir = both('dir', a, b), gen = both('gen', a, b), top = both('top', a, b), lang = both('lang', a, b), cty = both('cty', a, b), out = [];
+      if (tagged(a, b)) out.push('both have the same diary tag');
       if (dir.length) out.push('both directed by ' + list(dir.slice(0, 2)));
       if (gen.length) out.push('both ' + list(gen.slice(0, 3)));
       if (top.length) out.push('both about ' + list(top.slice(0, 2)));
@@ -108,7 +113,7 @@
       if (!out.length && (lang.length || cty.length)) out.push('only ' + (lang.length ? 'the same language' : 'the same country') + ' in common');
       return out.join('; ') || 'close in year';
     }
-    return { score, specific, reasons };
+    return { score, specific, tagged, reasons };
   }
 
   const api = { FEATURES, NAMES, prep, features, learn, sim, predict, linkWhy, linker };
