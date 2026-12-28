@@ -16,7 +16,7 @@
   // Cluster colours: the validated categorical order, stepped for a dark surface. Past eight clusters, grey.
   const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'], OTHER = '#5d6470';
   const INK = '#e9ebee', DIM = '#2a2e35';
-  const LINKS = { learned: null, dir: { dir: 1 }, lang: { lang: 1 }, gen: { gen: 1, top: 1 }, yr: { yr: 1 } };
+  const LINKS = { learned: null, dir: { dir: 1 }, lang: { lang: 1 }, gen: { gen: 1, top: 1 }, yr: { yr: 1 }, tag: { tag: 1 } };
   const stars = r => r > 0 ? '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '') : 'not rated';
   function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; }; }
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -32,21 +32,24 @@
   function pickNodes(films) {
     return films.filter(f => f.fac).sort((a, b) => dotSize(b) - dotSize(a) || (a.name < b.name ? -1 : 1));
   }
+  const usesLinker = linkBy => linkBy === 'learned' || linkBy === 'tag';
   function weights(linkBy, model) {
-    if (linkBy !== 'learned') return { dir: 0, lang: 0, cty: 0, gen: 0, top: 0, yr: 0, ...LINKS[linkBy] };
+    if (linkBy !== 'learned') return { dir: 0, lang: 0, cty: 0, gen: 0, top: 0, yr: 0, tag: 0, ...LINKS[linkBy] };
     const w = { ...(model && model.w) };
-    if (!Object.values(w).some(v => v > 0)) return { dir: 1, lang: 1, cty: 0.5, gen: 1, top: 1, yr: 0.5 };
-    return w;
+    if (!Object.values(w).some(v => v > 0)) return { dir: 1, lang: 1, cty: 0.5, gen: 1, top: 1, yr: 0.5, tag: 1 };
+    return { ...w, tag: w.dir };   // sharing a diary tag counts like sharing a director, scaled by how rare the tag is
   }
   // For the usual drawing a film keeps its strongest link, plus up to three more that have a nameable reason, so films
-  // aren't joined just for being American, in English and a few years apart.
+  // aren't joined just for being American, in English and a few years apart. If none of the four shares its diary tag but
+  // another film does, that film takes the last place, so a tag always shows up as a link.
   function buildEdges(nodes, w, linkBy) {
-    const N = window.LBNet, L = linkBy === 'learned' ? N.linker(nodes, w) : null, seen = new Map();
+    const N = window.LBNet, L = usesLinker(linkBy) ? N.linker(nodes, w) : null, seen = new Map();
     nodes.forEach((a, i) => {
       const cand = [];
       nodes.forEach((b, j) => { if (i === j) return; const s = L ? L.score(a, b) : N.sim(a, b, w); if (s > 1e-9) cand.push({ j, s, t: s + 1e-4 * N.features(a, b)[5] }); });
       cand.sort((x, y) => y.t - x.t);
       const keep = []; for (const c of cand) { if (keep.length >= PER_NODE) break; if (!keep.length || !L || L.specific(a, nodes[c.j])) keep.push(c); }
+      if (L && keep.length && !keep.some(c => L.tagged(a, nodes[c.j]))) { const t = cand.find(c => L.tagged(a, nodes[c.j])); if (t) { if (keep.length >= PER_NODE) keep.pop(); keep.push(t); } }
       for (const c of keep) { const k = i < c.j ? i + ',' + c.j : c.j + ',' + i; if (!seen.has(k)) seen.set(k, { a: Math.min(i, c.j), b: Math.max(i, c.j), s: c.s }); }
     });
     return [...seen.values()];
@@ -128,7 +131,7 @@
     const wrap = el('div', { class: 'netwrap' }, stage, tools, tip);
 
     // The same links as a list, for screen readers and for anyone who'd rather read than hover.
-    const L = linkBy === 'learned' ? N.linker(nodes, w) : null;
+    const L = usesLinker(linkBy) ? N.linker(nodes, w) : null;
     const why = (a, b) => {
       if (L) return L.reasons(a, b);
       const x = N.features(a, b), on = [x[0], x[1], x[2], x[3] >= 0.3 ? x[3] : 0, x[4] > 0 ? x[4] : 0, x[5] >= 0.6 ? x[5] : 0];
@@ -147,7 +150,7 @@
       linkList.open = i >= 0;
     }
     listLinks(null);
-    const count = `${nodes.length} films` + (alone ? ` (${alone} more had no strong link, so they’re left out)` : '');
+    const count = `${nodes.length} films` + (alone ? ` (${alone} more ${linkBy === 'tag' ? 'don’t share a diary tag with another film' : 'had no strong link'}, so they’re left out)` : '');
     host.append(el('p', { class: 'note', text: `${count}. Bigger dots are the ones ${who === 'you' ? 'you' : 'they'} rated higher, liked or rewatched. Point at a film to see what it’s about. Click one to keep it open and list its links, with reasons, under the picture.` }),
       wrap, linkList);
 

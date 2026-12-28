@@ -12,21 +12,21 @@
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="../../assets/theme.js"></script>
 <link rel="stylesheet" href="../../assets/site.css">
-<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=39">
+<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=40">
 <script src="../../assets/field.js" defer></script>
 <!-- Change ?v= whenever these files change, so a browser never mixes old and new ones from its cache. -->
-<script src="../../assets/projects/letterboxd/match.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/wiki.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/network.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/backtest.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/top4.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/config.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/posters.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/storage.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/synopsis.js?v=39" defer></script>
-<script src="../../assets/vendor/graphkit.min.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/viz.js?v=39" defer></script>
-<script src="../../assets/projects/letterboxd/profile.js?v=39" defer></script>
+<script src="../../assets/projects/letterboxd/match.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/wiki.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/network.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/top4.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/config.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js?v=40" defer></script>
+<script src="../../assets/vendor/graphkit.min.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js?v=40" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -73,7 +73,7 @@
 <section id="networks" hidden>
 <h2>Your film network</h2>
 <div class="prose">
-<p>Every film gets a dot, joined to up to four films it has the most in common with. The rarer the thing they share, the more it counts, so two detective films link before two American ones. Click a film to see the reason for each link. Films with a lot in common share a colour. You can also look at the network of anyone who chose to show theirs.</p>
+<p>Every film gets a dot, joined to up to four films it has the most in common with. The rarer the thing they share, the more it counts, so two detective films link before two American ones. If you tag films in your diary, sharing a tag counts too, and only you see those links. Click a film to see the reason for each link. Films with a lot in common share a colour. You can also look at the network of anyone who chose to show theirs.</p>
 </div>
 <div class="netbar">
 <label>Whose network <select id="net-who"></select></label>
@@ -84,6 +84,7 @@
 <option value="lang">Same language only</option>
 <option value="gen">Shared genres and topics</option>
 <option value="yr">Close in year</option>
+<option value="tag" hidden disabled>Same diary tag only</option>
 </select></label>
 </div>
 <div class="net" id="net" aria-live="polite"></div>
@@ -190,6 +191,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-28">Dec 28, 2026</time><span>Films you gave the same diary tag now link up in your own network, and “Same diary tag only” shows just those. The tag’s text never leaves the browser or appears on the page. The 12 don’t change, since films you haven’t seen have no tags. “Your whole taste in four” can, because it picks from the network’s clusters.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Actors replace eras as the sixth check, using casts from Wikidata. People who mostly make cameos don’t count. Films whose main language isn’t clear are now left out of the recommendations instead of guessed. Films can also be matched by their Letterboxd address, which Wikidata records, so <em>In the Name of God</em> turns up without asking Wikipedia.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>The network now joins films over things that set them apart, like a director, a rare genre or a shared topic, and hardly counts being American, in English or from the same few years. Click a film to read why it links to each neighbour. The 12 are ranked as before: on my ratings, the new links predicted held-out films slightly worse. <em>Midsommar</em> also counts as English now, because a foreign title gives way to the language its director nearly always works in.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Each film now counts under one main language. Wikidata lists every language heard in a film, in no order, so <em>Do the Right Thing</em> came up as Italian. For 202 catalog films the main language had been left out completely.</span></li>
@@ -241,7 +243,8 @@
 <li><strong>“Show my network publicly”</strong> (only works with saving on) lists your username under “Whose network” on this page. Anyone can then see your network: every film of yours that matched Wikidata, with each film’s title, year, your star rating, whether you liked it and how many times you rewatched it, and how the films link up. Bigger dots are films you rated higher, liked and rewatched more.</li>
 <li><strong>Your profile file</strong> starts ticked (“Profile: username and favourite films only”). Only two columns are read: your username, shown at the top and used to save, so a saved upload is named by its own export, and your four favourites, to compare with the Top 4 picks. Your name, email and bio in that file are skipped. Only the username is saved. Saved uploads show whether the username came from an export or was typed (unverified). An export can be edited by hand, so this isn’t proof of who someone is; only signing in through Letterboxd’s official API would be.</li>
 <li><strong>Movie night links</strong> (<code>?with=you,friend</code>) build 12 films for a group from the public networks of the people named. For now the group counts as one person: everyone’s films go into one history (a film several of you rated gets the average of your stars), and the network ranks the catalog for that combined history, until there’s enough data from many people to do better. Only people whose latest upload ticked “Show my network publicly” can be included, and their watchlists are never read.</li>
-<li><strong>Never read or stored:</strong> reviews, comments, deleted items, lists, and the tags and notes in your diary.</li>
+<li><strong>Never read or stored:</strong> reviews, comments, deleted items, lists, and the notes in your diary.</li>
+<li><strong>Diary tags:</strong> if you leave the diary ticked, films you gave the same tag link up in your own network. Tags are often friends’ names, so each one is swapped for a number as the file is read. Its text is never shown, saved or sent, and nobody else sees these links, even if your network is public.</li>
 </ul>
 <p><strong>Removing your data.</strong> Every save shows a private delete link once; opening it deletes that save for good. Saving again with “Show my network publicly” unchecked takes you off the public list, because only your latest save counts. To have everything under your username removed, <span class="lb-contact">email <a href="mailto:sathvikchatta@gmail.com">sathvikchatta@gmail.com</a></span> and it will be deleted. Uncheck “Save my upload” and nothing leaves your device except film lookups: titles and years to Wikidata, the titles of films it doesn’t fully cover to Wikipedia, a film’s poster from TMDB, and the synopsis of a film you point at in the network from Wikipedia.</p>
 <p>No ads, no third-party trackers. The only things kept in your browser are the Wikidata lookups, with a button to forget them.</p>
