@@ -131,6 +131,42 @@
       }
     },
 
+    // Music software: a faint plum studio tint. Three meters (low, mid, high) carry the color:
+    // the accent follows the daily hue and the other two sit a third of the wheel away.
+    music: {
+      label: 'AI Music Software',
+      hueOffset: 159,
+      chromaCaps: [{ from: 85, to: 130, max: 0.11 }],
+      fonts: {
+        display: "'Archivo', ui-sans-serif, system-ui, sans-serif",
+        body: "'Archivo', ui-sans-serif, system-ui, sans-serif",
+        wdth: [70, 82],
+        wght: [660, 800]
+      },
+      light: {
+        paper:   { h: [325, 350], L: [0.958, 0.972], C: [0.006, 0.014] },
+        surface: { h: [325, 350], L: [0.986, 0.995], C: [0.002, 0.006] },
+        wash:    { h: [325, 350], L: [0.928, 0.946], C: [0.012, 0.022] },
+        line:    { h: [325, 350], L: [0.850, 0.880], C: [0.012, 0.022] },
+        ink:     { h: [320, 345], L: [0.18, 0.23],   C: [0.020, 0.040] },
+        muted:   { h: [320, 345], L: [0.44, 0.49],   C: [0.018, 0.035] },
+        accent:  { h: 'base',     L: [0.42, 0.52],   C: [0.11, 0.17] },
+        accent2: { h: { shift: [110, 130] }, L: [0.58, 0.68], C: [0.10, 0.15] },
+        accent3: { h: { shift: [230, 250] }, L: [0.58, 0.68], C: [0.10, 0.15] }
+      },
+      dark: {
+        paper:   { h: [325, 350], L: [0.175, 0.205], C: [0.010, 0.020] },
+        surface: { h: [325, 350], L: [0.22, 0.245],  C: [0.012, 0.022] },
+        wash:    { h: [325, 350], L: [0.255, 0.285], C: [0.016, 0.028] },
+        line:    { h: [325, 350], L: [0.32, 0.36],   C: [0.014, 0.026] },
+        ink:     { h: [325, 350], L: [0.93, 0.96],   C: [0.006, 0.014] },
+        muted:   { h: [325, 350], L: [0.70, 0.75],   C: [0.014, 0.028] },
+        accent:  { h: 'base',     L: [0.73, 0.81],   C: [0.12, 0.18] },
+        accent2: { h: { shift: [110, 130] }, L: [0.66, 0.74], C: [0.11, 0.16] },
+        accent3: { h: { shift: [230, 250] }, L: [0.66, 0.74], C: [0.11, 0.16] }
+      }
+    },
+
     // Letterboxd Recs: blue-leaning slate (never a true neutral gray) with three "dots":
     // orange, green and blue hue bands. Each day one band leads (accent), the other two
     // fill accent-2 and accent-3, so the trio is always present and never the same order.

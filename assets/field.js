@@ -476,6 +476,68 @@
     };
   };
 
+  // ---------- Music software art: a song as a row of measures, some of them hidden ----------
+  // Each measure is 16 slots of low, mid and high, mirrored like a waveform. A playhead crosses
+  // the song and fills in each hidden measure as it reaches it, like the planned model's training.
+  // Bars rise near the cursor; a click hides that measure again. Seeded daily, illustrative only.
+  ARTS.measures = function (ctx, api) {
+    var R = api.rand, w = 0, h = 0, measures = [], slot = 6, gap = 14, head = 0;
+    var p = { active: false, x: 0, y: 0 }, phase = R() * 6.283, busy = 2 + Math.floor(R() * 2);
+    function third() {
+      var v = getComputedStyle(ctx.canvas.parentNode).getPropertyValue('--accent-3').trim();
+      return v ? hexToRgb(v) : api.colors['accent-2'];
+    }
+    var high = third();
+    window.addEventListener('themechange', function () { high = third(); });
+    function make(i) {
+      var energy = 0.45 + 0.4 * Math.sin(i * 0.75 + phase), slots = [];
+      for (var s = 0; s < 16; s++) slots.push([
+        (s % 4 === 0 ? 1 : 0.35 + R() * 0.25) * energy,
+        (0.3 + R() * 0.6) * (0.4 + energy * 0.5),
+        (s % busy === 0 ? 0.7 : 0.25) * (0.4 + R() * 0.5)
+      ]);
+      return { slots: slots, hidden: R() < 0.35, fill: 0 };
+    }
+    return {
+      resize: function (W, H) {
+        w = W; h = H; measures = [];
+        var n = Math.ceil(w / (slot * 16 + gap));
+        for (var i = 0; i < n; i++) { var m = make(i); m.fill = m.hidden ? 0 : 1; measures.push(m); }
+        head = w * 0.6;
+      },
+      pointer: function (np) { p.active = !!np.active; if (np.active) { p.x = np.x; p.y = np.y; } },
+      tap: function (x) { var m = measures[Math.floor(x / (slot * 16 + gap))]; if (m) { m.hidden = true; m.fill = 0; } },
+      draw: function (dt) {
+        var mw = slot * 16 + gap, mid = h / 2, max = h * 0.36;
+        var bands = [api.colors.accent, api.colors['accent-2'], high];
+        if (!api.reduced) {
+          head += dt * 0.045;
+          if (head > w) { head = 0; measures.forEach(function (m) { m.hidden = R() < 0.35; m.fill = m.hidden ? 0 : 1; }); }
+        }
+        for (var i = 0; i < measures.length; i++) {
+          var m = measures[i], x0 = i * mw + gap / 2;
+          if (m.hidden && head > x0 && head < x0 + mw) m.fill = Math.max(m.fill, Math.min(1, (head - x0) / (mw - gap)));
+          if (m.fill < 1) {
+            ctx.strokeStyle = api.rgba(api.colors.muted, 0.45); ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+            ctx.strokeRect(x0 + 0.5, mid - max * 0.8, slot * 16 - 2, max * 1.6); ctx.setLineDash([]);
+          }
+          for (var s = 0; s < Math.round(16 * m.fill); s++) {
+            var x = x0 + s * slot, d = x - p.x, lift = p.active ? 1 + 0.6 * Math.exp(-(d * d) / 5000) : 1, off = 0;
+            for (var b = 0; b < 3; b++) {
+              var bh = Math.max(1, m.slots[s][b] * max * 0.45 * lift);
+              ctx.fillStyle = api.rgba(bands[b], 0.75);
+              ctx.fillRect(x, mid - off - bh, slot - 2, bh);
+              ctx.fillRect(x, mid + off + 2, slot - 2, bh * 0.7);
+              off += bh + 1;
+            }
+          }
+        }
+        ctx.fillStyle = api.rgba(api.colors.ink, 0.6); ctx.fillRect(head, mid - max * 1.15, 1.5, max * 2.3);
+        return !api.reduced;
+      }
+    };
+  };
+
   window.Field = { register: function (name, f) { ARTS[name] = f; }, mount: mount };
   function init() { document.querySelectorAll('.field[data-art]').forEach(mount); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
