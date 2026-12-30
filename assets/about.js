@@ -14,6 +14,8 @@
   function show(i) {
     at = (i + links.length) % links.length;
     img.src = links[at].href;
+    // Small originals are only doubled, so they don't turn to mush.
+    img.style.maxWidth = 2 * links[at].querySelector('img').getAttribute('width') + 'px';
     img.alt = links[at].querySelector('img').alt;
     text.textContent = links[at].parentNode.querySelector('figcaption').textContent;
   }
