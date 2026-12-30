@@ -92,8 +92,8 @@ $$;
 
 -- Counting uploads (added Dec 24 2026): the same export uploaded twice counts once. file_key fingerprints what was
 -- watched and how it was rated, so the same file gives the same key even when the page has since improved its film
--- matching, or a different mix of boxes was ticked. Existing rows get theirs when this runs. Every row is kept,
--- because each has its own private delete link.
+-- matching, or a different mix of boxes was ticked. Existing rows get theirs when this runs. Spare
+-- copies are removed monthly; see the duplicate cleanup at the end.
 create or replace function public.lb_file_key(films jsonb)
 returns text language sql immutable set search_path = pg_catalog as $$
   select md5(coalesce(string_agg(x, '|' order by x collate "C"), '')) from (
@@ -109,3 +109,58 @@ language sql security definer set search_path = public as $$
   from lb_uploads u where u.username = lower(p_username)
   order by u.created_at desc limit 1;
 $$;
+
+-- Duplicate cleanup (added Dec 30 2026). Once a month, uploads with the same username and the same file_key (same
+-- watched films, same stars) are cut to the newest one. Copies only ever match within one username, and an export
+-- that has changed is never touched. Private delete links for removed copies keep working: they now delete the copy
+-- that was kept. Setting this up deletes nothing; the first run is on the 1st of the next month.
+create extension if not exists pg_cron;
+
+create table if not exists public.lb_merged_links (
+  old_id      uuid primary key,                 -- the removed copy
+  delete_hash text not null,                    -- its delete code, still hashed
+  kept_id     uuid not null references public.lb_uploads(id) on delete cascade,
+  merged_at   timestamptz not null default now()
+);
+create index if not exists lb_merged_links_kept on public.lb_merged_links (kept_id);
+alter table public.lb_merged_links enable row level security;   -- no policies, so the page can't read or write it
+revoke all on public.lb_merged_links from anon, authenticated;
+
+create or replace function public.lb_remove_duplicates()
+returns int
+language plpgsql security definer set search_path = public as $$
+declare r record; n int := 0;
+begin
+  lock table lb_uploads in share row exclusive mode;            -- a save arriving mid-run waits its turn
+  for r in
+    select id, delete_hash, kept_id from (
+      select id, delete_hash,
+             first_value(id) over (partition by username, file_key order by created_at desc, id) as kept_id
+      from lb_uploads where file_key is not null) t
+    where id <> kept_id
+  loop
+    update lb_merged_links set kept_id = r.kept_id where kept_id = r.id;   -- links merged in an earlier month
+    insert into lb_merged_links (old_id, delete_hash, kept_id) values (r.id, r.delete_hash, r.kept_id)
+      on conflict (old_id) do nothing;
+    delete from lb_uploads where id = r.id;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.lb_remove_duplicates() from public, anon, authenticated;
+
+create or replace function public.delete_upload(p_id uuid, p_code text)
+returns boolean
+language plpgsql security definer set search_path = public as $$
+declare n int; h text := encode(sha256(convert_to(p_code, 'UTF8')), 'hex');
+begin
+  delete from lb_uploads where (id = p_id and delete_hash = h)
+    or id in (select kept_id from lb_merged_links where old_id = p_id and delete_hash = h);
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+revoke all on function public.delete_upload(uuid, text) from public;
+grant execute on function public.delete_upload(uuid, text) to anon;
+
+-- 09:00 UTC on the 1st of every month. To stop it: select cron.unschedule('lb-remove-duplicates');
+select cron.schedule('lb-remove-duplicates', '0 9 1 * *', 'select public.lb_remove_duplicates()');
