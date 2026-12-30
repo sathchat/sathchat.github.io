@@ -458,6 +458,7 @@
       matched: all.filter(f => f.fac).length, leaders: Object.fromEntries(checks.map(c => [c.dim, c.ok ? c.order.slice(0, 3) : []])), picks: picks || [], source: source || 'typed' };
     try {
       const r = await LBStore.save({ username, films, summary, showPublic: pub });
+      savedUser(pub ? username : null);
       box.replaceChildren(el('p', {}, el('b', { text: `Saved as @${username}. ` }), pub ? 'Anyone can now look up your profile and picks by username, and your network (with your ratings) is listed under “Whose network”. To delete this upload later, keep this private link:'
           : 'Anyone can now look up your profile and picks by username (never your ratings). To delete this upload later, keep this private link:'),
         el('p', {}, el('input', { type: 'text', readonly: '', value: r.link, class: 'dellink', 'aria-label': 'Private delete link' })),
@@ -596,7 +597,7 @@
         el('p', { text: 'Mostly TV, stand-up specials and very new or regional releases. “Search harder” runs a slower full-text search on just these and asks Wikipedia again if it didn’t answer. Anyone can also add a missing film to Wikidata; each link opens a search there.' }), harder, ul));
     }
     const again = el('button', { type: 'button', class: 'btn ghost', text: 'Start over' });
-    again.addEventListener('click', () => { $('#results').replaceChildren(); $('#more').replaceChildren(); $('#details').hidden = true; sources = new Map(); say('Cleared. The only things kept on this device are the Wikidata lookups for each title.'); });
+    again.addEventListener('click', () => { $('#results').replaceChildren(); $('#more').replaceChildren(); $('#details').hidden = true; sources = new Map(); say('Cleared. This device only keeps the film lookups, and your username if you saved a public network.'); });
     out.append(again);
     return results;
   }
@@ -740,7 +741,7 @@
   }
 
   /* ---------- Match cache (titles and Wikidata IDs only, on this device) ---------- */
-  const CK = 'lbx-match-v3';   // v2: names in every language, v3: Letterboxd addresses. A new number looks earlier misses up again
+  const CK = 'lbx-match-v3', UK = 'lbx-user-v1';   // v2: names in every language, v3: Letterboxd addresses. A new number looks earlier misses up again
   function loadCache() { try { return JSON.parse(localStorage.getItem(CK)) || {}; } catch (e) { return {}; } }
   // Films Wikidata couldn't place, looked up by name on Wikipedia (wiki.js). Each is asked about once.
   const WK = 'lbx-wiki-v3';
@@ -765,6 +766,15 @@
 
   /* ---------- Film networks: yours, or anyone who chose to show theirs ---------- */
   const netHost = $('#net'), who = $('#net-who'), linkSel = $('#net-link');
+  // Which network shows first (Sathvik, Dec 30): the visitor's own if they saved a public one from this browser, else Sathvik's.
+  // Only the username is remembered, on this device, and "Forget them" clears it.
+  function savedUser(u) {
+    try {
+      if (u === undefined) return localStorage.getItem(UK) || '';
+      if (u) localStorage.setItem(UK, u); else localStorage.removeItem(UK);
+    } catch (e) {}
+    return '';
+  }
   const nets = new Map();   // key -> { films, model, label }
   function netModel(films) { const rated = films.filter(f => f.fac && f.rating > 0).map(LBNet.prep); return rated.length >= 10 ? LBNet.learn(rated) : null; }
   // The drawing library is the page's biggest script, so it's fetched the first time a network is needed.
@@ -828,7 +838,7 @@
         if (!rows.length) { if (!nets.has('me')) netHost.replaceChildren(el('p', { class: 'note', text: 'No one has shown their network yet. Upload yours above to see it here.' })); }
         for (const r of rows) who.append(el('option', { value: r.username, text: `@${r.username} (${fmt.format(r.films)} films)` }));
         const want = LBStore.cleanUser(params.get('network') || '');
-        if (!nets.has('me') && rows.length) { who.value = rows.some(r => r.username === want) ? want : rows[0].username; whenNear($('#networks'), () => { if (who.value !== 'me' && !nets.has(who.value)) showUser(who.value); }); }
+        if (!nets.has('me') && rows.length) { who.value = [want, savedUser(), (window.LB_CONFIG || {}).example].find(u => u && rows.some(r => r.username === u)) || rows[0].username; whenNear($('#networks'), () => { if (who.value !== 'me' && !nets.has(who.value)) showUser(who.value); }); }
         $('#networks').hidden = false;
       }).catch(() => { /* list unavailable: the section still works for your own upload */ });
     }
@@ -1000,11 +1010,11 @@
     const btn = el('button', { type: 'button', class: 'btn', text: 'Delete my saved upload' });
     btn.addEventListener('click', async () => {
       btn.disabled = true;
-      try { const ok = await LBStore.remove(id, c); say(ok ? 'Deleted. It’s gone from the database.' : 'That link didn’t match a saved upload (maybe it’s already deleted).', !ok); }
+      try { const ok = await LBStore.remove(id, c); if (ok) savedUser(null); say(ok ? 'Deleted. It’s gone from the database.' : 'That link didn’t match a saved upload (maybe it’s already deleted).', !ok); }
       catch (err) { say('Delete didn’t work right now (' + err.message + ').', true); btn.disabled = false; }
     });
     root.prepend(el('div', { class: 'saved' }, el('p', { text: 'You opened a private delete link.' }), btn));
   }
 
-  $('#forget').addEventListener('click', () => { [CK, FK, WK, 'lbx-tmdbid-v2', 'lbx-enwiki-v1'].forEach(k => localStorage.removeItem(k)); say('Forgot the saved matches on this device.'); });
+  $('#forget').addEventListener('click', () => { [CK, FK, WK, UK, 'lbx-tmdbid-v2', 'lbx-enwiki-v1'].forEach(k => localStorage.removeItem(k)); say('Forgot everything saved on this device.'); });
 })();

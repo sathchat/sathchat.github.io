@@ -9,8 +9,8 @@
 [data-theme="letterboxd"] .brand { font-family: var(--font-display); }
 
 /* Headline and lead each sit on two full lines on a desktop screen */
-[data-theme="letterboxd"] .masthead h1 { font-weight: 560; }
-[data-theme="letterboxd"] .masthead h1 strong { font-weight: 900; }
+[data-theme="letterboxd"] .masthead h1 { font-weight: 640; }
+[data-theme="letterboxd"] .masthead h1 strong { font-weight: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: .07em; text-underline-offset: .12em; }
 @media (min-width: 1000px) { [data-theme="letterboxd"] .masthead .lead { max-width: none; font-size: 20px; } }
 
 /* The three dots as an inline mark (used in the crumbs, status and footer) */
