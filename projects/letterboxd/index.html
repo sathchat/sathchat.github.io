@@ -255,7 +255,7 @@
 <h4>Abstract</h4>
 <p class="abstract">This project reimagines film recommendation systems through an ethical lens, addressing how mainstream algorithms often sideline diverse, international, and independent films. Building on the SVD-based Sam Learner model, we introduce preprocessing that emphasizes fairness, semantic linking using unique IMDb words, and adjustable sliders to control popularity bias, model speed, and representation balance. Our system allows users to personalize their experience while giving exposure across all film cultures. By combining machine learning, data ethics, and natural language processing, we demonstrate how recommendation systems can support both accuracy and fairness.</p>
 </div>
-<figcaption class="small muted">Our DATA 120 class paper. This page keeps the fairness idea, but it’s a new build that works differently.</figcaption>
+<figcaption class="small muted">Our paper for Professor Hsun-Ta Hsu’s DATA 120 class. This page keeps the fairness idea, but it’s a new build that works differently.</figcaption>
 </figure>
 </section>
 
@@ -398,23 +398,20 @@
 </div>
 <div class="mt-m sources">
 <h3>Where the data comes from</h3>
-<p>I check every source’s terms before I use it, and this list says what I skipped and why. Letterboxd’s terms (§6) ban automated tools that access, copy or monitor the site, and their API isn’t open to projects like this one. So it runs on data people hand me on purpose.</p>
+<p>I check every source’s terms before I use it. Letterboxd’s terms (§6) ban automated tools that access, copy or monitor the site, so this runs on data people hand me on purpose.</p>
 </div>
 <ol class="ladder">
-<li><div><strong>Your own Letterboxd export</strong><p>Letterboxd lets every member download their ratings as CSV. You hand it over yourself, so there’s no scraping, and nothing breaks when the site changes. This is the main path.</p></div><span class="tag yes">Primary</span></li>
+<li><div><strong>Your own Letterboxd export</strong><p>You download it from Letterboxd and hand it over yourself, so there’s no scraping.</p></div><span class="tag yes">Primary</span></li>
 <li><div><strong>Wikidata</strong><p>Film details, plus the catalog of about 23,000 films your 12 come from. It’s public domain (CC0).</p>
 <p>Your export only has titles and years, so each film is matched by name, in about 50 languages and many spellings. On my own 981 films that finds 94%.</p>
 <p>The catalog takes the best-covered films of each year plus the top films per language per decade, so Hollywood doesn’t crowd out Telugu or Korean cinema.</p>
 <p>If a film’s main language isn’t clear, it stays out of the picks. Critics’ scores (Metacritic or Rotten Tomatoes) nudge the ranking where Wikidata has them.</p></div><span class="tag yes">Primary</span></li>
 <li><div><strong>Wikipedia</strong><p>The synopsis on a film’s card is quoted from English Wikipedia (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a link. It’s never saved and never used to pick films.</p>
 <p>Wikipedia also fills gaps when Wikidata can’t find a title or is missing a director, language, country or genre.</p></div><span class="tag yes">Synopses and gaps</span></li>
-<li><div><strong>Official Letterboxd API</strong><p>Their API page says they aren’t granting access to recommendation or personal projects right now. I’m not asking until there’s a finished product worth showing them.</p></div><span class="tag wait">Not yet</span></li>
 <li><div><strong>TMDB</strong><p>Its API terms don’t allow machine learning, so it’s only here for posters. They load in your browser, and they’re never saved or used to pick films.</p></div><span class="tag yes">Posters only</span></li>
+<li><div><strong>Official Letterboxd API</strong><p>They aren’t giving access to projects like this right now. I’ll ask once this one’s finished.</p></div><span class="tag wait">Not yet</span></li>
 <li><div><strong>Scraping public pages</strong><p>The terms don’t allow it, so I don’t do it.</p></div><span class="tag no">Not used</span></li>
 </ol>
-<div class="prose mt-m">
-<p>So the data grows slowly, one willing person at a time. For a project that’s all about fairness, that feels fair.</p>
-</div>
 </section>
 
 <section>
