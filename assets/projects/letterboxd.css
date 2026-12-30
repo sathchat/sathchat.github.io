@@ -245,3 +245,15 @@
 [data-theme="letterboxd"] .prose ul { padding-left: 20px; }
 [data-theme="letterboxd"] .prose li + li { margin-top: 4px; }
 .rules td, .rules tbody th { text-wrap: balance; }
+/* The class paper, drawn like a page in Google Docs: a white sheet on grey, in light and dark mode alike */
+.gdoc { margin: 0; }
+.gdoc .sheet { max-width: 700px; margin: 0 auto; padding: 64px 72px 72px; background: #fff; color: #000; border: 1px solid #c7c9cc; box-shadow: 0 1px 3px rgba(60,64,67,.18); font-family: 'Times New Roman', Tinos, Times, serif; }
+.gdoc { padding: 28px 28px 18px; background: #eceef1; border-radius: 10px; }
+.gdoc .sheet h3, .gdoc .sheet h4 { font-family: inherit; font-weight: 700; font-variation-settings: normal; letter-spacing: 0; text-align: center; color: #000; }
+.gdoc .sheet h3 { font-size: 22px; line-height: 1.25; margin: 0 0 8px; }
+.gdoc .sheet h4 { font-size: 17px; margin: 40px 0 12px; }
+.gdoc .sheet p { margin: 0 auto; font-size: 17px; line-height: 1.4; }
+.gdoc .by { text-align: center; }
+.gdoc .abstract { text-indent: 2.2em; }
+.gdoc figcaption { margin: 14px auto 0; text-align: center; color: #50555b; font-size: 14px; }
+@media (max-width: 560px) { .gdoc { padding: 12px 12px 14px; } .gdoc .sheet { padding: 32px 22px 36px; } .gdoc .sheet h4 { margin-top: 28px; } }

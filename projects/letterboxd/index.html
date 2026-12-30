@@ -26,22 +26,22 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/site.css?v=43">
-<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=43">
-<script src="../../assets/field.js?v=43" defer></script>
+<link rel="stylesheet" href="../../assets/site.css?v=44">
+<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=44">
+<script src="../../assets/field.js?v=44" defer></script>
 <script src="../../assets/square.js" defer></script>
 <!-- Change ?v= whenever these files change, so a browser never mixes old and new ones from its cache. -->
-<script src="../../assets/projects/letterboxd/match.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/wiki.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/network.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/backtest.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/top4.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/config.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/posters.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/storage.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/synopsis.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/viz.js?v=43" defer></script>
-<script src="../../assets/projects/letterboxd/profile.js?v=43" defer></script>
+<script src="../../assets/projects/letterboxd/match.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/wiki.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/network.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/top4.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/config.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js?v=44" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js?v=44" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -143,16 +143,17 @@
 <table class="rules">
 <thead><tr><th scope="col">Check</th><th scope="col">What it takes to earn a seat</th></tr></thead>
 <tbody>
-<tr><th scope="row">Directors, writers, composers, actors</th><td>3 people with at least 3 films each</td></tr>
+<tr><th scope="row">Directors</th><td>3 directors with at least 3 films each</td></tr>
 <tr><th scope="row">Languages</th><td>2 besides your main one, each at least 5% of your films</td></tr>
 <tr><th scope="row">Genres</th><td>4 genres, each at least 10% of your films</td></tr>
+<tr><th scope="row">Writers</th><td>3 writers with at least 3 films each, not counting films they also directed</td></tr>
+<tr><th scope="row">Composers</th><td>3 composers with at least 3 films each</td></tr>
+<tr><th scope="row">Actors</th><td>3 actors with at least 3 films each, not counting cameo regulars like Stan Lee</td></tr>
 </tbody>
 </table>
 <div class="prose mt-m">
 <ul>
-<li>Past 600 films, the bar for people goes up: one film for every 200 you’ve logged.</li>
-<li>Writers don’t get credit for films they also directed.</li>
-<li>Cameo regulars like Stan Lee don’t count as actors.</li>
+<li>Past 600 films, that bar of 3 goes up: one film for every 200 you’ve logged.</li>
 <li>Your favourite is a mix of how much you watch something and how much you like it.</li>
 <li>If your favourite already made the 12, the next one in line gets the seat.</li>
 <li>Each check swaps one film at most, and one more seat can go to a lesser-known film.</li>
@@ -161,7 +162,6 @@
 <li>Any film that got swapped in says why on its card.</li>
 <li>These numbers are my first guess, and they’ll change as more people upload.</li>
 </ul>
-<p>I still have to test this against a plain top 12 and <em>calibrated recommendations</em> (Steck, 2018). When I do, I’ll post how much accuracy it costs to cover more of your taste.</p>
 </div>
 </section>
 
@@ -197,6 +197,8 @@
 <li>Controls for popularity, variety and runtime.</li>
 <li>Finding a friend when you misspell their username.</li>
 <li>Marking a film as seen or not for you, so your next 12 are better.</li>
+<li>Testing the 12 against a plain top 12 and <em>calibrated recommendations</em> (Steck, 2018).</li>
+<li>Posting how much accuracy it costs to cover more of your taste.</li>
 </ul>
 </div>
 </section>
@@ -218,12 +220,25 @@
 </section>
 
 <section>
+<h2>The paper that started it</h2>
+<figure class="gdoc">
+<div class="sheet">
+<h3>Decolonization Through Film Recommendation Systems</h3>
+<p class="by">Sidhak Arneja, Vaidehi Zanwar, Sathvik Chatta, Soham Joshi</p>
+<h4>Abstract</h4>
+<p class="abstract">This project reimagines film recommendation systems through an ethical lens, addressing how mainstream algorithms often sideline diverse, international, and independent films. Building on the SVD-based Sam Learner model, we introduce preprocessing that emphasizes fairness, semantic linking using unique IMDb words, and adjustable sliders to control popularity bias, model speed, and representation balance. Our system allows users to personalize their experience while giving exposure across all film cultures. By combining machine learning, data ethics, and natural language processing, we demonstrate how recommendation systems can support both accuracy and fairness.</p>
+</div>
+<figcaption class="small muted">Our DATA 120 class paper. This page keeps the fairness idea, but it’s a new build that works differently.</figcaption>
+</figure>
+</section>
+
+<section>
 <h2>Credits and prior work</h2>
 <div class="prose">
 <ul>
 <li><strong>Sam Learner</strong>’s <a href="https://github.com/sdl60660/letterboxd_recommendations">Letterboxd Recommendations</a> (GPL-3.0) inspired the opt-in consent and more. No code is copied.</li>
 <li><strong>moviedisco.com</strong> gave me the idea of a group room for movie night.</li>
-<li><strong><em>Decolonization Through Film Recommendation Systems</em></strong>, by Sidhak Arneja, Vaidehi Zanwar, Sathvik Chatta and Soham Joshi (DATA 120).</li>
+<li><strong><em>Decolonization Through Film Recommendation Systems</em></strong>, the paper above, by Sidhak Arneja, Vaidehi Zanwar, Sathvik Chatta and Soham Joshi (DATA 120).</li>
 <li>Our follow-up proposal, <em>Fairness-Aware Film Recommendation System</em>, is the fairness idea this project finally tests.</li>
 <li><strong>Harald Steck</strong>’s <em>Calibrated Recommendations</em> (RecSys 2018) is what I’ll compare the 12 against.</li>
 <li>Film data from <a href="https://www.wikidata.org/">Wikidata</a> (CC0). Synopses quoted from <a href="https://en.wikipedia.org/">Wikipedia</a> (CC BY-SA 4.0).</li>
