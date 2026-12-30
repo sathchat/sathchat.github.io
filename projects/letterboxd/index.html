@@ -26,21 +26,22 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/site.css">
-<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=41">
-<script src="../../assets/field.js" defer></script>
+<link rel="stylesheet" href="../../assets/site.css?v=42">
+<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=42">
+<script src="../../assets/field.js?v=42" defer></script>
+<script src="../../assets/square.js" defer></script>
 <!-- Change ?v= whenever these files change, so a browser never mixes old and new ones from its cache. -->
-<script src="../../assets/projects/letterboxd/match.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/wiki.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/network.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/backtest.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/top4.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/config.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/posters.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/storage.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/synopsis.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/viz.js?v=41" defer></script>
-<script src="../../assets/projects/letterboxd/profile.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/match.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/wiki.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/network.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/top4.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/config.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js?v=42" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js?v=42" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -53,19 +54,19 @@
 <div class="field" data-art="dots" aria-hidden="true"><canvas></canvas></div>
 <div class="shell">
 <p class="crumbs"><a href="../">Projects</a> / <span class="dots-mark" aria-hidden="true"><i></i><i></i><i></i></span>Letterboxd Recs</p>
-<h1>Movie recommendations from your Letterboxd ratings.</h1>
-<p class="lead">I’m trying to pick 12 films that cover everything you like, not just the kind you watch most. To get yours, open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">your Letterboxd data settings</a>, choose Export your data, and drop the zip file below.</p>
+<h1>Recommendations for <strong>your</strong> taste.</h1>
+<p class="lead">12 films that cover everything you like, not just the kind you watch most. To get yours, open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">your Letterboxd data settings</a>, choose Export your data, and drop the zip file below.</p>
 </div>
 </div>
 
 <div class="shell">
 
 <section id="try">
-<h2 class="sr-only">Get recommendations from your Letterboxd export</h2>
+<h2 class="sr-only">Get movie recommendations from your Letterboxd ratings</h2>
 
 <noscript><p class="note">Your browser reads the export itself, so this part needs JavaScript turned on. The rest of the page works without it.</p></noscript>
 <div class="drop" id="drop" tabindex="-1">
-<p><strong>Drop your export here</strong><br>a .zip, the folder, or individual .csv files</p>
+<p><strong>Drop your data here</strong><br>the zip, the folder, or a few loose CSVs</p>
 <p class="drop-buttons">
 <label class="btn">Choose zip or CSVs<input type="file" id="pick" accept=".zip,.csv" multiple hidden></label>
 <label class="btn ghost">Choose a folder<input type="file" id="pick-dir" webkitdirectory multiple hidden></label>
@@ -76,19 +77,19 @@
 <div class="choose" id="choose" hidden></div>
 <div class="results" id="results" aria-live="polite"></div>
 <div class="prose trynote">
-<p>An unzipped folder or a few loose CSVs work too, and you choose which files get read. Reviews, comments and deleted items are never opened. The first run takes a minute or two if you’ve logged a lot.</p>
-<p>Before you start, know that two boxes come ticked. “Save my upload” keeps your films, ratings and watchlist under your username to train the recommender, and lets anyone look up your summary and your 12. “Show my network publicly” lets anyone see your films and star ratings on this page. Untick either one if you’d rather not. <a href="#data">What’s saved and how to remove it</a>.</p>
+<p>You pick which files get read. Reviews, comments and deleted items are never opened. The first run takes a minute or two if you’ve logged a lot.</p>
+<p>Heads up: two boxes start ticked. “Save my upload” keeps your films, ratings and watchlist under your username to train the recommender, and lets anyone look up your summary and your 12. “Show my network publicly” lets anyone see your films and star ratings on this page. Untick either one if you’d rather not. <a href="#data">What’s saved and how to remove it</a>.</p>
 </div>
 <form class="lookup" id="lookup"><label for="lookup-user">Or look up a saved profile</label><input type="text" id="lookup-user" placeholder="letterboxd username" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Look up</button></form>
 <div id="lookup-result" class="lookup-result" aria-live="polite"></div>
-<form class="lookup" id="joint-form"><label for="joint-users">Or pick 12 for a movie night</label><input type="text" id="joint-users" placeholder="usernames, separated by commas" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Build</button></form>
+<form class="lookup" id="joint-form"><label for="joint-users">Or make it a movie night</label><input type="text" id="joint-users" placeholder="usernames, separated by commas" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Build</button></form>
 <p class="fineprint">Saved on this device: only each title’s Wikidata match and its director, writer, composer, language and genre, so a second visit is instant. Your ratings and file are not saved. <button type="button" class="linkish" id="forget">Forget them</button></p>
 </section>
 
 <section id="networks" hidden>
 <h2>Your film network</h2>
 <div class="prose">
-<p>Every film gets a dot, joined to up to four films it has the most in common with. The rarer the thing they share, the more it counts, so two detective films link before two American ones. If you tag films in your diary, sharing a tag counts too, and only you see those links. Click a film to see the reason for each link. Films with a lot in common share a colour. You can also look at the network of anyone who chose to show theirs.</p>
+<p>Every film is a dot, linked to up to four films it has the most in common with. Rare similarities count for more, so two detective films link before two American ones. Click a film to see why it’s linked. Films that fit together share a colour. If you tag films in your diary, shared tags count too, and only you see those links. You can also snoop on the network of anyone who made theirs public.</p>
 </div>
 <div class="netbar">
 <label>Whose network <select id="net-who"></select></label>
@@ -106,16 +107,16 @@
 </section>
 
 <section id="details" hidden>
-<h2>More from your export</h2>
+<h2>More from your movies</h2>
 <div class="results" id="more"></div>
 </section>
 
 <section>
-<h2>How it works</h2>
+<h2>How the picks get picked</h2>
 <div class="prose">
-<p>Most recommenders lean toward whatever you’ve watched the most. If you love Hollywood and Telugu films and log more Hollywood, you’ll get 12 Hollywood films. I want the 12 to cover all of it.</p>
-<p><strong>It starts with your 12 strongest matches.</strong> Every pair of films you’ve rated gets compared on director, language, country, genre, topic and year. If films by the same director tend to get similar stars from you, sharing a director counts for more. About 22,900 films are then ranked by how close they are to the ones you rated highly, with a nudge from critics’ scores.</p>
-<p><strong>Then it checks for gaps</strong> in six things: directors, writers, composers, actors, languages and genres. If you watch a real variety in one of those and your favourite is missing from the 12, the best film from it replaces the weakest pick. If you mostly watch one kind of film, nothing gets forced in.</p>
+<p>Most recommenders lean toward whatever you’ve watched the most. If you love Hollywood and Telugu films but log more Hollywood, you get 12 Hollywood films. I want your 12 to cover all of it.</p>
+<p><strong>First, it finds your 12 strongest matches.</strong> It compares every pair of films you’ve rated on director, language, country, genre, topic and year. If you tend to give one director’s films similar stars, directors count for more. Then it ranks about 22,900 films by how close they are to your favourites, with a nudge from critics’ scores.</p>
+<p><strong>Then it goes looking for gaps</strong> in six things: directors, writers, composers, actors, languages and genres. If you watch a real variety in one of those and your favourite is missing from the 12, the best film from it replaces the weakest pick. If you mostly watch one kind of film, nothing gets forced in.</p>
 </div>
 <ol class="slate" aria-label="Illustration of the 12-slot slate: 6 to 12 best matches, plus up to 6 minimum slots">
 <li data-slot="score"><span class="why"><b>Best match</b>#1</span></li>
@@ -136,7 +137,7 @@
 <li><i style="border:1.5px dashed var(--accent-3)"></i>A minimum slot only appears when your history earns it; otherwise it stays a best match</li>
 </ul>
 <div class="prose mt-m">
-<p>These are the checks. The numbers are a first guess and will change as more people upload. “Top” is how often you watch something times how much you like it, squared, so enjoying it counts as much as watching it. One 5★ film isn’t enough to make someone your top director.</p>
+<p>These are the six checks. The numbers are my first guess, and they’ll change as more people upload. “Top” is how often you watch something times how much you like it, squared, so enjoying it counts as much as watching it. One 5★ film isn’t enough to make someone your top director.</p>
 </div>
 <table class="rules">
 <thead><tr><th scope="col">Check</th><th scope="col">Your minimum of variety</th><th scope="col">What gets a guaranteed seat</th></tr></thead>
@@ -157,7 +158,7 @@
 <li>If the 12 would average below your median rating, the weakest picks are replaced with films you’d likely rate higher.</li>
 <li>A swapped-in film says why on its card.</li>
 </ul>
-<p>I still need to compare this with a plain top 12 and with <em>calibrated recommendations</em> (Steck, 2018), and I’ll post what covering more of your taste costs in accuracy.</p>
+<p>I still have to test this against a plain top 12 and <em>calibrated recommendations</em> (Steck, 2018). When I do, I’ll post how much accuracy it costs to cover more of your taste.</p>
 </div>
 </section>
 
@@ -196,10 +197,10 @@
 </section>
 
 <section>
-<h2>Fairness and limitations</h2>
+<h2>Fairness, flaws and fine print</h2>
 <div class="prose">
 <ul>
-<li>Data for some film cultures will be thin for a long time, so recommendations there are less certain and the model will miss.</li>
+<li>Some film cultures will have thin data for a long time, so picks there are less certain and some will miss.</li>
 <li>Usernames aren’t verified (Letterboxd offers no sign-in for outside sites), so a lookup shows whatever was last uploaded under that name.</li>
 <li>Popular films still have an edge, because Wikidata knows more about them.</li>
 <li>This covers <em>your</em> taste. Nobody gets pushed toward a particular cinema, because a swapped-in film only comes from a director, writer, composer, actor, language or genre you already watch a lot of.</li>
@@ -228,6 +229,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-30">Dec 30, 2026</time><span>Rewrote the page to sound more like me, and squared up the text. Click the dots at the top and they freeze, then burst into a spiral of a hundred copies.</span></li>
 <li><time datetime="2026-12-30">Dec 30, 2026</time><span>The page loads less up front: the network and its drawing code wait until you scroll near them or upload. Added answers to common questions.</span></li>
 <li><time datetime="2026-12-28">Dec 28, 2026</time><span>Films you gave the same diary tag now link up in your own network, and “Same diary tag only” shows just those. The tag’s text never leaves the browser or appears on the page. The 12 don’t change, since films you haven’t seen have no tags. “Your whole taste in four” can, because it picks from the network’s clusters.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Actors replace eras as the sixth check, using casts from Wikidata. People who mostly make cameos don’t count. Films whose main language isn’t clear are now left out of the recommendations instead of guessed. Films can also be matched by their Letterboxd address, which Wikidata records, so <em>In the Name of God</em> turns up without asking Wikipedia.</span></li>
@@ -268,7 +270,7 @@
 <p>It’s a static page in plain HTML, CSS and JavaScript, and everything runs in your browser. Film details come from Wikidata, saved uploads go to a Supabase database, and the network is drawn with <a href="https://www.sigmajs.org/">sigma.js</a> and graphology, with colours from Louvain community detection.</p>
 </div>
 <div class="disclosure mt-m">
-<p><strong>Built with AI.</strong> I build my projects with help from AI assistants (Claude and ChatGPT). They help me write code, draft text, and iterate on designs. The ideas, the data science decisions, the evaluation, and the final calls are mine, and I review what ships. I say this up front because how something was made should be easy to know, especially when you’re interacting with it. Where a feature itself uses AI, it’s labeled where you see it.</p>
+<p><strong>Built with AI.</strong> Claude and ChatGPT help me write code, draft text and try out designs. The ideas, the data decisions, the testing and the final calls are mine, and I review what ships. You should be able to tell how something was made, so if a feature uses AI itself, it’s labeled right where you see it.</p>
 </div>
 </section>
 
@@ -289,7 +291,7 @@
 <p><strong>Where the data comes from, and what each source allows.</strong> Every source gets checked against its own terms before it’s used, and this list says what I skipped and why. I read Letterboxd’s terms before building anything. Their terms (§6) prohibit any automated tool that accesses, copies or monitors the site, with no research or polite-rate exception, and their API page says they aren’t currently granting access for recommendation, data-analysis or personal projects. So this project is built on data people hand me on purpose:</p>
 </div>
 <ol class="ladder">
-<li><div><strong>Your own Letterboxd export</strong><p>Letterboxd lets every member download their ratings as CSV. Uploading yours is consent by design, needs no scraping, and can’t be broken by site changes. This is the main path.</p></div><span class="tag yes">Primary</span></li>
+<li><div><strong>Your own Letterboxd export</strong><p>Letterboxd lets every member download their ratings as CSV. You hand it over yourself, so there’s no scraping, and nothing breaks when the site changes. This is the main path.</p></div><span class="tag yes">Primary</span></li>
 <li><div><strong>Wikidata</strong><p>Film details: genres, countries, languages, directors, writers, composers, casts. When it lists several languages for a film, one counts as the main one only if the original title, the countries and the director’s other films don’t disagree. Otherwise the film stays out of the recommendations. Public domain (CC0). Your export only has titles and years, so each film is matched by title: exact first, then its name in about 50 languages, then spelling variants (long vowels and the many ways a Telugu, Hindi or Japanese title gets romanized, like <em>Bāhubali</em> and <em>Baahubali</em>), then fuzzy search, with the year and film type checked. On my own 981 films that matches 94%. Wikidata also supplies the catalog the “New to you” shelf picks from: about 23,000 films, the ones most covered across Wikipedias each year plus the top films per language per decade, so Telugu or Korean cinema isn’t crowded out by Hollywood. Wikipedia coverage still favours big releases, so every 12 also gets one lesser-known pick. Where Wikidata records a critics’ score (Metacritic or Rotten Tomatoes), it nudges the ranking, so a film has to suit you and be well regarded; films with no score count as middling.</p></div><span class="tag yes">Primary</span></li>
 <li><div><strong>Wikipedia</strong><p>The short synopsis on a film’s card in the network is quoted from its English Wikipedia article (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>), with a link to the article. It’s fetched when you point at the film, never saved, and never used to pick films. Wikipedia also backs up Wikidata. If a title can’t be found there, Wikipedia is asked for it, since it sends a film’s other names to the right article, and the match only counts if the year and film type fit. If Wikidata has no director, language, country or genre for a film, those come from the article’s categories, like “2022 Telugu-language films”. Wikidata’s own values are never changed.</p></div><span class="tag yes">Synopses and gaps</span></li>
 <li><div><strong>Official Letterboxd API</strong><p>Their API page says they aren’t granting access to recommendation or personal projects right now. I’m not asking until there’s a finished product worth showing them.</p></div><span class="tag wait">Not yet</span></li>
@@ -298,7 +300,7 @@
 <li><div><strong>Scraping public pages</strong><p>Not allowed by the terms, so not done, and no tooling that works around bot protection.</p></div><span class="tag no">Not used</span></li>
 </ol>
 <div class="prose mt-m">
-<p>That makes the data grow slowly, one consenting person at a time. I think that’s the right trade for a project whose whole point is fairness.</p>
+<p>So the data grows slowly, one willing person at a time. For a project that’s all about fairness, that feels fair.</p>
 </div>
 </section>
 

@@ -8,6 +8,11 @@
 [data-theme="letterboxd"] h2 { font-size: clamp(28px, 3.6vw, 40px); }
 [data-theme="letterboxd"] .brand { font-family: var(--font-display); }
 
+/* Headline and lead each sit on two full lines on a desktop screen */
+[data-theme="letterboxd"] .masthead h1 { font-weight: 560; }
+[data-theme="letterboxd"] .masthead h1 strong { font-weight: 900; }
+@media (min-width: 1000px) { [data-theme="letterboxd"] .masthead .lead { max-width: none; font-size: 20px; } }
+
 /* The three dots as an inline mark (used in the crumbs, status and footer) */
 .dots-mark { display: inline-flex; align-items: center; margin-right: 8px; vertical-align: -2px; }
 .dots-mark i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; opacity: .9; }
@@ -120,6 +125,7 @@
 .mincard .rule { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
 .mincard .leadline { font-size: 14px; margin: 0 0 10px; }
 .note, .fineprint { font-size: 13px; color: var(--muted); }
+.fineprint { margin-top: 18px; }
 .missbox { margin-top: 16px; }
 .howpicked { margin: 12px 0 4px; font-size: 14px; }
 .howpicked[open] summary { margin-bottom: 10px; }

@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/projects/jobs.css">
 <script src="../../assets/field.js?v=2026-12-08b" defer></script>
+<script src="../../assets/square.js" defer></script>
 <script src="job-search.js" defer></script>
 </head>
 <body>
@@ -42,7 +43,7 @@
 <div class="shell">
 <p class="crumbs"><a href="../">Projects</a> / Job Search, in the Open</p>
 <h1>Job search, in the open.</h1>
-<p class="lead">Every application I’ve sent this season, where it went, and how long the answers took. It’s the same data I use to plan my week, with anything private left out.</p>
+<p class="lead">Every application I’ve sent this season, where it went, and how long I waited. It’s the same sheet I plan my week with, minus anything private.</p>
 <p class="status-pill"><b>Status: live, updated weekly.</b> <span data-as-of>Data as of this week.</span></p>
 <div class="art-hint"><span>✳ &nbsp; Move your mouse: the dollars light up · Click to flip them like coins</span><button type="button" class="motion-toggle" data-field-toggle aria-pressed="false">Pause motion</button></div>
 </div>
@@ -52,7 +53,7 @@
 
 <section aria-labelledby="loop">
 <h2 id="loop">The search loop</h2>
-<p>This isn&#8217;t only a scoreboard. Every round, what the applications and listings show decides what I search for next: which keywords, which cities, which job sites. Then a bot brings back 15 to 25 fresh postings. At least half are strict data science or quant roles, and the rest match my skills. Each recommendation says how strong its evidence is, with the counts behind it.</p>
+<p>Every round of results shapes the next round of searching: which keywords, which cities, which job sites. Then a bot brings back 15 to 25 fresh postings. At least half are strict data science or quant roles, and the rest match my skills. Each recommendation says how strong its evidence is, with the counts behind it.</p>
 <figure class="loop">
 <svg class="loop-diagram" viewBox="0 0 760 316" role="img" aria-labelledby="loop-title">
 <title id="loop-title">The search loop: find leads, apply, hear back, analyse, recommend, search again</title>
@@ -95,7 +96,7 @@
 <section aria-labelledby="dash">
 <h2 id="dash">The dashboard</h2>
 <div class="prose">
-<p>Filter by sector, role track or level. The headline chart is a Sankey: each band is one group of applications, flowing from role track through each stage it reached to where it stands now. The dashboard wears today’s site colors.</p>
+<p>Filter by sector, role track or level. The headline chart is a Sankey: each band is one group of applications, flowing from role track through each stage it reached to where it stands now. It wears today’s site colors.</p>
 </div>
 <div class="embed" data-embed data-dash-url="https://job-search-dash.onrender.com">
 <p class="embed-note" data-embed-note>Loading the dashboard…</p>
@@ -145,7 +146,7 @@
 </section>
 
 <section>
-<h2>Fairness and limitations</h2>
+<h2>Fairness and flaws</h2>
 <div class="prose">
 <ul>
 <li>This is one person’s search, not a sample of the market. Don’t read it as how any company treats applicants in general.</li>
@@ -163,7 +164,7 @@
 <p>Python all the way through: a small snapshot script, Plotly for the charts and Dash for the filters, hosted on Render. This page is plain HTML, CSS and JS on GitHub Pages, and passes today’s palette to the dashboard so the two match. This page has its own palette: money green on ledger paper with a gold second color, shifting a little each day, and a masthead of dollar signs over banknote-style wave engraving. The categorical colors in the charts were checked for colorblind separation, and every chart has a table view. Dashboard code lives in its own repository.</p>
 </div>
 <div class="disclosure mt-m">
-<p><strong>Built with AI.</strong> I build my projects with help from AI assistants (Claude and ChatGPT). They help me write code, draft text, and iterate on designs. The ideas, the data science decisions, the evaluation, and the final calls are mine, and I review what ships. I say this up front because how something was made should be easy to know, especially when you’re interacting with it. Where a feature itself uses AI, it’s labeled where you see it.</p>
+<p><strong>Built with AI.</strong> Claude and ChatGPT help me write code, draft text and try out designs. The ideas, the data decisions, the testing and the final calls are mine, and I review what ships. You should be able to tell how something was made, so if a feature uses AI itself, it’s labeled right where you see it.</p>
 </div>
 </section>
 
