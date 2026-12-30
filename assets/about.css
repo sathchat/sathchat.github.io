@@ -97,8 +97,3 @@
 @media (max-width: 760px) { .story h1 { font-size: 2.3em; } .story h2 { font-size: 1.6em; } .steer { gap: 5px; } .steer .btn { padding: 8px 9px; font-size: 12px; } .steer .btn:last-child { white-space: normal; min-width: 0; text-align: left; } .belt footer.site .shell { flex-wrap: nowrap; gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .loop img { transition: none; } }
 @media (max-height: 720px) { .story h2 + p:has(+ .hobbies) { display: none; } .story:has(section:not([hidden]) .hobbies) { gap: 8px; } }
-.story .poem { margin-top: 1.4em; }
-.story .poem h2 { font-size: 1.15em; margin-bottom: .3em; }
-.story .poem p { white-space: pre-line; max-width: none; line-height: 1.4; margin: 0; text-wrap: initial; }
-.story .hello:has(.poem:not([hidden])) h1 { font-size: 2.4em; }
-.story .hello:has(.poem:not([hidden])) .lead { font-size: 1em; }

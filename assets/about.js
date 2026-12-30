@@ -24,8 +24,6 @@
   });
   hello.appendChild(main.querySelector('h1'));
   hello.appendChild(main.querySelector('.lead'));
-  var poem = main.querySelector('.poem');
-  hello.appendChild(poem);
   var chapters = [hello].concat(sections);
   var names = chapters.map(function (c, i) { return i ? c.querySelector('h2').textContent : 'Hello'; });
 
@@ -166,19 +164,6 @@
     if (!step || e.metaKey || e.ctrlKey || e.altKey) return;
     if (box.open) look(open + step); else show(at + step);
   });
-
-  // ---------- Poem of the day ----------
-  // about/poem.json: { "date": "2026-12-31", "title": "optional", "lines": ["...", "", "..."] }. An empty string is a
-  // stanza break. No lines, or no file, and the spot stays hidden.
-  fetch(poem.getAttribute('data-src'), { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
-    if (!Array.isArray(d.lines) || !d.lines.length) return;
-    if (d.title) poem.appendChild(el('h2')).textContent = d.title;
-    var verse = poem.appendChild(el('p'));
-    verse.setAttribute('data-square', 'off');
-    verse.textContent = d.lines.join('\n');
-    poem.hidden = false;
-    fit();
-  }).catch(function () { /* the page is fine without it */ });
 
   // ---------- Start ----------
   label(); show(0);
