@@ -1,4 +1,5 @@
-/* About page: portrait in the masthead, then rows of photos.
+/* About page. With JavaScript, about.js turns it into one screen: photos ride a belt around the text (see the end).
+   Without it, the page scrolls: portrait in the masthead, then rows of photos.
    Every figure grows in proportion to its shape (--ar, width / height), so a row's photos share one height
    and the row ends flush on both sides. */
 .photos { display: flex; gap: 14px; margin-top: 28px; }
@@ -9,7 +10,8 @@
 .photos a:hover img { transform: scale(1.025); }
 .photos figcaption { margin-top: 8px; font-size: 14px; line-height: 1.4; color: var(--muted); }
 
-.portrait { width: 100%; height: auto; border-radius: var(--radius-s); }
+.portrait { margin: 0; }
+.portrait img { width: 100%; height: auto; border-radius: var(--radius-s); }
 @media (min-width: 761px) {
   .masthead--portrait .shell { display: grid; grid-template: auto auto / minmax(0, 1fr) clamp(240px, 30vw, 340px); column-gap: 56px; }
   .masthead--portrait h1 { align-self: end; }
@@ -25,7 +27,78 @@
 
 .viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); }
 .viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.viewer img { width: 100%; height: 100%; object-fit: contain; padding: 20px 20px 0; min-height: 0; }
+.viewer img { width: 100%; height: 100%; object-fit: contain; justify-self: center; padding: 20px 20px 0; min-height: 0; }
 .viewer div { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 14px 18px 18px; }
 .viewer p { margin: 0; flex: 0 1 20em; text-align: center; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .photos img { transition: none; } .photos a:hover img { transform: none; } }
+
+/* Hobby timeline: one row per hobby over shaded school years. Positions are percentages of 2009 to 2026. */
+.hobbies { --label: 270px; position: relative; margin-top: 28px; padding-top: 34px; }
+.hobbies ul { list-style: none; margin: 0; padding: 0; position: relative; }
+.hobbies li { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); align-items: center; min-height: 50px; padding: 5px 0; border-top: 1px solid var(--line); max-width: none; }
+.hobbies strong, .hobbies li span { display: block; line-height: 1.35; }
+.hobbies li span { font-size: 14px; color: var(--muted); padding-right: 20px; }
+.hobbies .track { position: relative; height: 14px; }
+.hobbies .track i { position: absolute; top: 0; bottom: 0; min-width: 8px; border-radius: 4px; background: var(--accent); }
+.hobbies .track .now { border-radius: 4px 0 0 4px; }
+.bands { position: absolute; inset: 0 0 0 var(--label); }
+.bands i { position: absolute; top: 0; bottom: 0; font-style: normal; }
+.bands i:nth-child(odd) { background: var(--wash); }
+.bands b { display: block; padding: 6px 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.bands i:last-child b { position: absolute; right: 0; padding-left: 0; }
+@media (max-width: 760px) {
+  .hobbies { --label: 0px; }
+  .hobbies li { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 9px 0 11px; }
+  .hobbies li > div:first-child { padding-left: 8px; }
+  .bands b { padding-left: 4px; font-size: 11px; }
+  .bands i:last-child b { display: none; }
+}
+
+/* ---------- The belt: one screen, no scrolling ----------
+   html.belt is set in the page head; about.js builds .stage and sets --in-x / --in-y (the clear space inside the loop). */
+.belt body { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+.belt main { flex: 1; min-height: 0; position: relative; }
+.belt main > :not(.stage) { visibility: hidden; }
+.belt footer.site { padding: 9px 0; font-size: 12px; }
+.stage { position: absolute; inset: 0; overflow: hidden; }
+.loop { position: absolute; inset: 0; touch-action: none; }
+.loop a { position: absolute; left: 0; top: 0; width: var(--tile); height: var(--tile); border-radius: var(--radius-m); overflow: hidden; cursor: zoom-in; will-change: transform; }
+.loop img { width: 100%; height: 100%; object-fit: cover; background: var(--wash); transition: opacity .4s ease, transform .3s ease; }
+.loop a.away img { opacity: .38; }
+.loop a:hover img, .loop a:focus-visible img { opacity: 1; transform: scale(1.06); }
+.loop a:focus-visible { outline-offset: -3px; }
+.stage .story { position: absolute; inset: var(--in-y) var(--in-x); max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.1em; }
+.story .page { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.story section, .story .hello { padding: 0; border: 0; text-align: center; }
+.story h1 { font-size: 3.6em; margin: 0 auto .3em; }
+.story h2 { font-size: 2.1em; margin: 0 0 .4em; }
+.story p, .story .lead, .story .prose p { font-size: 1em; line-height: 1.5; margin: 0 auto .7em; }
+.story .lead { font-size: 1.2em; }
+.story .prose { max-width: none; }
+.story :is(p, .prose):last-child { margin-bottom: 0; }
+.steer { display: flex; justify-content: center; gap: 8px; }
+.steer .btn { padding: 9px 13px; font-size: 14px; white-space: nowrap; }
+.story .hobbies { --label: 8.5em; margin-top: 0; padding-top: 1.7em; text-align: left; font-size: .86em; }
+.story .hobbies li { min-height: 0; padding: .28em 0; grid-template-columns: var(--label) minmax(0, 1fr) 17.5em; }
+.story .hobbies li > div:first-child { display: contents; }
+.story .hobbies li span { order: 3; font-size: .95em; padding: 0 0 0 14px; }
+.story .bands { right: 17.5em; }
+.story .bands b { padding-top: .2em; font-size: .95em; }
+.story .track { height: 11px; }
+@media (max-width: 1000px) {
+  .story .hobbies li { grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 2px 0 4px; }
+  .story .hobbies { --label: 0px; }
+  .story .hobbies li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .story .bands { right: 0; }
+  .story .bands b { font-size: 10px; padding-left: 3px; }
+  .story .hobbies strong { font-size: 12px; padding-left: 3px; line-height: 1.2; }
+  .story .track { height: 7px; }
+}
+@media (max-width: 760px) { .story h1 { font-size: 2.3em; } .story h2 { font-size: 1.6em; } .steer { gap: 5px; } .steer .btn { padding: 8px 9px; font-size: 12px; } .steer .btn:last-child { white-space: normal; min-width: 0; text-align: left; } .belt footer.site .shell { flex-wrap: nowrap; gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .loop img { transition: none; } }
+@media (max-height: 720px) { .story h2 + p:has(+ .hobbies) { display: none; } .story:has(section:not([hidden]) .hobbies) { gap: 8px; } }
+.story .poem { margin-top: 1.4em; }
+.story .poem h2 { font-size: 1.15em; margin-bottom: .3em; }
+.story .poem p { white-space: pre-line; max-width: none; line-height: 1.4; margin: 0; text-wrap: initial; }
+.story .hello:has(.poem:not([hidden])) h1 { font-size: 2.4em; }
+.story .hello:has(.poem:not([hidden])) .lead { font-size: 1em; }
