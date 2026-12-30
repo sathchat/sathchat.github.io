@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="../assets/projects/nba.css">
 <link rel="stylesheet" href="../assets/projects/letterboxd.css">
 <script src="../assets/field.js" defer></script>
+<script src="../assets/square.js" defer></script>
 <script src="../assets/colophon.js" defer></script>
 </head>
 <body>
@@ -42,7 +43,7 @@
 <div class="field" data-art="flow" aria-hidden="true"><canvas></canvas></div>
 <div class="shell">
 <h1>A new palette every day.</h1>
-<p class="lead">The colors on this site are generated from the date. Everyone sees the same palette on the same day, and it’s always checked for readability before it reaches the page.</p>
+<p class="lead">The date picks the palette. Everyone gets the same colors on the same day, and every combination is checked for contrast before you see it.</p>
 </div>
 </div>
 <div class="shell">
@@ -62,8 +63,9 @@
 <h3 class="mt-m">Letterboxd Recs, same days</h3>
 <div class="strip" id="strip-letterboxd" data-spec="letterboxd"></div>
 </section>
-<section><div class="prose">
+<section>
 <h2>The formula</h2>
+<div class="prose">
 <p><strong>Hue.</strong> Each day gets a number (days since 1 January 1970). The base hue is that number times 137.5°, the golden angle, wrapped to 360°. Consecutive days land far apart on the color wheel, and the pattern never settles into an obvious cycle.</p>
 <p><strong>Lightness and saturation.</strong> Every color role (background, text, muted text, accent, and so on) has a fixed range for lightness and chroma in the OKLCH color space. A random number generator seeded with the date picks a value inside each range. OKLCH is perceptual, so the same lightness looks equally light at every hue.</p>
 <p><strong>Guards.</strong> After the palette is picked, two checks run. Any color outside the sRGB gamut has its chroma reduced until it fits. Then text colors are pushed darker (or lighter in dark mode) until they meet WCAG contrast: 7:1 for body text, 4.5:1 for muted text, links and button labels.</p>

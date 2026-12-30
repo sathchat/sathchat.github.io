@@ -13,6 +13,7 @@ Static site for GitHub Pages. No build step and no dependencies. Fonts are loade
 - `projects/_template/`: starting point for a new project page
 - `assets/theme.js`: daily theme engine and **all theme specs**
 - `assets/field.js`: interactive masthead art (mouse-driven field, click ripples, shared loop, one art per theme)
+- `assets/square.js`: sizes each text block so it ends on a full line instead of a short leftover one (runs on every page)
 - `assets/site.css`: shared structure; `assets/projects/<name>.css`: per-project type and layout
 
 ## How the daily theme works

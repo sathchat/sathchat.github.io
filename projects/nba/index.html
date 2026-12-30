@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="../../assets/site.css">
 <link rel="stylesheet" href="../../assets/projects/nba.css">
 <script src="../../assets/field.js" defer></script>
+<script src="../../assets/square.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -42,13 +43,13 @@
 <div class="shell">
 <p class="crumbs"><a href="../">Projects</a> / NBA Market Lab</p>
 <h1>NBA Market Lab</h1>
-<p class="lead">Research on basketball prediction, uncertainty, and the difference between a good forecast and a useful market price.</p>
+<p class="lead">Basketball predictions, how sure they are, and whether a good guess is worth anything at the market’s price.</p>
 <div class="actions"><a class="btn" href="https://github.com/sathchat/nba-betting-pipeline">View source code</a><a class="btn ghost" href="schedule-builder/">Schedule builder</a></div>
 </div>
 </div>
 <div class="shell">
 <section>
-<h2>From games to probabilities</h2>
+<h2>From past games to probabilities</h2>
 <ol class="pipeline">
 <li><span class="num">1</span><h3>Historical context</h3><p>Team performance, player histories, evolving team strength, and pregame features.</p></li>
 <li><span class="num">2</span><h3>Game outcomes</h3><p>Home win probability, scoring margin, and combined points, evaluated walk-forward.</p></li>
@@ -58,7 +59,7 @@
 </section>
 <section>
 <h2>Research, not betting advice</h2>
-<p class="notice">This page does not publish live picks, verified returns, or claims of profitable betting performance. The models are under development, and historical bookmaker odds are still needed for reliable market evaluation.</p>
+<p class="notice">No live picks, no verified returns, and no promises of profit. The models are still in progress, and I still need historical bookmaker odds to test them properly against the market.</p>
 <div class="details"><strong>Existing pipeline</strong><p>Python, DuckDB, feature engineering, historical backtests, and market-model experiments.</p></div>
 <div class="details"><strong>Next experiment</strong><p>Fit and validate alternative scoring distributions, comparing MAE, RMSE, MAPE, log likelihood, CRPS, coverage, and threshold calibration.</p></div>
 <div class="details"><strong>Website integration</strong><p>Publish verified, timestamped model outputs as static JSON first; add a separately hosted API only when necessary.</p></div>

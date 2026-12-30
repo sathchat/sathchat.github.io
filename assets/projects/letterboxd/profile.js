@@ -279,7 +279,7 @@
     const seenKeys = new Set(all.map(f => `${f.name}|${f.year}`));
     const wl = watchlist.filter(r => r.Name && !seenKeys.has(`${r.Name}|${r.Year}`))
       .map(r => ({ name: r.Name, year: +r.Year, uri: r['Letterboxd URI'] }));
-    const head = el('h3', { text: '12 films to cover your whole taste', id: 'recs' });
+    const head = el('h3', { text: '12 films for your whole taste', id: 'recs' });
     const holder = el('div', { class: 'recwrap' });
     const adult = el('input', { type: 'checkbox', id: 'lb-adult' }); adult.checked = adultOn;
     const adultBox = el('label', { for: 'lb-adult', class: 'adultline' }, adult, el('span', {}, el('b', { text: 'Include adult films (18+). ' }),
