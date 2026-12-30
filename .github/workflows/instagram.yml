@@ -1,0 +1,46 @@
+# Saves the latest Instagram posts for the About page. Setup: "Instagram grid" in README.md.
+name: Instagram grid
+on:
+  schedule:
+    - cron: '17 11 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  actions: write
+concurrency: instagram
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    env:
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+    steps:
+      - if: env.IG_TOKEN == ''
+        run: echo "::notice::No IG_TOKEN secret yet, so there is nothing to fetch."
+      - if: env.IG_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch posts
+        id: fetch
+        if: env.IG_TOKEN != ''
+        run: node tools/fetch-instagram.mjs
+      # Also runs when the fetch worked but the token is close to expiring (that step fails on purpose).
+      - name: Save and publish
+        if: ${{ !cancelled() && env.IG_TOKEN != '' }}
+        env:
+          IG_TOKEN: ''
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # GitHub switches off schedules in quiet repos after 60 days; this resets that clock.
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/instagram.yml/enable" || true
+          [ -f assets/instagram/feed.json ] || exit 0
+          git add -A assets/instagram
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update Instagram grid'
+          git pull --rebase origin main
+          git push origin HEAD:main
+          # A push made with the job's own token does not start a Pages build.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

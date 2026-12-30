@@ -14,6 +14,7 @@ Static site for GitHub Pages. No build step and no dependencies. Fonts are loade
 - `assets/theme.js`: daily theme engine and **all theme specs**
 - `assets/field.js`: interactive masthead art (mouse-driven field, click ripples, shared loop, one art per theme)
 - `assets/square.js`: sizes each text block so it ends on a full line instead of a short leftover one (runs on every page)
+- `assets/instagram.js`: the Instagram grid on the About page (see below)
 - `assets/site.css`: shared structure; `assets/projects/<name>.css`: per-project type and layout
 
 ## How the daily theme works
@@ -54,6 +55,20 @@ On the homepage, the art reacts to cursor velocity and held clicks; click empty 
 
 ## Safe local upgrade
 Extract into a separate folder first. The archive is a full static site; review it before copying it to the separate `sathchat.github.io` repository. Do not force-push. The original `nba_game_input.html` has been preserved.
+
+## Instagram grid
+`.github/workflows/instagram.yml` runs `tools/fetch-instagram.mjs` daily. It saves the latest 9 posts to `assets/instagram/` and commits them, so visitors load nothing from Meta. The About page hides the section until there are posts.
+
+Setup, once. New Meta apps have to use [Instagram API with Unified Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started):
+1. In the Instagram app, switch to a free Creator or Business account.
+2. At developers.facebook.com, create an app owned by a business portfolio, with the use case **Manage messaging & content on Instagram**.
+3. Open **Use cases > Customize > API setup with Unified login**. Under **Generate access tokens**, choose **Add account** and invite the Instagram account.
+4. On instagram.com, accept under **Settings > Website permissions > Apps and websites > Tester Invites**.
+5. Back in the dashboard, choose **Generate token** and copy it. It is shown once.
+6. In this repo, open **Settings > Secrets and variables > Actions** and save it as a secret named `IG_TOKEN`. Never put it in a file.
+7. Open **Actions > Instagram grid > Run workflow**.
+
+The run's log says when the token expires. If it does expire, runs start failing 14 days ahead, and GitHub emails about it: repeat steps 5 and 6. A post deleted on Instagram leaves the page on the next run, but its picture stays in the git history.
 
 ## Search engines
 - Every public page has a unique `<title>`, a meta description, a canonical link, Open Graph and Twitter card tags, and the favicons.
