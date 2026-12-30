@@ -27,7 +27,8 @@
     // Natural size, and how far the block could grow before it leaves its section.
     set.forEach(function (b) {
       var r = b.el.getBoundingClientRect(), cs = getComputedStyle(b.el);
-      var room = b.el.closest('.disclosure, .notice, .details, .work-list, .project-row, .steps, .pipeline, .passes, .ladder, .changelog, figure, .section-head')
+      var boxed = [b.el.parentNode, b.el.parentNode.parentNode].some(function (x) { return x.matches('.prose, .cards, .pair, .cards > div') && getComputedStyle(x).display === 'grid'; });
+      var room = boxed || b.el.closest('.cards, .pair, .disclosure, .notice, .details, .work-list, .project-row, .steps, .pipeline, .passes, .ladder, .changelog, figure, .section-head')
         ? r.right : b.el.closest('.shell').getBoundingClientRect().right - parseFloat(getComputedStyle(b.el.closest('.shell')).paddingRight);
       b.w = r.width; b.h = r.height; b.line = parseFloat(cs.lineHeight) || 24;
       b.wide = Math.max(r.width, Math.min(r.width * STRETCH, room - r.left));

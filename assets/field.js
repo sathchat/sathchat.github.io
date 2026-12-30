@@ -336,10 +336,11 @@
     };
   };
 
-  // ---------- Letterboxd Recs: three translucent dots that chase the cursor ----------
-  // Each dot has its own spring, so a fast move strings them out and a stop stacks them.
+  // ---------- Letterboxd Recs: three translucent dots that run from the cursor ----------
+  // Each dot has its own nerves: the first bolts, the last takes its time. Cornered against an edge they
+  // slide around the cursor instead of getting stuck, and they regroup once it leaves.
   // Idle, they drift on slow orbits around a home point (deliberately not a straight row).
-  // Click: the dots freeze exactly as they are, and 100 copies of that moment fly out into a
+  // Click: the dots freeze as they are, and 100 copies of that moment fly out into a
   // sunflower spiral, each one turned 137.5° from the last (the golden angle that also picks the
   // site's daily colors), then get pulled back into the live dots.
   // Reduced motion: the three dots sit still at home.
@@ -362,7 +363,6 @@
     readThird();
     function color(d) { return d.key === 'accent-3' ? third : api.colors[d.key]; }
     function target(d, t) {
-      if (p.active) return { x: p.x, y: p.y };
       var a = t * 0.00022 * spin * d.orbit + d.phase, rad = Math.min(w, h) * 0.11;
       return { x: home.x + Math.cos(a) * rad, y: home.y + Math.sin(a * 0.8) * rad * 0.7 };
     }
@@ -371,12 +371,13 @@
     function freeze(x, y) {
       var dark = document.documentElement.getAttribute('data-mode') === 'dark', size = dotSize();
       var mx = (dots[0].x + dots[1].x + dots[2].x) / 3, my = (dots[0].y + dots[1].y + dots[2].y) / 3, half = 0;
-      // Under a still cursor the dots sit on top of each other and blend to grey, so fan them out just enough to show all three colors.
+      // Keep the group readable at a small size: fan stacked dots out until all three colors show, and pull scattered ones closer.
       var spread = Math.max.apply(null, dots.map(function (d) { return Math.hypot(d.x - mx, d.y - my); }));
       var fan = Math.max(0, 1 - spread / (size * 0.26)) * size * 0.26;
+      var pull = Math.min(1, size * 0.5 / (spread || 1));
       var at = dots.map(function (d, i) {
         var a = dots[0].phase + i * 2.094;   // a third of a turn apart
-        return { x: d.x - mx + Math.cos(a) * fan, y: d.y - my + Math.sin(a) * fan };
+        return { x: (d.x - mx) * pull + Math.cos(a) * fan, y: (d.y - my) * pull + Math.sin(a) * fan };
       });
       dots.forEach(function (d, i) { half = Math.max(half, Math.hypot(at[i].x, at[i].y) + size * d.r); });
       var img = document.createElement('canvas'), res = Math.min(1, 160 / half);   // copies are small, so a small picture is enough
@@ -436,9 +437,20 @@
           else {
             // Critically-ish damped spring: stiffness k, damping scaled to k.
             var ax = (g.x - d.x) * d.k, ay = (g.y - d.y) * d.k;
+            var away = p.active ? Math.hypot(d.x - p.x, d.y - p.y) : Infinity, reach = size * 1.25;
+            if (away < reach) {
+              // Push straight away, plus a little sideways so a dot between the cursor and an edge slips past.
+              var nx = away > 1 ? (d.x - p.x) / away : Math.cos(d.phase), ny = away > 1 ? (d.y - p.y) / away : Math.sin(d.phase);
+              var push = 4 * d.k * reach * (1 - away / reach), side = push * 0.35 * (i % 2 ? 1 : -1);
+              ax += nx * push - ny * side; ay += ny * push + nx * side;
+            }
             d.vx = (d.vx + ax * step) * Math.pow(1 - d.k * 1.9, step);
             d.vy = (d.vy + ay * step) * Math.pow(1 - d.k * 1.9, step);
             d.x += d.vx * step; d.y += d.vy * step;
+            // Stay where the art is visible: right of the text on wide screens, below it on phones.
+            var edge = size * d.r, wide = w > 760;
+            d.x = Math.max(wide ? w * 0.36 : edge, Math.min(w - edge, d.x));
+            d.y = Math.max(wide ? edge : h * 0.35, Math.min(h - edge, d.y));
           }
           var rad = size * d.r;
           ctx.fillStyle = api.rgba(color(d), dark ? 0.55 : 0.42);

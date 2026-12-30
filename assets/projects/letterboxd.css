@@ -257,3 +257,10 @@
 .gdoc .abstract { text-indent: 2.2em; }
 .gdoc figcaption { margin: 14px auto 0; text-align: center; color: #50555b; font-size: 14px; }
 @media (max-width: 560px) { .gdoc { padding: 12px 12px 14px; } .gdoc .sheet { padding: 32px 22px 36px; } .gdoc .sheet h4 { margin-top: 28px; } }
+/* Fill the full width on wide screens */
+.pair .rules { margin-top: 0; }
+.forms { margin-top: 6px; gap: 0 44px; }
+.fineprint { max-width: none; }
+.ladder li p { max-width: none; }
+@media (min-width: 900px) { #try .trynote { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 44px; } }
+.sources p { max-width: none; font-size: 18px; }
