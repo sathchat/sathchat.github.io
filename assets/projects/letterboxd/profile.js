@@ -237,7 +237,7 @@
 
   // Everything the page shows for one person's history. `example` is the visitor example (see showExample).
   async function build({ all, diary, watchlist = [], favUris = [], example = null }) {
-    exampleOf = example; predV++;   // scores from an earlier history on this page don't carry over
+    needKit(); exampleOf = example; predV++;   // scores from an earlier history on this page don't carry over
     // The page leads with the product: the 12 picks (top), then the network section, then everything else (out).
     const top = $('#results'), out = $('#more'); top.replaceChildren(); out.replaceChildren();
     const rated = all.filter(f => f.rating > 0);
@@ -310,6 +310,7 @@
         if (s0.cands.length !== before) picks = renderRecs(holder, s0.cands, all, mean, checks, s0.opts) || picks;
       }
     }
+    await needKit();   // the top 4 uses the network's clusters
     if (window.LBTop4) top4Panel(out, numbers, all, diary, cat, favUris);
     // Off the public page (Sathvik, Dec 24: too confusing for most people). Open the page with ?backtest to run it.
     if (params.has('backtest') && diary && cat && window.LBBacktest) backtestPanel(out, numbers, all, diary, cat);
@@ -766,8 +767,19 @@
   const netHost = $('#net'), who = $('#net-who'), linkSel = $('#net-link');
   const nets = new Map();   // key -> { films, model, label }
   function netModel(films) { const rated = films.filter(f => f.fac && f.rating > 0).map(LBNet.prep); return rated.length >= 10 ? LBNet.learn(rated) : null; }
-  function redraw() {
-    const n = nets.get(who.value);
+  // The drawing library is the page's biggest script, so it's fetched the first time a network is needed.
+  let kitP = null;
+  function needKit() {
+    if (window.LBGraphKit) return Promise.resolve();
+    return kitP = kitP || new Promise(done => {
+      const s = el('script', { src: '../../assets/vendor/graphkit.min.js?v=41' });
+      s.onload = done; s.onerror = () => { s.remove(); done(); };   // without it, viz.js says the drawing didn't load
+      document.head.append(s);
+    });
+  }
+  async function redraw() {
+    await needKit();
+    const n = nets.get(who.value);   // read after the wait: the choice may have changed
     if (!n) return;
     // Only your own upload has tags; saved and public networks never carry them.
     const tagOpt = linkSel.querySelector('option[value="tag"]'), used = new Set();
@@ -785,7 +797,14 @@
     o.textContent = exampleOf ? 'Sathvik (example)' : 'You (this upload)';
     who.value = 'me'; $('#networks').hidden = false; redraw();
   }
+  // Someone else's network takes a dozen lookups, so it waits until the visitor scrolls near it.
+  function whenNear(node, fn) {
+    if (typeof IntersectionObserver === 'undefined') { fn(); return; }
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); } }, { rootMargin: '400px' });
+    io.observe(node);
+  }
   async function showUser(u) {
+    needKit();
     if (nets.has(u)) { redraw(); return; }
     netHost.replaceChildren(el('p', { class: 'note', text: `Loading @${u}’s network…` }));
     try {
@@ -809,7 +828,7 @@
         if (!rows.length) { if (!nets.has('me')) netHost.replaceChildren(el('p', { class: 'note', text: 'No one has shown their network yet. Upload yours above to see it here.' })); }
         for (const r of rows) who.append(el('option', { value: r.username, text: `@${r.username} (${fmt.format(r.films)} films)` }));
         const want = LBStore.cleanUser(params.get('network') || '');
-        if (!nets.has('me') && rows.length) { who.value = rows.some(r => r.username === want) ? want : rows[0].username; showUser(who.value); }
+        if (!nets.has('me') && rows.length) { who.value = rows.some(r => r.username === want) ? want : rows[0].username; whenNear($('#networks'), () => { if (who.value !== 'me' && !nets.has(who.value)) showUser(who.value); }); }
         $('#networks').hidden = false;
       }).catch(() => { /* list unavailable: the section still works for your own upload */ });
     }
