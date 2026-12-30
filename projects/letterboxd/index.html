@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Letterboxd Recs · Sathvik Chatta</title>
-<meta name="description" content="Drop in your Letterboxd export and get 12 films picked to cover everything you like, not just what you watch most. Works for a movie night too.">
-<meta property="og:title" content="Letterboxd Recs · Sathvik Chatta">
-<meta property="og:description" content="12 films picked to cover everything you like, from your own Letterboxd export. Works for a movie night too.">
+<title>Movie recommendations from your Letterboxd ratings · Sathvik Chatta</title>
+<meta name="description" content="Drop in your Letterboxd export and get 12 movie recommendations that cover everything you like, not just what you watch most. Works for movie nights too.">
+<meta property="og:title" content="Movie recommendations from your Letterboxd ratings">
+<meta property="og:description" content="Drop in your Letterboxd export and get 12 movies picked to cover everything you like. Works for movie nights too.">
 <meta property="og:type" content="website">
 <link rel="canonical" href="https://sathchat.github.io/projects/letterboxd/">
 <meta name="author" content="Sathvik Chatta">
@@ -22,25 +22,25 @@
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="../../assets/fonts.css">
+<!-- Only the one font family this page uses, linked directly so it loads alongside the CSS instead of after it. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="../../assets/theme.js"></script>
 <link rel="stylesheet" href="../../assets/site.css">
-<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=40">
+<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=41">
 <script src="../../assets/field.js" defer></script>
 <!-- Change ?v= whenever these files change, so a browser never mixes old and new ones from its cache. -->
-<script src="../../assets/projects/letterboxd/match.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/wiki.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/network.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/backtest.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/top4.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/config.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/posters.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/storage.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/synopsis.js?v=40" defer></script>
-<script src="../../assets/vendor/graphkit.min.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/viz.js?v=40" defer></script>
-<script src="../../assets/projects/letterboxd/profile.js?v=40" defer></script>
+<script src="../../assets/projects/letterboxd/match.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/wiki.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/network.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/top4.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/config.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js?v=41" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js?v=41" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -53,7 +53,7 @@
 <div class="field" data-art="dots" aria-hidden="true"><canvas></canvas></div>
 <div class="shell">
 <p class="crumbs"><a href="../">Projects</a> / <span class="dots-mark" aria-hidden="true"><i></i><i></i><i></i></span>Letterboxd Recs</p>
-<h1>Recommendations that cover all of your taste.</h1>
+<h1>Movie recommendations from your Letterboxd ratings.</h1>
 <p class="lead">I’m trying to pick 12 films that cover everything you like, not just the kind you watch most. To get yours, open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">your Letterboxd data settings</a>, choose Export your data, and drop the zip file below.</p>
 </div>
 </div>
@@ -61,8 +61,9 @@
 <div class="shell">
 
 <section id="try">
-<h2 class="sr-only">Try it with your export</h2>
+<h2 class="sr-only">Get recommendations from your Letterboxd export</h2>
 
+<noscript><p class="note">Your browser reads the export itself, so this part needs JavaScript turned on. The rest of the page works without it.</p></noscript>
 <div class="drop" id="drop" tabindex="-1">
 <p><strong>Drop your export here</strong><br>a .zip, the folder, or individual .csv files</p>
 <p class="drop-buttons">
@@ -160,6 +161,28 @@
 </div>
 </section>
 
+<section id="faq">
+<h2>Questions people ask</h2>
+<div class="prose">
+<h3>How do I get movie recommendations from my Letterboxd ratings?</h3>
+<p>Open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">your Letterboxd data settings</a> and choose Export your data. You’ll get a zip file. Drop it at the top of this page, pick which files it can read, and your 12 show up in a minute or two. The more films you’ve rated, the better it does.</p>
+<h3>Do I have to sign in or share my password?</h3>
+<p>No. It only uses the file you downloaded. It never asks for your password.</p>
+<h3>Why do recommenders keep showing me the same kind of movie?</h3>
+<p>Most of them follow whatever you’ve watched the most. This one starts with your closest matches too, then checks whether a director, language, genre, writer, composer or actor you love got left out, and makes room for them.</p>
+<h3>Can it tell me what to watch from my watchlist?</h3>
+<p>Yes. If you let it read your watchlist, those films get their own list, ranked for you. The main 12 are new to you: films you haven’t logged or put on your watchlist, out of about 22,900.</p>
+<h3>Can it pick a movie for a group?</h3>
+<p>Yes, for two to six people. Everyone uploads their export with “Save my upload” and “Show my network publicly” ticked. Then type your usernames into the movie night box and it finds 12 films none of you have logged.</p>
+<h3>Does it recommend movies that aren’t in English?</h3>
+<p>Yes. The catalog takes top films from each language in every decade, so Telugu, Korean or French films have a real chance if you watch them. It still knows less about some film cultures than others.</p>
+<h3>What happens to my ratings?</h3>
+<p>Your browser does the work. Your films and ratings are saved only if “Save my upload” is ticked, and it starts out ticked, so untick it if you’d rather not. <a href="#data">Exactly what’s saved and how to delete it</a>.</p>
+<h3>Is this made by Letterboxd?</h3>
+<p>No. I’m a student who built it as a personal project, and it isn’t affiliated with Letterboxd.</p>
+</div>
+</section>
+
 <section>
 <h2>Still to come</h2>
 <div class="prose">
@@ -205,6 +228,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-30">Dec 30, 2026</time><span>The page loads less up front: the network and its drawing code wait until you scroll near them or upload. Added answers to common questions.</span></li>
 <li><time datetime="2026-12-28">Dec 28, 2026</time><span>Films you gave the same diary tag now link up in your own network, and “Same diary tag only” shows just those. The tag’s text never leaves the browser or appears on the page. The 12 don’t change, since films you haven’t seen have no tags. “Your whole taste in four” can, because it picks from the network’s clusters.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>Actors replace eras as the sixth check, using casts from Wikidata. People who mostly make cameos don’t count. Films whose main language isn’t clear are now left out of the recommendations instead of guessed. Films can also be matched by their Letterboxd address, which Wikidata records, so <em>In the Name of God</em> turns up without asking Wikipedia.</span></li>
 <li><time datetime="2026-12-24">Dec 24, 2026</time><span>The network now joins films over things that set them apart, like a director, a rare genre or a shared topic, and hardly counts being American, in English or from the same few years. Click a film to read why it links to each neighbour. The 12 are ranked as before: on my ratings, the new links predicted held-out films slightly worse. <em>Midsommar</em> also counts as English now, because a foreign title gives way to the language its director nearly always works in.</span></li>
