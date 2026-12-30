@@ -20,7 +20,8 @@
   // ---------- Chapters ----------
   var hello = el('div', 'hello'), sections = Array.prototype.slice.call(main.querySelectorAll('section'));
   var photos = links.map(function (a) {
-    return { a: a, img: a.querySelector('img'), text: a.parentNode.querySelector('figcaption').textContent, chapter: sections.indexOf(a.closest('section')) + 1 };
+    var caption = a.parentNode.querySelector('figcaption');   // captions are optional
+    return { a: a, img: a.querySelector('img'), text: caption ? caption.textContent : '', chapter: sections.indexOf(a.closest('section')) + 1 };
   });
   hello.appendChild(main.querySelector('h1'));
   hello.appendChild(main.querySelector('.lead'));
@@ -158,7 +159,7 @@
   buttons[1].addEventListener('click', function () { look(open + 1); });
   buttons[2].addEventListener('click', function () { box.close(); });
   big.addEventListener('click', function () { box.close(); });
-  box.addEventListener('close', function () { held = false; show(photos[open].chapter); });   // land on that photo's chapter
+  box.addEventListener('close', function () { held = false; if (photos[open].chapter) show(photos[open].chapter); });   // land on that photo's chapter, if it has one
   addEventListener('keydown', function (e) {
     var step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (!step || e.metaKey || e.ctrlKey || e.altKey) return;
