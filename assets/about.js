@@ -168,14 +168,18 @@
   });
 
   // ---------- Poem of the day ----------
-  // about/poem.json: { "date": "2026-12-31", "title": "optional", "lines": ["...", "", "..."] }. An empty string is a
-  // stanza break. No lines, or no file, and the spot stays hidden.
+  // about/poems.json: { "start": "2026-12-30", "poems": [{ "title": "...", "lines": ["...", "", "..."] }, ...] }.
+  // The first poem belongs to the start date and each day takes the next one, looping after the last. An empty string is
+  // a stanza break. No file, no poem. Add ?theme-date=2027-01-15 to the URL to see another day's.
+  function dayOf(date) { return Math.round(Date.parse(date + 'T00:00:00Z') / 864e5); }
   fetch(poem.getAttribute('data-src'), { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (d) {
-    if (!Array.isArray(d.lines) || !d.lines.length) return;
-    if (d.title) poem.appendChild(el('h2')).textContent = d.title;
+    var n = (d.poems || []).length, days = dayOf(window.Theme.today()) - dayOf(d.start);
+    if (!n || isNaN(days)) return;
+    var today = d.poems[(days % n + n) % n];
+    poem.appendChild(el('h2')).textContent = today.title;
     var verse = poem.appendChild(el('p'));
     verse.setAttribute('data-square', 'off');
-    verse.textContent = d.lines.join('\n');
+    verse.textContent = today.lines.join('\n');
     poem.hidden = false;
     fit();
   }).catch(function () { /* the page is fine without it */ });
