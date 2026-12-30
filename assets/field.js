@@ -273,7 +273,7 @@
     function toPx(x, y) { return [ox - x * s, oy + y * s]; } // baseline on the right edge
     return {
       resize: function (W, H) {
-        w = W; h = H; s = Math.min((h - 52) / 50, (w * 0.5) / 47);
+        w = W; h = H; s = Math.max(0.1, Math.min((h - 52) / 50, (w * 0.5) / 47));
         ox = w - 24; oy = 14 + 25 * s; hexes = [];   // leaves room for the note underneath
         var r = 1.35, dx = r * Math.sqrt(3), max = 0;
         for (var row = 0, y = -25; y <= 25; y += r * 1.5, row++) {
@@ -336,12 +336,17 @@
     };
   };
 
-  // ---------- Letterboxd Recs: three translucent dots that chase the cursor ----------
-  // Each dot has its own spring, so a fast move strings them out and a stop stacks them.
+  // ---------- Letterboxd Recs: three translucent dots that run from the cursor ----------
+  // Each dot has its own nerves: the first bolts, the last takes its time. Cornered against an edge they
+  // slide around the cursor instead of getting stuck, and they regroup once it leaves.
   // Idle, they drift on slow orbits around a home point (deliberately not a straight row).
-  // Click: a ripple. Reduced motion: the three dots sit still at home.
+  // Click: the dots freeze as they are, and 100 copies of that moment fly out into a
+  // sunflower spiral, each one turned 137.5° from the last (the golden angle that also picks the
+  // site's daily colors), then get pulled back into the live dots.
+  // Reduced motion: the three dots sit still at home.
   ARTS.dots = function (ctx, api) {
-    var R = api.rand, w = 0, h = 0, home = { x: 0, y: 0 }, ripples = [];
+    var R = api.rand, w = 0, h = 0, home = { x: 0, y: 0 }, blooms = [];
+    var COPIES = 100, GOLDEN = 137.508 * Math.PI / 180, OUT = 750, HOLD = 450, BACK = 650, STAGGER = 5;
     var p = { active: false, x: 0, y: 0, time: 0 };
     var dots = [
       { key: 'accent',   k: 0.16, r: 0.36, phase: R() * 6.283, orbit: 0.9,  x: 0, y: 0, vx: 0, vy: 0 },
@@ -358,9 +363,54 @@
     readThird();
     function color(d) { return d.key === 'accent-3' ? third : api.colors[d.key]; }
     function target(d, t) {
-      if (p.active) return { x: p.x, y: p.y };
       var a = t * 0.00022 * spin * d.orbit + d.phase, rad = Math.min(w, h) * 0.11;
       return { x: home.x + Math.cos(a) * rad, y: home.y + Math.sin(a * 0.8) * rad * 0.7 };
+    }
+    function dotSize() { return Math.max(54, Math.min(w, h) * 0.5); }
+    // A picture of the three dots as they are right now, centred on their middle.
+    function freeze(x, y) {
+      var dark = document.documentElement.getAttribute('data-mode') === 'dark', size = dotSize();
+      var mx = (dots[0].x + dots[1].x + dots[2].x) / 3, my = (dots[0].y + dots[1].y + dots[2].y) / 3, half = 0;
+      // Keep the group readable at a small size: fan stacked dots out until all three colors show, and pull scattered ones closer.
+      var spread = Math.max.apply(null, dots.map(function (d) { return Math.hypot(d.x - mx, d.y - my); }));
+      var fan = Math.max(0, 1 - spread / (size * 0.26)) * size * 0.26;
+      var pull = Math.min(1, size * 0.5 / (spread || 1));
+      var at = dots.map(function (d, i) {
+        var a = dots[0].phase + i * 2.094;   // a third of a turn apart
+        return { x: (d.x - mx) * pull + Math.cos(a) * fan, y: (d.y - my) * pull + Math.sin(a) * fan };
+      });
+      dots.forEach(function (d, i) { half = Math.max(half, Math.hypot(at[i].x, at[i].y) + size * d.r); });
+      var img = document.createElement('canvas'), res = Math.min(1, 160 / half);   // copies are small, so a small picture is enough
+      img.width = img.height = Math.ceil(half * 2 * res);
+      var c = img.getContext('2d');
+      c.scale(res, res); c.translate(half, half);
+      c.globalCompositeOperation = dark ? 'lighter' : 'multiply';
+      dots.forEach(function (d, i) {
+        c.fillStyle = api.rgba(color(d), dark ? 0.55 : 0.42);
+        c.beginPath(); c.arc(at[i].x, at[i].y, size * d.r, 0, Math.PI * 2); c.fill();
+      });
+      return { img: img, x: x, y: y, age: 0, gap: Math.max(26, Math.min(w, h) * 0.115) };
+    }
+    function drawBloom(b, dt) {
+      b.age += dt;
+      var mx = (dots[0].x + dots[1].x + dots[2].x) / 3, my = (dots[0].y + dots[1].y + dots[2].y) / 3;
+      for (var i = 0; i < COPIES; i++) {
+        var t = b.age - i * STAGGER;
+        if (t <= 0) break;
+        var out = Math.min(1, t / OUT), back = Math.max(0, Math.min(1, (t - OUT - HOLD) / BACK));
+        if (back >= 1) continue;
+        out = 1 - Math.pow(1 - out, 4); back = back * back * back;
+        var far = Math.sqrt(i + 0.6), a = i * GOLDEN + b.age * 0.00025 * spin - (1 - out) * 1.6 * spin;
+        var r = b.gap * far * out, x = b.x + Math.cos(a) * r, y = b.y + Math.sin(a) * r;
+        x += (mx - x) * back; y += (my - y) * back;
+        var s = b.gap * (0.8 + far * 0.11) * out * (1 - back * 0.75);
+        ctx.save();
+        ctx.globalAlpha = 0.85 * Math.min(1, t / 120) * (1 - back * 0.6);
+        ctx.translate(x, y); ctx.rotate(a);
+        ctx.drawImage(b.img, -s / 2, -s / 2, s, s);
+        ctx.restore();
+      }
+      return b.age < OUT + HOLD + BACK + COPIES * STAGGER;
     }
     return {
       resize: function (W, H) {
@@ -371,11 +421,14 @@
         if (!np.active) { p.active = false; return; }
         p.x = np.x; p.y = np.y; p.time = np.time; p.active = true;
       },
-      tap: function (x, y) { ripples.push({ x: x, y: y, r: 0, a: 0.9 }); if (ripples.length > 5) ripples.shift(); },
+      tap: function (x, y) {
+        if (api.reduced) return;
+        blooms.push(freeze(x, y)); if (blooms.length > 3) blooms.shift();
+      },
       draw: function (dt, t) {
         var step = api.reduced ? 1 : Math.min(2, dt / 16.667);
         var dark = document.documentElement.getAttribute('data-mode') === 'dark';
-        var size = Math.max(54, Math.min(w, h) * 0.5);
+        var size = dotSize();
         ctx.save();
         ctx.globalCompositeOperation = dark ? 'lighter' : 'multiply';
         for (var i = 0; i < dots.length; i++) {
@@ -384,21 +437,27 @@
           else {
             // Critically-ish damped spring: stiffness k, damping scaled to k.
             var ax = (g.x - d.x) * d.k, ay = (g.y - d.y) * d.k;
+            var away = p.active ? Math.hypot(d.x - p.x, d.y - p.y) : Infinity, reach = size * 1.25;
+            if (away < reach) {
+              // Push straight away, plus a little sideways so a dot between the cursor and an edge slips past.
+              var nx = away > 1 ? (d.x - p.x) / away : Math.cos(d.phase), ny = away > 1 ? (d.y - p.y) / away : Math.sin(d.phase);
+              var push = 4 * d.k * reach * (1 - away / reach), side = push * 0.35 * (i % 2 ? 1 : -1);
+              ax += nx * push - ny * side; ay += ny * push + nx * side;
+            }
             d.vx = (d.vx + ax * step) * Math.pow(1 - d.k * 1.9, step);
             d.vy = (d.vy + ay * step) * Math.pow(1 - d.k * 1.9, step);
             d.x += d.vx * step; d.y += d.vy * step;
+            // Stay where the art is visible: right of the text on wide screens, below it on phones.
+            var edge = size * d.r, wide = w > 760;
+            d.x = Math.max(wide ? w * 0.36 : edge, Math.min(w - edge, d.x));
+            d.y = Math.max(wide ? edge : h * 0.35, Math.min(h - edge, d.y));
           }
           var rad = size * d.r;
           ctx.fillStyle = api.rgba(color(d), dark ? 0.55 : 0.42);
           ctx.beginPath(); ctx.arc(d.x, d.y, rad, 0, Math.PI * 2); ctx.fill();
         }
+        for (var k = blooms.length - 1; k >= 0; k--) if (!drawBloom(blooms[k], dt)) blooms.splice(k, 1);
         ctx.restore();
-        for (var k = ripples.length - 1; k >= 0; k--) {
-          var rp = ripples[k]; rp.r += dt * 0.45; rp.a *= Math.pow(0.975, step);
-          ctx.strokeStyle = api.rgba(api.colors.accent, rp.a); ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
-          if (rp.a < 0.03) ripples.splice(k, 1);
-        }
         // Idle orbits never settle, so the loop runs while visible (the shared loop already
         // pauses offscreen and on hidden tabs). Reduced motion draws once and stops.
         return !api.reduced;
