@@ -6,7 +6,6 @@
 [data-theme="letterboxd"] h1 { font-size: clamp(44px, 6.4vw, 84px); }
 @media (max-width: 480px) { [data-theme="letterboxd"] h1 { font-size: clamp(28px, 8.8vw, 42px); } }   /* "recommendations" has to fit on one line */
 [data-theme="letterboxd"] h2 { font-size: clamp(28px, 3.6vw, 40px); }
-[data-theme="letterboxd"] .brand { font-family: var(--font-display); }
 
 /* Headline and lead each sit on two full lines on a desktop screen */
 [data-theme="letterboxd"] .masthead h1 { font-weight: 560; }
