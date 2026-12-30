@@ -1,5 +1,5 @@
 -- AI Music Software: libraries DJs choose to save (Supabase / Postgres). Run once in the Supabase SQL editor,
--- in the same project as Letterboxd Recs. It only adds things named mu_*; it doesn't touch the lb_* tables.
+-- of this project's own Supabase project. Don't run it in the Letterboxd Recs project (Sathvik, Dec 30 2026).
 -- The page notices by itself that this has been run and switches saving on. To pause saving:
 --   update mu_settings set open = false;
 -- Privacy model:
@@ -15,7 +15,7 @@
 create table if not exists public.mu_settings (
   one boolean primary key default true check (one),
   open boolean not null default true,
-  max_mb int not null default 350          -- stop saving here: the free plan's 500 MB is shared with Letterboxd Recs
+  max_mb int not null default 450          -- stop saving here: the free plan allows 500 MB per project
 );
 insert into public.mu_settings default values on conflict do nothing;
 

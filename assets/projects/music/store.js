@@ -1,9 +1,10 @@
 /* AI Music Software: saves a library when the DJ leaves the box ticked, and deletes it with a private code.
-   Same Supabase project as Letterboxd Recs. The key is the public one: backend/music-supabase.sql says what it can do.
-   Until that file has been run, mu_open() doesn't exist, isOpen() answers false, and the page keeps everything local. */
+   Has its own Supabase project, separate from Letterboxd Recs. Use only the public (publishable) key here, never the
+   secret one: backend/music-supabase.sql says what it can do. While these are empty, or until that file has been run,
+   mu_open() doesn't exist, isOpen() answers false, and the page keeps everything local. */
 (function () {
   'use strict';
-  const URL_ = 'https://jvxrcamolvjfziwhdjzo.supabase.co', KEY = 'sb_publishable_WDCnFdgne5Sk2ea-OSsAvg_6Y9rrHi_';
+  const URL_ = '', KEY = '';
   async function rpc(name, body) {
     const r = await fetch(`${URL_}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
     if (!r.ok) { let m = ''; try { m = (await r.json()).message; } catch (e) { /* no body */ } const err = new Error(m || 'error ' + r.status); err.status = r.status; throw err; }
@@ -11,7 +12,7 @@
   }
   const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   const sha = async s => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
-  const isOpen = () => rpc('mu_open').then(x => x === true).catch(() => false);
+  const isOpen = async () => !!(URL_ && KEY) && rpc('mu_open').then(x => x === true).catch(() => false);
   async function gz(bytes) {
     const b = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
     let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s);
