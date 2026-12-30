@@ -134,7 +134,7 @@
     // Music software: a faint plum studio tint. Three meters (low, mid, high) carry the color:
     // the accent follows the daily hue and the other two sit a third of the wheel away.
     music: {
-      label: 'AI Music Software',
+      label: 'Music Software',
       hueOffset: 159,
       chromaCaps: [{ from: 85, to: 130, max: 0.11 }],
       fonts: {
