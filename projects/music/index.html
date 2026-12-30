@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Music Software · Sathvik Chatta</title>
-<meta name="description" content="A planned bot that drafts editable Ableton sets from a description or a sample, using what it learns from DJs’ rekordbox files. Planning stage: nothing is built yet.">
+<meta name="description" content="A planned bot that drafts editable Ableton sets from a description or a sample, using what it learns from DJs’ rekordbox files. The page for DJs works now; the bot isn’t built yet.">
 <meta property="og:title" content="AI Music Software · Sathvik Chatta">
-<meta property="og:description" content="A planned bot that drafts editable Ableton sets from a description or a sample, using what it learns from DJs’ rekordbox files. Planning stage: nothing is built yet.">
+<meta property="og:description" content="A planned bot that drafts editable Ableton sets from a description or a sample, using what it learns from DJs’ rekordbox files. The page for DJs works now; the bot isn’t built yet.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sathchat.github.io/projects/music/">
 <link rel="canonical" href="https://sathchat.github.io/projects/music/">
@@ -42,7 +42,7 @@
 <p class="crumbs"><a href="../">Projects</a> / AI Music Software</p>
 <h1>I describe a sound.<br>A bot drafts the song.</h1>
 <p class="lead">I’m planning a tool that turns a description or a sample into an Ableton set I can open, review and change. It would learn how songs are put together from DJs’ rekordbox files.</p>
-<p class="status-pill"><b>Status: planning.</b> Nothing is built yet. This page describes what I intend to make.</p>
+<p class="status-pill"><b>Status: early.</b> The <a href="djs/">page for DJs</a> works now. The bot isn’t built yet, and this page describes what I intend to make.</p>
 <div class="art-hint"><span>Illustration: a song in measures, with the hidden ones filled in · Click to hide one</span><button type="button" class="motion-toggle" data-field-toggle aria-pressed="false">Pause motion</button></div>
 </div>
 </div>
@@ -114,12 +114,14 @@
 <section id="djs">
 <h2>What DJs get back</h2>
 <div class="prose">
-<p>The data would come from DJs who choose to share it, so they should get something useful in return. It’s the same trade as <a href="../letterboxd/">Letterboxd Recs</a>.</p>
+<p>The data comes from DJs who choose to share it, so they should get something useful in return. It’s the same trade as <a href="../letterboxd/">Letterboxd Recs</a>.</p>
+<p><a class="btn" href="djs/">Try it with your library</a></p>
 </div>
-<div class="details"><strong>Library stats</strong><p>Your genres, eras, keys and tempos, your most played songs, and how your library compares with others.</p></div>
-<div class="details"><strong>A map of your songs</strong><p>A network picture of how the songs in your library connect.</p></div>
-<div class="details"><strong>Later: setlist suggestions</strong><p>Type a prompt and get songs from your own library, each with a reason, plus one stretch pick and advice on mixing each pair.</p></div>
-<div class="notice mt-m"><strong>Are you a DJ who’d like to share your rekordbox files?</strong> Email me at <a href="mailto:sathvikchatta@gmail.com">sathvikchatta@gmail.com</a>. The report isn’t built yet, and I never need your audio.</div>
+<div class="details"><strong>Library stats</strong><p>Your genres, eras, keys and tempos, and your most played songs.</p></div>
+<div class="details"><strong>Your sets</strong><p>How the tempo and keys move through a playlist, with songs you own that could bridge the hardest changes.</p></div>
+<div class="details"><strong>What mixes with this?</strong><p>Pick a song and get eight from your own library that go with it, each with a reason, including one stretch pick. Simple rules for now.</p></div>
+<div class="details"><strong>Later: a map and comparisons</strong><p>A network picture of how your songs connect, and how your library compares with others.</p></div>
+<div class="details"><strong>Later: setlist suggestions</strong><p>Type a prompt and get a whole set from your own library, with advice on mixing each pair.</p></div>
 </section>
 
 <section>
@@ -130,7 +132,7 @@
 <li><div><strong>Build the table</strong><p>Write the program that turns a library into one row per measure, then add vocals, drums, bass and words where the audio is on hand.</p></div></li>
 <li><div><strong>Look for patterns</strong><p>See whether genres have clear, repeatable structures. If they don’t, the idea doesn’t hold, and I’ll know before building any chatbot.</p></div></li>
 <li><div><strong>Train the model</strong><p>Fill in hidden measures on songs it has never seen, and beat the simpler guesses.</p></div></li>
-<li><div><strong>Invite more DJs</strong><p>Build the report they get back, collect more libraries, and retrain. The goal is thousands of songs.</p></div></li>
+<li><div><strong>Invite more DJs</strong><p>Share the report, keep collecting libraries, and retrain. The goal is thousands of songs.</p></div></li>
 <li><div><strong>Connect it to Ableton</strong><p>Build the song planner, then the bot, then the tools that place clips and write MIDI.</p></div></li>
 <li><div><strong>Make five songs</strong><p>Version 1 works if at least one is a full song I’d release after some editing.</p></div></li>
 </ol>
@@ -168,6 +170,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2026-12-30">Dec 30, 2026</time><span>The page for DJs works: add a rekordbox library, get a report, and choose whether to save it.</span></li>
 <li><time datetime="2026-12-29">Dec 29, 2026</time><span>Project page written. The plan is on paper and nothing is built yet.</span></li>
 </ul>
 </section>
@@ -175,7 +178,7 @@
 <section>
 <h2>How this was built</h2>
 <div class="prose">
-<p>So far there’s only this page, in plain HTML, CSS and JavaScript. The data side of the project will be written in Python.</p>
+<p>These pages are plain HTML, CSS and JavaScript, and they read rekordbox files right in the browser. The rest of the data side is written in Python.</p>
 </div>
 <div class="disclosure mt-m">
 <p><strong>Built with AI.</strong> I build my projects with help from AI assistants (Claude and ChatGPT). They help me write code, draft text, and iterate on designs. The ideas, the data science decisions, the evaluation, and the final calls are mine, and I review what ships. I say this up front because how something was made should be easy to know, especially when you’re interacting with it. Where a feature itself uses AI, it’s labeled where you see it.</p>
@@ -185,12 +188,12 @@
 <section id="data">
 <h2>Data and consent</h2>
 <div class="prose">
-<p>This page collects nothing. When the tool exists, this is how sharing is meant to work:</p>
+<p>This page collects nothing. The <a href="djs/">page for DJs</a> only saves a library when its box is ticked, and <a href="djs/#data">lists exactly what’s saved</a>. In short:</p>
 <ul>
 <li><strong>What a DJ shares:</strong> the collection export and the analysis files rekordbox makes. No audio changes hands.</li>
 <li><strong>What gets dropped:</strong> file locations, comments and play dates. Each DJ is stored as a number, not a name.</li>
-<li><strong>Saving is a separate choice.</strong> The report works without saving anything. Adding a library to the database is its own box, with plain wording beside it about what’s saved and why. I plan for that box to start checked, except in the EU and UK, where it needs to start empty.</li>
-<li><strong>Changing your mind:</strong> a DJ can withdraw later and have the data deleted.</li>
+<li><strong>Saving is a separate choice.</strong> The report works without saving anything. Adding a library to the database is its own box, with plain wording beside it about what’s saved and why. It starts checked, except in Europe, because EU and UK rules need it to start empty.</li>
+<li><strong>Changing your mind:</strong> every saved library comes with a private link that deletes it.</li>
 <li><strong>What it’s used for:</strong> studying how songs are built, so the bot can help make my own music, which I plan to release commercially. The tool itself isn’t for sale.</li>
 <li><strong>What’s skipped:</strong> songs played from a streaming service are left out, because Spotify’s developer policy forbids analyzing its content. DJ sets on YouTube aren’t used either, because its rules don’t allow programs to download videos.</li>
 <li><strong>Samples:</strong> clips have to be public domain, open source or my own. The bot is meant to warn me when a set uses one that isn’t cleared.</li>
