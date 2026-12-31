@@ -20,7 +20,8 @@
   // ---------- Chapters ----------
   var hello = el('div', 'hello'), sections = Array.prototype.slice.call(main.querySelectorAll('section'));
   var photos = links.map(function (a) {
-    return { a: a, img: a.querySelector('img'), text: a.parentNode.querySelector('figcaption').textContent, chapter: sections.indexOf(a.closest('section')) + 1 };
+    var caption = a.parentNode.querySelector('figcaption');   // captions are optional
+    return { a: a, img: a.querySelector('img'), text: caption ? caption.textContent : '', chapter: sections.indexOf(a.closest('section')) + 1 };
   });
   hello.appendChild(main.querySelector('h1'));
   hello.appendChild(main.querySelector('.lead'));
@@ -76,7 +77,7 @@
   function layout() {
     var w = stage.clientWidth, h = stage.clientHeight, gap = Math.max(5, w / 130), edge = gap + 4;
     if (!w || !h) return;
-    var most = chapters[at].querySelector('.hobbies') ? 0.12 : 0.24;   // the timeline needs the room, so photos shrink for it
+    var most = chapters[at].querySelector('.timeline') ? 0.14 : 0.24;   // the timelines need the room, so photos shrink for it
     for (var k = 0; k < 12; k++) {
       total = trace((w - tile) / 2 - edge, (h - tile) / 2 - edge);
       tile = Math.max(36, Math.min(total / N - gap, h * most, w * most));
@@ -158,7 +159,7 @@
   buttons[1].addEventListener('click', function () { look(open + 1); });
   buttons[2].addEventListener('click', function () { box.close(); });
   big.addEventListener('click', function () { box.close(); });
-  box.addEventListener('close', function () { held = false; show(photos[open].chapter); });   // land on that photo's chapter
+  box.addEventListener('close', function () { held = false; if (photos[open].chapter) show(photos[open].chapter); });   // land on that photo's chapter, if it has one
   addEventListener('keydown', function (e) {
     var step = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (!step || e.metaKey || e.ctrlKey || e.altKey) return;
