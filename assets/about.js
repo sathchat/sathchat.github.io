@@ -77,7 +77,7 @@
   function layout() {
     var w = stage.clientWidth, h = stage.clientHeight, gap = Math.max(5, w / 130), edge = gap + 4;
     if (!w || !h) return;
-    var most = chapters[at].querySelector('.hobbies') ? 0.12 : 0.24;   // the timeline needs the room, so photos shrink for it
+    var most = chapters[at].querySelector('.timeline') ? 0.14 : 0.24;   // the timelines need the room, so photos shrink for it
     for (var k = 0; k < 12; k++) {
       total = trace((w - tile) / 2 - edge, (h - tile) / 2 - edge);
       tile = Math.max(36, Math.min(total / N - gap, h * most, w * most));
