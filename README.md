@@ -11,6 +11,7 @@ Static site for GitHub Pages. No build step and no dependencies. Fonts are loade
 - `projects/nba/schedule-builder/`: schedule builder nested under NBA Market Lab, not listed as a standalone project. It writes the same CSV columns, game IDs and filename as the original.
 - `nba_game_input.html`: the original schedule builder, unchanged, so old links keep working
 - `colophon/`: explains the daily color formula and lets you preview any date
+- `articles/`: one-off articles. `articles/headphones/` is drawn from `data.json`, which `python tools/headphones/build.py` rebuilds (numpy, scikit-learn, scipy) from `notes.txt` (paraphrased review notes) and `specs.py` (specs, shape codes, repair evidence). `draw.js` draws each pair from its shape codes
 - `projects/_template/`: starting point for a new project page
 - `assets/theme.js`: daily theme engine and **all theme specs**
 - `assets/field.js`: interactive masthead art (mouse-driven field, click ripples, shared loop, one art per theme)
