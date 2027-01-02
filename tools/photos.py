@@ -34,7 +34,7 @@ def prepare(path, name, box=None):
     big = f'{b}-1600.webp' if len(sizes) == 2 else f'{b}-800.webp'
     srcset = f'srcset="{b}-800.webp {sizes[0][0]}w, {big} {w}w" sizes="(max-width: 760px) 100vw, 520px" ' if len(sizes) == 2 else ''
     print(f'<figure style="--ar:{w / h:.3f}"><a href="{big}"><img src="{b}-800.webp" {srcset}'
-          f'width="{w}" height="{h}" loading="lazy" alt="ALT"></a><figcaption>CAPTION</figcaption></figure>')
+          f'width="{w}" height="{h}" loading="lazy" alt="ALT"></a></figure>')
 
 if __name__ == '__main__':
     if len(sys.argv) not in (3, 4):

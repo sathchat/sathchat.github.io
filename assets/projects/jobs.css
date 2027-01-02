@@ -4,7 +4,6 @@
 [data-theme-scope="jobs"] h3 { letter-spacing: -0.015em; line-height: 1.04; font-stretch: 92%; }
 [data-theme="jobs"] h1 { font-size: clamp(42px, 6vw, 80px); }
 [data-theme="jobs"] h2 { font-size: clamp(26px, 3.4vw, 38px); }
-[data-theme="jobs"] .brand { font-family: var(--font-display); }
 
 /* Ledger rule under the masthead: thin columns, like a bookkeeping pad */
 [data-theme="jobs"] .masthead { border-bottom: 3px double var(--line); }
