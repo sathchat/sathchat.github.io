@@ -144,10 +144,10 @@
     const pub = el('input', { type: 'checkbox', id: 'lb-pub' }); pub.checked = saveOn && PUBLIC_DEFAULT; pub.disabled = !saveOn;
     box.append(el('div', { class: 'savebox' },
       el('label', { for: 'lb-save' }, keep, el('span', {}, el('b', { text: 'Save my upload. ' }),
-        saveOn ? 'Stores your films, star ratings, likes, rewatch counts and watchlist (the watchlist privately: never shown to anyone) under your username to train the recommender. Anyone can look up your summary (counts, average, leading director, language and genre) and your 12 picks by username. Uncheck to keep everything on this device.'
+        saveOn ? 'Stores your films, star ratings, likes, rewatch counts and watchlist (the watchlist privately: never shown to anyone) under your username to train the recommender. Anyone can look up your summary (counts, average, leading director, language and genre) and your 12 picks by username. On its own, this doesn’t get you into movie nights. Uncheck to keep everything on this device.'
           : 'Saving isn’t switched on yet, so everything stays on this device.')),
       el('label', { for: 'lb-pub', class: 'publine' }, pub, el('span', {}, el('b', { text: 'Show my network publicly. ' }),
-        'Lists your username under “Whose network” on this page. Anyone can see every film of yours that matched Wikidata, with your star ratings, likes and how many times you rewatched each. Uncheck to keep your network private.')),
+        'Movie nights with friends need this box and the one above. Lists your username under “Whose network” on this page. Anyone can see every film of yours that matched Wikidata, with your star ratings, likes and how many times you rewatched each. Uncheck to keep your network private and skip movie nights.')),
       el('label', { for: 'lb-user', class: 'userline' }, el('span', { text: 'Letterboxd username (needed to save)' }), user)));
     keep.addEventListener('change', () => { pub.disabled = !keep.checked; if (!keep.checked) pub.checked = false; });
     const profCb = box.querySelector('input[data-path="profile.csv"]'), userLabel = box.querySelector('.userline > span');
@@ -462,7 +462,7 @@
       box.replaceChildren(el('p', {}, el('b', { text: `Saved as @${username}. ` }), pub ? 'Anyone can now look up your profile and picks by username, and your network (with your ratings) is listed under “Whose network”. To delete this upload later, keep this private link:'
           : 'Anyone can now look up your profile and picks by username (never your ratings). To delete this upload later, keep this private link:'),
         el('p', {}, el('input', { type: 'text', readonly: '', value: r.link, class: 'dellink', 'aria-label': 'Private delete link' })),
-        ...(pub ? [el('p', {}, el('b', { text: 'Movie night link. ' }), 'Send this to friends who’ve also saved with “Show my network publicly”; each adds their username after a comma to get 12 films for all of you:'),
+        ...(pub ? [el('p', {}, el('b', { text: 'Movie night link. ' }), 'Send this to friends who’ve also uploaded with both boxes ticked; each adds their username after a comma to get 12 films for all of you:'),
           el('p', {}, el('input', { type: 'text', readonly: '', value: jointLink([username, 'friendsusername']), class: 'dellink', 'aria-label': 'Movie night link' }))] : []));
     } catch (err) { box.replaceChildren(el('p', { text: 'Couldn’t save right now (' + err.message + '). Your results above are unaffected.' })); }
   }
@@ -894,12 +894,12 @@
     for (const p of people) {
       const rated = p.films.filter(f => f.fac && f.rating > 0).length;
       let note;
-      if (!p.films.length) note = 'no public network saved. Ask them to upload with “Show my network publicly” ticked.';
+      if (!p.films.length) note = 'no public network saved. Ask them to upload with both boxes ticked.';
       else { ok.push(p); note = `${fmt.format(p.films.length)} films, ${fmt.format(rated)} rated`; }
       whoList.append(el('li', {}, el('b', { text: '@' + p.u }), ' ', el('span', { text: note }),
         p.films.length ? el('span', { class: 'muted', text: p.source === 'export' ? ' · username from their export' : ' · username typed, unverified' }) : null));
     }
-    if (ok.length < 2) { prog.textContent = 'A movie night needs at least two people with public networks.'; return; }
+    if (ok.length < 2) { prog.textContent = 'A movie night needs at least two people who uploaded with both boxes ticked: “Save my upload” and “Show my network publicly”.'; return; }
     const cat = await loadCatalog(box);
     if (!cat) { prog.remove(); return; }
     // The group as one person (Sathvik, Dec 24: "the best workaround till we have multiple people's data"). Every
