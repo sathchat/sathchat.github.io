@@ -26,22 +26,22 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/site.css?v=46">
-<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=46">
-<script src="../../assets/field.js?v=46" defer></script>
+<link rel="stylesheet" href="../../assets/site.css?v=48">
+<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=48">
+<script src="../../assets/field.js?v=48" defer></script>
 <script src="../../assets/square.js" defer></script>
 <!-- Change ?v= whenever these files change, so a browser never mixes old and new ones from its cache. -->
-<script src="../../assets/projects/letterboxd/match.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/wiki.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/network.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/backtest.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/top4.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/config.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/posters.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/storage.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/synopsis.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/viz.js?v=46" defer></script>
-<script src="../../assets/projects/letterboxd/profile.js?v=46" defer></script>
+<script src="../../assets/projects/letterboxd/match.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/wiki.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/network.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/top4.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/config.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js?v=48" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -78,7 +78,7 @@
 <div class="results" id="results" aria-live="polite"></div>
 <div class="prose trynote">
 <p>You pick which files get read. Reviews, comments and deleted items are never opened. The first run takes a minute or two if you’ve logged a lot.</p>
-<p>Heads up: two boxes start ticked. “Save my upload” keeps your films, ratings and watchlist under your username to train the recommender, and lets anyone look up your summary and your 12. “Show my network publicly” lets anyone see your films and star ratings on this page. Untick either one if you’d rather not. <a href="#data">What’s saved and how to remove it</a>.</p>
+<p>Heads up: two boxes start ticked. “Save my upload” keeps your films, ratings and watchlist under your username to train the recommender, and lets anyone look up your summary and your 12. “Show my network publicly” lets anyone see your films and star ratings on this page. Movie nights need both boxes, from everyone in the group. Untick either one if you’d rather not. <a href="#data">What’s saved and how to remove it</a>.</p>
 </div>
 <div class="pair forms">
 <div>
@@ -89,7 +89,7 @@
 <form class="lookup" id="joint-form"><label for="joint-users">Or make it a movie night</label><input type="text" id="joint-users" placeholder="usernames, separated by commas" autocomplete="off" spellcheck="false"><button type="submit" class="btn ghost">Build</button></form>
 </div>
 </div>
-<p class="fineprint">Saved on this device: only each title’s Wikidata match and its director, writer, composer, language and genre, so a second visit is instant. Your ratings and file are not saved. <button type="button" class="linkish" id="forget">Forget them</button></p>
+<p class="fineprint">Saved on this device: only each title’s Wikidata match and its director, writer, composer, language and genre, so a second visit is instant, plus your username if you save a public network. Your ratings and file aren’t. <button type="button" class="linkish" id="forget">Forget them</button></p>
 </section>
 
 <section id="networks" hidden>
@@ -336,6 +336,7 @@
 <div>
 <h3>“Show my network publicly”</h3>
 <ul>
+<li>Movie nights need this box and “Save my upload”, from everyone in the group.</li>
 <li>It only works with saving on, and lists your username under “Whose network”.</li>
 <li>Anyone can then see every film of yours that matched Wikidata, and how they link up.</li>
 <li>That includes each film’s year, your stars, your like and your rewatch count.</li>
@@ -394,7 +395,7 @@
 </div>
 </div>
 <div class="prose mt-m">
-<p>No ads, no third-party trackers. The only things kept in your browser are the Wikidata lookups, with a button to forget them.</p>
+<p>No ads, no third-party trackers. Your browser keeps the film lookups, plus your username if you save a public network. One button forgets both.</p>
 </div>
 <div class="mt-m sources">
 <h3>Where the data comes from</h3>
