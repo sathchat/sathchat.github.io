@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Get a photo ready for the About page.
+"""Get a photo ready for the carousel on the main page.
 
-    python3 tools/photos.py photo.jpg short-name [left,top,right,bottom]
+    python3 tools/photos.py photo.jpg short-name [--focus X,Y] [--crop left,top,right,bottom]
 
-Writes assets/about/short-name-800.webp and -1600.webp (long side; a small original gets only the first) and prints the
-<figure> to paste. Only pixels are saved: location, camera and date details in the original are dropped.
-The optional box crops first, in pixels. Needs Pillow.
+Writes two files to assets/about/ and prints the line to paste into .loop in index.html:
+  short-name-tile.webp   a 320px square for the belt. --focus picks which part the square keeps, in percent from
+                         the left and top (default 50,40)
+  short-name-1600.webp   what opens on click, 1600px on the long side (-800 when the original is 800px or less)
+Only pixels are saved: location, camera and date details in the original are dropped. Needs Pillow.
 """
-import io, os, sys
+import argparse, io, os
 from PIL import Image, ImageCms, ImageOps
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'about')
 
-def prepare(path, name, box=None):
+def prepare(path, name, focus=(50, 40), box=None):
     im = ImageOps.exif_transpose(Image.open(path))
     if im.info.get('icc_profile'):   # phones save wide-gamut color; the web wants sRGB
         im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(im.info['icc_profile'])),
@@ -23,20 +25,24 @@ def prepare(path, name, box=None):
     clean = Image.new('RGB', im.size)
     clean.paste(im)
     os.makedirs(OUT, exist_ok=True)
-    sizes = []
-    for side in (800, 1600) if max(clean.size) > 800 else (800,):   # a small original needs one file
-        c = clean.copy()
-        c.thumbnail((side, side), Image.LANCZOS)
-        c.save(os.path.join(OUT, f'{name}-{side}.webp'), quality=80, method=6)
-        sizes.append(c.size)
-    w, h = sizes[-1]
-    b = f'../assets/about/{name}'
-    big = f'{b}-1600.webp' if len(sizes) == 2 else f'{b}-800.webp'
-    srcset = f'srcset="{b}-800.webp {sizes[0][0]}w, {big} {w}w" sizes="(max-width: 760px) 100vw, 520px" ' if len(sizes) == 2 else ''
-    print(f'<figure style="--ar:{w / h:.3f}"><a href="{big}"><img src="{b}-800.webp" {srcset}'
-          f'width="{w}" height="{h}" loading="lazy" alt="ALT"></a></figure>')
+    side = 1600 if max(clean.size) > 800 else 800
+    full = clean.copy()
+    full.thumbnail((side, side), Image.LANCZOS)
+    full.save(os.path.join(OUT, f'{name}-{side}.webp'), quality=80, method=6)
+    short = min(clean.size)
+    left, top = round((clean.width - short) * focus[0] / 100), round((clean.height - short) * focus[1] / 100)
+    tile = clean.crop((left, top, left + short, top + short))
+    tile.thumbnail((320, 320), Image.LANCZOS)
+    tile.save(os.path.join(OUT, f'{name}-tile.webp'), quality=78, method=6)
+    print(f'<a href="assets/about/{name}-{side}.webp"><img src="assets/about/{name}-tile.webp" width="320" height="320" '
+          f'decoding="async" fetchpriority="low" alt="ALT"></a>')
 
 if __name__ == '__main__':
-    if len(sys.argv) not in (3, 4):
-        sys.exit(__doc__)
-    prepare(sys.argv[1], sys.argv[2], tuple(map(int, sys.argv[3].split(','))) if len(sys.argv) == 4 else None)
+    numbers = lambda text: tuple(map(int, text.split(',')))
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('photo')
+    ap.add_argument('name')
+    ap.add_argument('--focus', type=numbers, default=(50, 40))
+    ap.add_argument('--crop', type=numbers)
+    o = ap.parse_args()
+    prepare(o.photo, o.name, o.focus, o.crop)

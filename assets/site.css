@@ -68,7 +68,6 @@ nav.main a[aria-current="page"] { color: var(--ink); box-shadow: inset 0 -2px 0 
 /* ---------- Masthead: every page opens with the same band + live field ---------- */
 .masthead { position: relative; isolation: isolate; overflow: hidden; border-bottom: 1px solid var(--line); }
 .masthead .shell { position: relative; z-index: 1; padding-top: 72px; padding-bottom: 56px; }
-.masthead--home .shell { padding-top: 120px; padding-bottom: 110px; }
 .masthead h1 { max-width: 12em; }
 .field { position: absolute; inset: 0; z-index: 0; }
 .field canvas { width: 100%; height: 100%; }
@@ -185,7 +184,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 600; }
 @media (max-width: 760px) {
   .shell { padding: 0 18px; }
   nav.main { gap: 18px; }
-  .masthead .shell, .masthead--home .shell { padding-top: 56px; padding-bottom: 48px; }
+  .masthead .shell { padding-top: 56px; padding-bottom: 48px; }
   .field { -webkit-mask-image: linear-gradient(180deg, transparent 0 35%, #000 100%); mask-image: linear-gradient(180deg, transparent 0 35%, #000 100%); opacity: .7; }
   .section-head { display: block; }
   .work-list a { grid-template-columns: 1fr; gap: 6px; }
@@ -228,12 +227,7 @@ th { font-size: 13px; color: var(--muted); font-weight: 600; }
 .motion-toggle { border: 1px solid var(--line); border-radius: 99px; background: var(--surface);
   color: var(--ink); padding: 7px 12px; font: 600 12px/1.2 var(--font-body); cursor: pointer; }
 .motion-toggle:hover { border-color: var(--accent); color: var(--accent); }
-.masthead--home .field { opacity: 0.98;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0 24%, rgba(0,0,0,.65) 52%, #000 79%);
-  mask-image: linear-gradient(90deg, transparent 0 24%, rgba(0,0,0,.65) 52%, #000 79%); }
 @media (max-width:760px) {
-  .masthead--home .field { opacity:.52; -webkit-mask-image:linear-gradient(180deg, transparent 0 30%, #000 100%);
-    mask-image:linear-gradient(180deg, transparent 0 30%, #000 100%); }
   .art-hint { margin-top:18px; }
 }
 @media (prefers-reduced-motion:reduce) { .motion-toggle { transition:none; } }

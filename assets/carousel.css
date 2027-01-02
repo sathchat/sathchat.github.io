@@ -1,0 +1,74 @@
+/* Main page: the photo carousel at the top and the timeline tabs. carousel.js runs both.
+   Without JavaScript the photos are a strip you swipe sideways, and the three timelines stack. */
+.carousel { border-bottom: 1px solid var(--line); }
+.carousel .story { text-align: center; padding-top: 48px; padding-bottom: 28px; }
+.carousel .lead { margin-left: auto; margin-right: auto; }
+.loop { display: flex; gap: 10px; overflow-x: auto; padding: 0 28px 28px; }
+.loop a { flex: none; width: 140px; height: 140px; border-radius: var(--radius-m); overflow: hidden; cursor: zoom-in; }
+.loop img { display: block; width: 100%; height: 100%; object-fit: cover; background: var(--wash); transition: transform .3s ease; }
+
+/* ---------- The belt ----------
+   html.belt is set in the page head. carousel.js sets --tile and --in-x / --in-y (the clear space inside the loop).
+   The height leaves the first projects peeking up on the first screen. */
+.belt .carousel { position: relative; overflow: hidden; height: clamp(440px, calc(100svh - 245px), 680px); }
+.belt .loop { position: absolute; inset: 0; display: block; padding: 0; overflow: hidden; touch-action: pan-y; visibility: hidden; }
+.belt .ready .loop { visibility: visible; }
+.belt .loop a { position: absolute; left: 0; top: 0; width: var(--tile); height: var(--tile); will-change: transform; }
+.loop a:hover img, .loop a:focus-visible img { transform: scale(1.06); }
+.loop a:focus-visible { outline-offset: -3px; }
+.belt .carousel .story { position: absolute; inset: var(--in-y, 130px) var(--in-x, 130px); max-width: none; margin: 0; padding: 0; z-index: 1;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; }
+.belt .story > * { pointer-events: auto; }
+.belt .story h1 { font-size: 3.6em; margin: 0 0 .3em; max-width: none; }
+.belt .story .lead { font-size: 1.2em; line-height: 1.5; margin: 0; }
+.belt .story .motion-toggle { margin-top: 1.2em; }
+@media (max-width: 1000px) { .belt .story h1 { font-size: 3em; } }
+@media (max-width: 760px) {
+  .belt .carousel { height: clamp(480px, calc(100svh - 210px), 660px); }
+  .belt .story h1 { font-size: 2.1em; }
+  .belt .story .lead { font-size: 1.05em; }
+}
+@media (prefers-reduced-motion: reduce) { .loop img { transition: none; } }
+
+/* ---------- Photo viewer ---------- */
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--paper); color: var(--ink); }
+.viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.viewer img { width: 100%; height: 100%; object-fit: contain; justify-self: center; padding: 20px 20px 0; min-height: 0; }
+.viewer div { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 14px 18px 18px; }
+.viewer p { margin: 0; flex: 0 1 20em; text-align: center; font-size: 15px; }
+.viewer p:empty { display: none; }
+
+/* ---------- Timelines ---------- */
+.timelines .panel + .panel { margin-top: 44px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px clamp(16px, 3vw, 28px); margin-bottom: 20px; }
+.tabs button { border: 0; background: none; padding: 4px 0; cursor: pointer; color: var(--muted); font-family: var(--font-display);
+  font-variation-settings: 'wdth' var(--display-wdth), 'opsz' 72; font-weight: var(--display-wght); font-size: clamp(19px, 6vw, 40px); line-height: 1.1; }
+.tabs button:hover { color: var(--accent); }
+.tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--accent); }
+/* Panels share one grid cell, so the page does not jump when the tab changes. */
+.panels { display: grid; }
+.panels .panel { grid-area: 1 / 1; margin: 0; min-width: 0; }
+.panels .panel:not(.on) { visibility: hidden; }
+.panels h2 { display: none; }
+/* Timelines: one row per thing over shaded school years. Positions are percentages of Aug 2009 to Dec 2026.
+   The dates in words (span) are for screen readers only. */
+.timeline { --label: 200px; position: relative; padding-top: 34px; }
+.timeline ul { list-style: none; margin: 0; padding: 0; position: relative; }
+.timeline li { display: grid; grid-template-columns: var(--label) minmax(0, 1fr); align-items: center; padding: 9px 0; border-top: 1px solid var(--line); max-width: none; }
+.timeline strong { line-height: 1.35; }
+.timeline li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.track { position: relative; height: 14px; overflow: hidden; }
+.track i { position: absolute; top: 0; bottom: 0; min-width: 8px; border-radius: 4px; background: var(--accent); }
+.track .now { border-radius: 4px 0 0 4px; }
+.bands { position: absolute; inset: 0 0 0 var(--label); }
+.bands i { position: absolute; top: 0; bottom: 0; font-style: normal; }
+.bands i:nth-child(odd) { background: var(--wash); }
+.bands b { display: block; padding: 6px 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.bands i:last-child b { position: absolute; right: 0; padding-left: 0; }
+@media (max-width: 760px) {
+  .timeline { --label: 0px; }
+  .timeline li { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 9px 0 11px; }
+  .timeline strong { padding-left: 8px; }
+  .bands b { padding-left: 4px; font-size: 11px; }
+  .bands i:last-child b { display: none; }
+}
