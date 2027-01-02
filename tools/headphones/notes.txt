@@ -1,0 +1,620 @@
+# One block per review: @model | outlet | url. Each line is a paraphrased opinion: + good, - bad, 0 neutral.
+@major4 | SoundGuys | https://www.soundguys.com/marshall-major-iv-review-87514
++ Comfort is better than expected for on-ear headphones
++ Plush ear cushions help the on-ears feel comfortable
++ Light clamping force avoids the squeeze common on on-ears
+- An owner says the leather headband and earcups wore out quickly
+0 Marshall branding polarizes but guitar fans will like the look
+- Boosted bass and treble leave the midrange sounding recessed
++ The single multi-function button is simple and fun to use
+- Volume direction on the button feels backwards
++ Battery lasts long and wireless charging works
+- No noise cancelling and weak isolation, and the mic picks up background noise
+@major4 | Laptop Mag | https://www.laptopmag.com/reviews/marshall-major-iv
++ Lightweight snug fit with cushioned earcups that stay comfortable long-term
+- Headband can press hard on the skull at the lowest setting
+0 Solid and sturdy build, though less refined than pricier Marshall models
++ Retro amp-inspired styling with a sleek minimalist look
++ Sound is dynamic, articulate and detailed across most genres
++ Bass hits hard with towering impact on rock tracks
++ Knob controls are responsive, firm and easy to learn
+- No app or EQ personalization, a missed opportunity
++ Battery lasts far longer than most, rated around 80 hours
+0 Calls are clear indoors but passive isolation is mediocre with no noise cancelling
+@major4 | Expert Reviews | https://www.expertreviews.co.uk/technology/headphones-audio/marshall-major-iv-review
++ Battery life is class-leading and only needs charging every few weeks
++ Marshall styling looks attractive with textured vinyl
++ Collapsible clips fold them neatly into a coat pocket
+- No carrying pouch, so they have little protection when stored
+- Soft cushions still put pressure on the ears and need adjusting
+0 Comfortable for short bursts but not for long wear
+- Bass is rich but lacks raw power for bass-heavy listeners
+- Mids and treble become fatiguing at high volume
++ One multidirectional knob handles key controls simply
+- No app support, so the EQ cannot be adjusted
+@major5 | SoundGuys | https://www.soundguys.com/marshall-major-v-review-116141/
++ Thick cushy earpads make longer listening sessions comfortable
+- Light clamping force lets them slip off with head movement
++ Metal bracket slides smoothly and the headband padding is soft
+0 Retro build with a middling durability score
++ Vintage amp styling will appeal to rock fans
+- Stock sound is treble-heavy with a boosted low end
++ Gold multi-function control button is intuitive and easy to use
++ Companion app EQ is worth installing to tame the treble
++ Battery lasted about 93 hours in testing, beating expectations
+0 Calls are fine indoors but without noise cancelling noisy places are rough
+@major5 | Tom's Guide | https://www.tomsguide.com/audio/headphones/marshall-major-v
+- Plush pads cannot offset the tight fit, with soreness after two hours
+- Tight clamping force presses around the ears with unwanted pressure
+- No noise cancelling, and weak isolation lets ambient sound in
+0 Build matches the predecessor apart from a grainier faux leather finish
++ Retro minimalist design looks great with its brass knob
++ Clean, detailed sound with strong bass and vibrant mids
++ Knob controls work smoothly with a handy shortcut button
+- App has frequent connection problems and too few features
++ Battery playtime is class-leading with quick and wireless charging
++ Calls keep the voice clear over noisy backgrounds
+@major5 | Louder | https://loudersound.com/reviews/marshall-major-v-review
+0 Clamp is moderate and the snug fit helps isolation
+- Thin headband padding may rest uncomfortably on smooth heads
+0 Build feels rugged yet light, but there is no travel pouch
++ Classic Marshall styling with the iconic brass knob
++ Energetic sound that rocks hard with guitar music
++ Bass is prominent and weighty without being overdone
++ Brass knob and customisable button handle volume and controls
+- App is unresponsive and drops its connection
++ Battery lasts days of casual use with quick charging
+- No noise cancelling, a big drawback for many buyers
+@milton | TechRadar | https://techradar.com/audio/wireless-headphones/marshall-milton-anc-review
++ Among the most comfortable on-ears the reviewer has used, with plush cushions
++ Headband is relaxed, never clamps hard and still stays secure
+0 Build feels hardy but there is no waterproof rating
++ Retro faux leather look with golden detail seems premium for the price
+0 Sound is clean and energetic but the bass is heavy out of the box
++ Soundstage mode adds pleasing spaciousness to the sound
++ Multi-directional playback button is attractive and easy to use
+0 App is user-friendly but prone to loading issues
++ Battery lasts up to 80 hours with noise cancelling off
++ Mics give clear calls with good voice clarity
+@milton | Engadget | https://engadget.com/2187478/marshall-milton-anc-review
++ Very comfortable for an on-ear headphone
++ Ear pads come off and should be replaceable
++ Replaceable battery should extend the headphones' lifespan
++ Look mixes square cups with gold details
+0 Sound is fun and lively but mid-scooped and bass-forward
++ Bass never feels overcooked and EQ can neutralize the tuning
++ Few physical controls, with a button you can assign
++ Companion app is among the best the reviewer has used
++ Battery lasts well even with noise cancelling always on
++ Noise cancelling is strong for an on-ear
+@milton | Notebookcheck | https://www.notebookcheck.net/Marshall-Milton-A-N-C-review-Compact-foldable-and-packed-with-features-usually-reserved-for-over-ear-headphones.1319878.0.html
++ Softer ear cushions conform naturally, improving comfort and seal
++ Headband feels sturdy and tolerates heavy twisting
++ Build uses textured faux leather and looks like the Major series
++ Sound is powerful and rich with clear highs
++ Bass extends impressively deep with full body
+0 Midrange is somewhat recessed but the equalizer can adjust it
++ Joystick and customizable button are handy controls
+- App briefly lowers music volume when EQ is changed
++ Battery life is excellent for an on-ear and the battery is replaceable
+- Noise cancelling is weaker than over-ears and transparency sounds unnatural
+@monitor3 | TechRadar | https://www.techradar.com/audio/wireless-headphones/marshall-monitor-iii-anc-review
++ Comfortable enough to wear for a full day
++ Rugged build survives bumps and folds into a ball
+- Design is a bit awkward, neither chunky nor slim
++ Amp-inspired finish gives a classic rock-studio look
++ Sound is well balanced across music, podcasts and TV
+- Bass could hit harder even with bass boost on
++ Physical knob and buttons are tactile and beat touch controls
++ App offers good EQ customization and a soundstage toggle
++ Battery lasts so long it only needs charging once a week
++ Noise cancelling blocks noise well, though with no adaptive mode
+@monitor3 | SoundGuys | https://www.soundguys.com/marshall-monitor-iii-anc-review-131654/
++ Very comfortable for long sessions, light, with no pressure points
++ Soft ear cushions stayed comfortable through long flights and workdays
++ An owner praises durable metal arms, and the build feels premium
++ Classic amp styling looks premium
+0 Sound is pleasing to most listeners but not a favorite
++ Control knob is user-friendly with hidden buttons for noise cancelling
+0 App offers EQ and updates, but the soundstage effect sounds like reverb
++ Battery lasts roughly double comparable rivals
+- Mics reject noise well but voice clarity is weak for important calls
+0 Noise cancelling is about average
+@monitor3 | Expert Reviews | https://www.expertreviews.co.uk/technology/audio/headphones/marshall-monitor-iii-anc-review
+- Ears feel cramped and warm after about an hour
++ Ear pad foam is supple and seals well
++ Elasticated rubber bridge evens out headband pressure on the head
++ Cups are scratchproof and withstood clawing
+- Design does not feel as premium as the price suggests
++ Sound suits rock and guitar-driven genres well
+- Bass lacks punch and definition on electronic tracks
++ Controls are intuitive with an assignable button
++ App soundstage sliders adjust intensity and room size
++ Battery lasts around 70 hours and noise cancelling is improved
+@xm6 | TechRadar | https://www.techradar.com/audio/wireless-headphones/sony-wh-1000xm6-review
++ Noise cancelling is class-leading with near-silence in busy places
++ Padded earcups stay comfortable through long sessions
+0 Some find the earcups bulky and less sleek than rivals
++ Wider headband adds comfort and the hinges are sturdier than before
+0 Matte finish looks premium but color choices are conservative
++ Sound is balanced and detailed, though bass is a bit softer
++ Touch controls are responsive
++ App offers EQ presets and a 10-band custom EQ
+- Battery life of 30 hours is unremarkable and rivals last far longer
++ Calls are clear, helped by extra mics
+@xm6 | What Hi-Fi? | https://www.whathifi.com/us/headphones/sony-wh-1000xm6
++ Comfort is great and headband pressure is barely noticeable
++ Faux leather pads did not overheat the ears
+- Clamp is firmer than before and some testers felt the earcups twisted on
++ Folding hinges and seamless earcups feel well made
+0 Silver finish has a subtly textured plastic look
++ Sound is detailed, dynamic and open, the best from this line yet
++ Bass is meaty yet well-defined and precise
++ Recessed power button is easy to find
++ Noise cancelling isolates rumble well and feels natural
++ Calls are superb, with noise cut and voice clear
+@xm6 | Android Central | https://www.androidcentral.com/accessories/headphones/sony-wh-1000xm6-review
++ Wider headband reduces the feeling of clamping on the head
+- Thinner headband foam means adjusting more often
++ The hinge is more durable than the previous generation
+- No water rating, so use caution during workouts
+0 Matte design largely carries over from earlier models
++ Drivers deliver clean and consistent sound
+- Flat default tuning means bass and mids need EQ for punch
+- Touch controls cannot be adjusted or reassigned
+- App feels dated and crowded and needs a redesign
++ Noise cancelling and calls are strong, blocking wind and street noise
+@ch730n | TechRadar | https://www.techradar.com/audio/wireless-headphones/sony-wh-ch730n-review
++ Soft ear cushions feel comfortable during everyday wear
+- Build feels plasticky and the headband lacks sturdiness
+0 Design is not premium but the colour options are appealing
++ Bass is punchy and deep without muddying vocals
+- Stock sound is unbalanced until you adjust the EQ
++ App is easy and lets you remap a button
++ Battery lasts about 50 hours with noise cancelling on
++ Four mics make calls clear and articulate
+- Noise cancelling dulls traffic but lets speech through
+@ch730n | What Hi-Fi? | https://www.whathifi.com/headphones/sony-wh-ch730n
++ Comfort is good with forgiving padding, light weight and plush cushions
++ Clamp is well judged and stays secure during brisk walks
++ Oval cups and folding hinges give a more premium feel
++ Hinges feel durable enough for years of movement
+- On-cup buttons feel cheap and plasticky
+- Default sound is muffled and bass-heavy until adjusted
++ Sound is lively, detailed and entertaining with strong dynamics
++ App EQ and upscaling help the sound open up
++ Battery is rated at 50 hours with noise cancelling on, 75 without
+0 Calls are clear but noise cancelling lets office speech through
+@ch730n | SoundGuys | https://www.soundguys.com/sony-wh-ch730n-review-162849/
++ Comfortable for long sessions thanks to light weight
+- Ear pads are fiddly to remove and replace
+- Light clamp sometimes makes a good seal tricky
+- Understated matte plastic build with no water rating
+0 Sound is decent for budget headphones
++ Physical buttons only, with no touch controls to misfire
+- App EQ slider is imprecise
++ Battery care setting limits charging to slow wear
++ Calls sound decent, helped by extra mics
+- Noise cancelling is weak in the midrange and trails premium models
+@m5 | What Hi-Fi? | https://www.whathifi.com/headphones/sennheiser-momentum-5-wireless
++ Comfort holds up with mild heat after an hour
++ Clamp is well judged and stays secure during brisk walks
+- Earcups feel cheap and plasticky, though the headband looks premium
++ Stylish design and the fabric headband adds a premium touch
++ Sound is rich, smooth and refined with a standout midrange
+- Bass is rich and may feel less tight to some
++ Touch controls and app are intuitive, responsive and customisable
++ Battery life is a highlight at about 57 hours with noise cancelling on
++ Calls are clear and natural with wind and traffic reduced
+- Noise cancelling is good but not class-leading
+@m5 | SoundGuys | https://www.soundguys.com/sennheiser-momentum-5-wireless-review-157679/
++ Cups fit most ears without pressing much
+0 Pads pull off easily but the plastic snaps make reattaching fiddly
++ Headband adjusts smoothly with no imprecise notches
++ User-replaceable battery and improved build suggest longevity
+- Sound is decent overall but bass-heavy with weak treble
+0 Bass leans heavy, so you may need to adjust the EQ
++ Touch controls are straightforward and the app lets you tweak them
++ App has a simple interface with EQ and a hearing test
++ Battery is rated for 50-plus hours and charge limiting helps long-term life
+0 Calls handle wind well but struggle with office noise
++ Noise cancelling is much improved, a bit behind top models
+@m5 | Engadget | https://engadget.com/2183271/sennheiser-momentum-5-wireless-review
++ Look feels more premium with silver details and one-piece earcups
++ Replaceable battery is meant to extend the lifespan
++ Touch controls and pinch gestures handle playback
++ App has a new EQ and presets for easy customization
++ Sound is excellent with better instrument separation
++ Bass is fuller without sacrificing detail
++ Noise cancelling is noticeably better than the previous model
+0 Calls improved but do not beat the best for voice clarity
+- Battery runs slightly shorter than the previous model
+@qcu2 | TechRadar | https://www.techradar.com/audio/headphones/bose-quietcomfort-ultra-headphones-2nd-gen-review
++ Light and comfortable with cool faux leather pads and well-judged clamp
+- Earcups feel thin and hard, so perceived value suffers
+- Pale finish looked insipid, though other colours are nicer
++ Sound is energetic and entertaining, though not the most detailed
++ Bass hits hard and digs deep while staying controlled
++ Physical buttons and touch slider are handy controls
+- App is stable but plain
++ Battery lasts around 30 hours with noise cancelling on
++ Mics respond sharply for calls
++ Noise cancelling is class-leading, almost banishing external sound
+@qcu2 | What Hi-Fi? | https://www.whathifi.com/headphones/bose-quietcomfort-ultra-headphones-2nd-gen
++ Comfortable for long wear with light weight and a secure grip
++ Faux leather earpads and headband seal well and isolate
+0 Look is sleek and minimal, though less luxurious than rivals
++ Build seems durable, and an original unit still looked new after two years
+- Sound improved but clearly trails the best rival
++ Bass stays punchy and rich, now more precise
++ Touch controls respond well with shortcuts in the app
++ Battery is rated 30 hours and holds up in testing
+- Wired listening uses battery, so they need charge to play
++ Noise cancelling ranks among the best
+@qcu2 | SoundGuys | https://www.soundguys.com/bose-quietcomfort-ultra-headphones-review-boring-refresh-or-notable-upgrade-144545/
++ Comfort is rated highly and the light build helps long sessions
+- Heat buildup and ears touching the padding are the main comfort issues
+- Plastic build is a weak point for some, though it seems durable enough
+0 Look is now a little shinier than before
+0 Sound is decent with a bass emphasis that can sound dark
+- Controls are limited and less intuitive at first
+- App EQ is too simplistic for detailed tuning
++ Battery lasted 27 hours, beating the 24-hour claim
+0 Calls sound good to most, though wind and noise get through
++ Noise cancelling is strong, about the same as the previous generation
+@n1 | TechRadar | https://www.techradar.com/audio/wireless-headphones/nothing-headphone-1-review
++ Comfortable and well-padded despite the heavy weight
+- Firm clamp may bother some wearers
+- Pads show skin oil, though it wipes off
++ Build quality feels premium with no unwanted give
+0 Design is divisive, charming but not for everyone
+- Sound feels compressed and lacks openness for the price
++ Bass enhancer adds punchy controlled low end
++ Roller control is smooth for volume
++ App offers extensive customization including EQ
+0 Strong noise cancelling but calls sound boomy
+@n1 | What Hi-Fi? | https://www.whathifi.com/headphones/wireless-headphones/nothing-headphone-1
++ Cassette-like design stands out from rivals, though it will divide opinion
+- Bottom-heavy weight can feel like slipping while walking
+- Clamp is okay but some testers overheated in the soft earcups
+0 Build feels high value but comfort is mixed
+0 Controls take time to learn, though the volume roller feels tactile
+- Sound is clear and detailed but lacks drama and drive
++ Bass is punchy and hearty, balancing power with tautness
+- Noise cancelling is weaker than top rivals
+0 Calls sound muffled, though background noise is suppressed
++ Battery life is excellent at around 80 hours with noise cancelling off
+@n1 | SoundGuys | https://www.soundguys.com/nothing-headphone-1-review-somthing-different-140323/
++ Comfortable for hours and the headband distributes weight well
++ Memory foam cushions seal well and soften to fit over time
++ Clamping force holds securely without feeling tight
+- Corners can knock together, so cosmetic wear is a concern
++ Build feels sturdy and premium
++ Unusual retro design draws lots of attention
++ Physical volume dial and paddle beat touch controls
+- Default sound is dark and needs EQ work
++ App features and 8-band EQ are a standout
++ Battery life beats most rivals with noise cancelling on
+@na | TechRadar | https://www.techradar.com/uk/audio/wireless-headphones/nothing-headphone-a-review
+- Heavy at 310 g, so more noticeable than lighter rivals
+- Synthetic pads are not breathable and leave the head warm
+- Clamping force is firm enough to feel tight
+- Plastic build, and the carry pouch feels flimsy
+0 Design is softer than the original but some colors look odd
++ Sound is wide and energetic, a big step up from the original
+0 Bass boost is strong and suits electronic music but overwhelms acoustic tracks
++ Volume roller and rocker controls are among the best on any headphones
++ App is well organized and easy to change
++ Battery life is exceptionally long for the price
+@na | SoundGuys | https://www.soundguys.com/nothing-headphone-a-review-154232/
++ Comfortable for long sessions with deep cups, though ears may touch mesh
+- Headband is hard to slide smoothly, so clamping too tight happens easily
++ Mostly plastic build is light and less likely to break when dropped
++ Look is distinctive, a fresh change from typical design
+- Sound is decent but the stock tuning is odd
++ Physical controls are straightforward and easier than gestures
+0 App EQ is handy with presets but hard to use
++ Battery rating of 135 hours is exceptional
+0 Calls are mostly okay with mixed real-world results
+- Noise cancelling is decent but weaker than top models
+@na | Expert Reviews | https://www.expertreviews.co.uk/technology/headphones-audio/nothing-headphone-a-review
+- Least comfortable of the rivals the reviewer compared
+- Clamp is secure but pressure on the skull became too much over time
++ Build is sturdy, neatly made and stylish
++ Sound is enjoyable and the bass boost adds punch
++ Tactile controls are intuitive, with the roller and paddle standing out
++ App is excellent, though the advanced equalizer is fiddly
++ Battery endurance is exceptional, with charge left after weeks
+0 Mics for calls are more basic than the predecessor
++ Noise cancelling is effective on flights
+@cmf | TechRadar | https://www.techradar.com/audio/wireless-headphones/cmf-by-nothing-headphone-pro-review
++ Headband is comfortable on the crown and ear cups are generously padded
++ Clamp is firm enough to hold without causing pain
++ Build feels rock solid for the price
++ Unusual glossy design stands out from typical budget headphones
++ Sound is punchy and expressive with good detail for the money
+- Bass-heavy out of the box and the energy slider feels gimmicky
++ Roller dial control is a joy for volume and playback
++ App feels slick and premium with a strong hearing test
++ Battery life is excellent and close to its rated figure
+0 Noise cancelling is adequate, and calls are clear
+@cmf | SoundGuys | https://www.soundguys.com/cmf-headphone-pro-review-a-solid-b-side-146595/
+- Headband lacks padding, with discomfort after a couple of hours
++ Swappable colorful ear cushions are playful, though the look is toy-like
+- Plastic build feels cheap and hollow with flex and creak
+- Controls are small and clustered, with buttons hard to find
+- App only has a basic three-band EQ
+- Bass slider is a gimmick that only adds boominess
+- Sound lacks clarity in the highs
+0 Calls are okay in quiet settings
++ Battery life is long, lasting over 40 hours with noise cancelling on
++ Noise cancelling performs well for budget headphones
+@cmf | GSMArena | https://www.gsmarena.com/cmf_headphone_pro_review-news-70548.php
++ Cushioned contact points, worn for hours without issues
+0 Spare ear cushions cost €25 and come in two colors
+0 Headband is not very stiff, with room for larger heads
+- Glossy earcups smudge easily
++ Clean stylish design with interesting colors looks pricier than it is
++ Sound has a wide stage, solid separation and clear vocals
+- Bass bleeds into mids at high volume
++ Physical controls feel intuitive and the app customizes them well
++ Battery life is the standout, with strong endurance in testing
++ Strong noise cancelling and passive isolation
+@ace | TechRadar | https://www.techradar.com/audio/headphones/sonos-ace-review
++ Plush headband and earpads feel substantial and comfortable
+- Clamp presses earpads into glasses, causing soreness within an hour
++ Premium slick look with hard shells and stainless steel accents
++ Movie sound feels clear, natural and cinematic
+- Music sound is compressed and less expansive than rivals
+0 Bass is powerful but can feel aggressive with music
++ Earcup controls are easy to find by touch
+- App offers only basic EQ and toggles
++ Noise cancelling is highly effective, though not adjustable
+0 Battery is rated 30 hours, far less when used with a soundbar
+@ace | SoundGuys | https://www.soundguys.com/sonos-ace-review-116239/
++ Plush memory foam pads make comfort good for average-sized ears
+- Fit is tight for large ears because the cups are shallow
+0 Clamp is firm enough to stay put without pressing on glasses
++ Premium light build, with plastic cups lighter than AirPods Max
+- Carrying case feels flimsy and the cable is short
++ Stylish look with stainless steel accents
+- Bass is overemphasized and can fatigue during long listening
+- Treble can sound shrill and the app EQ has only bass and treble sliders
++ Tactile slider control is responsive, and the battery lasted 32 hours
+0 Calls are clear indoors but wind and traffic cause dropouts
+@ace | T3 | https://www.t3.com/us/reviews/sonos-ace-review
++ The most comfortable over-ears the reviewer has worn
++ Memory foam headband becomes more comfortable with use
++ Hidden hinges give a sleek understated look
+- Carry case zip catches and the case squashes
+- Earcup finish resists fingerprints but still shows some marks
++ Sound was accomplished, and app EQ fixed the lack of treble
+0 Bass has a good thrum but the soundstage is not the widest
++ Physical volume and noise cancelling buttons are easy to use
+- App feels separate and is slow to load
++ Noise cancelling performed well at the gym, outdoors and on a flight
+@px7s3 | What Hi-Fi? | https://www.whathifi.com/headphones/bowers-and-wilkins-px7-s3
++ Light feel, well-judged clamp and soft-yet-firm cushions make a pleasant fit
+- Some heat on the ears during testing
++ Beautifully made build with replaceable cushions, headband and drivers
++ Stylish look, among the nicest at this price
++ Sound is detailed and textured, ahead of predecessors
++ Bass is powerful, controlled and agile
++ Physical button controls keep things traditional
++ App is professional with EQ and streaming access
++ Battery gives 30 hours, with 7 hours from a 15-minute charge
+- Noise cancelling is decent, not class-leading, and calls are only competent
+@px7s3 | TechRadar | https://www.techradar.com/uk/audio/headphones/bowers-wilkins-px7-s3-review
++ New headband and arm design make them easy to get comfortable in
+0 Faux leather over foam pads are well padded but hold body heat
++ Build and finish feel impeccable and premium
++ Slimmer earcups look more discreet than before
++ Sound is balanced, detailed and engaging, rated class-leading
++ Bass is controlled and rhythmic without overpowering the mix
+- Physical controls are limited, with no track skip button
++ App adds a five-band EQ
++ Battery life is solid at about 30 hours with noise cancelling on
++ Noise cancelling is strong, close to the best
+@px7s3 | Expert Reviews | https://www.expertreviews.co.uk/technology/headphones-audio/bowers-wilkins-px7-s3-review
++ Memory foam pads and a firm fit are far more comfortable than the originals
+- Control buttons are small and awkward at first
++ Solid premium build the reviewer finds reassuring
+0 Look has barely changed from predecessors
++ Sound is among the best the reviewer has tested on wireless over-ears
++ Bass is deep and controlled without boominess
+- Sound lacks some air and definition in the highs
++ App adds a five-band EQ and wear sensor options
+0 Battery claim of 30 hours is acceptable
+- Noise cancelling is improved but still not on par with the very best
+@space2 | What Hi-Fi? | https://www.whathifi.com/headphones/soundcore-space-2
++ Light weight is rarely burdensome over long listening sessions
+0 Earcup and headband padding is soft, though some may want firmer
++ Headband adjusts easily and earcups rotate and fold
++ Solid build and sensible styling that does not feel cheap
+0 Plain safe look with no boundary-pushing design
+- Sound is bland with flat dynamics
+- Bass lacks contrast and tracks sound compressed
+- Hidden buttons take some getting used to
++ App is feature-rich with EQ and a hearing test
++ Battery life is excellent, barely dented over a two-day trip
+@space2 | SoundGuys | https://www.soundguys.com/anker-soundcore-space-2-review-all-day-comfort-all-week-battery-156308/
++ Plush memory foam and roomy cups make full workdays comfortable
+- Firm clamp builds heat and the ears got sweaty after an hour
++ Plastic over metal build feels solid
++ Looks and feels more premium than its price suggests
+- Boxy sound out of the box with less bass than usual
++ Physical button controls are simple and easy to use
++ App EQ presets and hearing test help fix the sound
++ Battery lasts well past a full work week on one charge
+0 Calls sound clear indoors but wind muffles the voice
++ Noise cancelling is strong for the price, especially on low rumble
+@space2 | TechRadar | https://www.techradar.com/audio/wireless-headphones/anker-soundcore-space-2-review
++ Light and supremely comfortable with plenty of soft padding
++ Fit stayed secure while walking or turning quickly
+- No water rating, so be careful in rain
++ Curvy design and funky blue color look different from similar headphones
+0 Sound has sparkly treble but the mids feel missing
+- Bass is muddy, unbalanced and lacking definition
++ Customizable button controls are useful extras
++ App hearing test and preference poll are genuinely useful
+0 Battery of 50 hours is solid, though some rivals last longer
++ Noise cancelling is excellent for the price
+@tourone | TechRadar | https://www.techradar.com/audio/headphones/jbl-tour-one-m3-review
++ Comfort is high, helped by judicious padding and low weight
++ Soft pliant ear cushions are easy to wear for long periods
++ Headband adjusts positively and clamping force feels well judged
+- Solid build but the plastic frame feels inexpensive for the price
+0 Mocha finish looks insipid, though black or blue might look classier
++ Sound is punchy and detailed with weighty bass
+- Treble gets harsh and sound turns shouty at high volume
+- Touch controls can trigger accidentally
++ App is comprehensive and stable with EQ and a hearing test
++ Battery lasts 40 hours with noise cancelling on, up to 70 without
+@tourone | SoundGuys | https://www.soundguys.com/jbl-tour-one-m3-review-the-next-generation-of-anc-135374/
++ Comfortable, on par with other top headphones, and light
+0 Faux leather pads are comfortable but the headband may not fit smaller heads
+0 Plain plastic build with an unsurprising look and a strong durability score
+- Default sound is odd, though EQ can improve it
++ Physical buttons respond better than touch controls
++ App offers many advanced features
++ Battery lasted over 55 hours with noise cancelling on, near the top
++ Mics handle wind and echo well on calls
++ Noise cancelling is among the best tested
+@tourone | Expert Reviews | https://www.expertreviews.co.uk/technology/headphones-audio/jbl-tour-one-m3-review
++ Comfortable to start and stays comfortable for hours
+0 Cushions stay comfortable but are slow to shed body heat
++ Clamp is judged well, giving an easy secure fit
+- Hard cheap-feeling plastics seem less premium than the price
++ Build quality and finish are solid and feel ready for long-term use
+- Mocha finish looks less sophisticated than black or blue
++ Sound is bold and punchy with well-controlled bass
++ Noise cancelling is very effective
++ Battery lasts 40 hours with noise cancelling on
+@m50 | SoundGuys | https://soundguys.com/audio-technica-ath-m50xbt2-review-60821
+- Tight clamp can be uncomfortable, especially with glasses
+0 Build is proven, but the carrying pouch feels flimsy
+- Headband branding looks somewhat dated
++ Neutral accurate sound suits studio and casual listening
+- Bass kick drums lack punch
+0 Button controls are simple but the assistant button sits near volume
++ App is worthwhile for EQ and codec switching
++ Battery life is exceptional and quick charging is handy
++ Mic handles calls well and rejects background noise
+- No noise cancelling and isolation is only okay
+@m50 | Laptop Mag | https://laptopmag.com/reviews/audio-technica-ath-m50xbt2
+- Tight clamp pushes the drivers against your ears after about an hour
+- Ear pads feel soft at first but get hot over time
+- Headband gives little support and the heavy frame can slip
++ Well built, and the earcups fold for easy storage
++ Classic minimalist studio look with nostalgic styling
++ Sound is precise and balanced with strong stereo imaging
++ Bass hits hard and the audio cable adds more punch
++ Tactile button controls work well
+0 App has useful perks but pairing can fail on some phones
+- Calls are poor and there is no noise cancelling
+@m50 | MusicRadar | https://musicradar.com/reviews/audio-technica-ath-m50xbt2-review
++ Over-ear fit is comfortable, even with the heavier wireless parts
++ Sound balance is very good for this type of headphone
+- Bass is solid but can sometimes feel like too much
++ Dedicated voice button is more predictable than the old tap control
++ App adds useful EQ, latency and codec settings
++ Battery life improved noticeably over the first version
++ Dual mics for calls were improved over the previous model
++ Passive isolation is good, suiting recording and DJing
+@w830nb | SoundGuys | https://www.soundguys.com/edifier-w830nb-review-131499/
++ Plush earcups and padded headband keep long sessions comfortable
++ Clamping force feels firm without going overboard
+- Plastic build creaks and rattles, feeling budget in hand
+- Scuffs appeared quickly after a week in a backpack
++ Looks more premium than its price from a distance
+0 Decent default sound, treble-leaning and tunable through EQ
+- Bass lacks the sub-bass the reviewer prefers
+0 Physical controls are not customizable
++ Battery is rated 94 hours with noise cancelling off, 54 with it on
+0 Calls are usable in quiet settings, and noise cancelling handles bus rumble well
+@w830nb | Cult of Mac | https://www.cultofmac.com/reviews/edifier-w830nb-headphones-review
++ Design is sleek and simple, easy on the eyes
++ Soft earpads allow hours of comfortable listening
+0 Build is not premium but not overtly cheap
++ Sound is better than the price suggests, with good vocals
++ Bass is strong out of the box and can be boosted with EQ
+0 Treble is slightly elevated but smooth
++ App offers EQ presets, custom settings and noise cancelling options
++ Battery life stands out with a very long playtime
+0 Noise cancelling is solid for the price, but stronger exists elsewhere
+@w830nb | The Gadgeteer | https://the-gadgeteer.com/2024/07/23/edifier-w830nb-headphones-review
++ Very comfortable with no fatigue during long listening sessions
++ Soft earpads are comfortable for long wear
++ Plastic build, but lightweight and well made
++ Sound is rich and clear across all frequencies
+- Bass is good but could go a bit lower
++ App bass preset was the reviewer's favorite setting
++ Battery life is fantastic
+- Noise cancelling is not the best in this price range
+- Should come with a carrying case
+@bathys | What Hi-Fi? | https://www.whathifi.com/reviews/focal-bathys
++ Comfortable enough for longer listening sessions
++ Thick soft leather ear pads and a cushioned headband feel substantial
++ Solid build and beautiful design, rare in wireless headphones
++ Looks premium with perforated aluminium details and a sleek finish
++ Sound is big, clear and weighty with a spacious soundstage
++ Bass is bold and punchy, driving rhythms forward
+- Control buttons feel plasticky and cheap
+0 App is fairly bare-bones but handles EQ
++ Battery lasted about 25 hours, close to the claimed 30
+0 Noise cancelling reduces outside noise but not to silence
+@bathys | SoundGuys | https://soundguys.com/focal-bathys-review-90686
++ Wide deep ear pads and soft headband padding reduce pinching
+- Heavy weight may strain the neck
++ Resin, magnesium and aluminum build feels solid
+- Illuminated logos are an eye-catching look some will not want in public
++ Sound scored high for timbre with good spatial depth
+- Bass is subdued
+0 Many unlabeled button controls take learning, but they are reliable
++ Battery lasted past its rated life with noise cancelling on
+0 Calls sound fine in an office but weaker in the street
+- Noise cancelling is middling, behind top rivals
+@bathys | Tom's Guide | https://www.tomsguide.com/reviews/focal-bathys
++ Comfortable for roughly three hours of daily wear
+- Leather earcups overheat during long sessions, causing sweaty ears
+- Clamp is noticeably tight, though adjusting the headband helps
+0 Elegant craftsmanship and design, though fairly heavy
++ Sound is spacious, detailed and well controlled
++ Bass gets punchier with noise cancelling on
++ Physical button controls feel responsive and tactile
+- App is buggy
++ Battery life meets its ratings
+0 Noise cancelling is decent for a first attempt, but transparency is hit or miss
+@apm2 | What Hi-Fi? | https://www.whathifi.com/headphones/apple-airpods-max-2
++ Build and finish feel as premium as the original
+0 Design is unchanged with the same recognisable look
++ Memory foam cushions are roomy and breathable for long sessions
+- Heavy metal earcups can press on ears over time
++ Clamp is well judged, fitting snugly without slipping
++ Crown control for playback and volume is a pleasure to use
++ Smooth balanced sound with slightly more punch than the original
++ Sudden deep bass hits are very satisfying
+- Battery life at 20 hours lags behind rivals
++ Noise cancelling is improved and sounds natural
+@apm2 | SoundGuys | https://www.soundguys.com/apple-airpods-max-2-review-155613/
+- Heavy at 386 grams, so long sessions can be uncomfortable
++ Magnetic ear cushions swap out easily
+- Clamping force is strong and may tire you out
++ Aluminum cups and metal frame feel solid
+0 Design matches the original exactly
+0 Sound is decent, much like the original
+0 Physical controls are unchanged
+- Many features only work on Apple devices
+- Battery lasts about 21 hours, short for this class
++ Noise cancelling is strong and voice isolation helps calls
+@apm2 | Expert Reviews | https://www.expertreviews.co.uk/technology/headphones-audio/apple-airpods-max-2-review
+- Too heavy for long sessions, though comfort is decent
+- Fit is too loose and the headphones slide down
+- Mesh canopy goes baggy over time, leaving the steel headband pressing on the head
++ Anodised earcups and metal parts feel premium and look striking
++ Sound is brilliant with wide separation
+0 Bass is powerful but laid-back and smooth
++ Crown and button controls make volume a joy
+- Battery of about 20 hours is below rivals and drains outside the case
+0 Mic is good but there is no background noise rejection on calls
++ Noise cancelling is excellent
