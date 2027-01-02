@@ -3,8 +3,9 @@
 Static site for GitHub Pages. No build step and no dependencies. Fonts are loaded via Google Fonts with system fallbacks; no font binaries are bundled.
 
 ## Structure
-- `index.html`, `projects/`, `about/`: site pages (site theme)
-- `about/`: photo autobiography. To add a photo, run `python3 tools/photos.py photo.jpg short-name` (resizes, drops location and camera data), paste the `<figure>` it prints into a `.photos` row and write its alt text. A caption is optional and uses Sathvik's own words. A photo outside any `<section>` just rides the belt. The page is written as a normal scrolling page; `assets/about.js` moves the photos onto a belt around the text and shows one `<section>` at a time on a single screen, so a new section becomes a new chapter by itself. Set `object-position` on the `<img>` so the square tile keeps the face.
+- `index.html`, `projects/`: site pages (site theme). The main page opens with the photo carousel, then projects, then the timeline tabs; `assets/carousel.js` and `carousel.css` run the carousel, its viewer and the tabs. Without JavaScript the photos are a strip that swipes sideways and the timelines stack.
+- Carousel photos live in `assets/about/`. To add one, run `python3 tools/photos.py photo.jpg short-name` (resizes, cuts the square tile, drops location and camera data; `--square` zooms the tile in on a pattern), paste the line it prints into `.loop` in `index.html` and write its alt text. About 20 photos ride at once and the rest take turns, so the order in the file decides who opens the page. A caption is optional (`data-caption` on the link) and uses Sathvik's own words, only after he has given that photo's story.
+- `about/`: forwards to the main page, which the About page became part of
 - `projects/nba/`: NBA Market Lab (nba theme)
 - `projects/letterboxd/`: Letterboxd Recs (letterboxd theme, `dots` art); `IDEAS_FROM_SAM.md` there tracks credited ideas. `assets/projects/letterboxd/match.js` matches export titles to Wikidata (also runs in Node 18+); `profile.js` is the in-browser upload and taste profile; `network.js` the film network; `top4.js` picks four favourites five ways from your history and network clusters; `backtest.js` replays your diary at 3-month checkpoints to score the recommender against critics and Wikipedia-coverage baselines (also runs in Node); `posters.js` shows TMDB posters (display only: fetched in the browser, never stored or used for training; off until `config.js` has `tmdbKey`); `catalog.json` is the “New to you” catalog, rebuilt with `node tools/build-catalog.cjs` (Wikidata only); `viz.js` draws each person's network with `assets/vendor/graphkit.min.js` (sigma.js + graphology, MIT, bundled with esbuild; licences in `assets/vendor/LICENSES.txt`); `storage.js` + `config.js` save/lookup/delete and public networks (live with Supabase; schema and privacy rules in `backend/letterboxd-supabase.sql`)
 - `projects/music/`: redirects to Music Software, which has [its own repo](https://github.com/sathchat/music-software) and is served at `/music-software/`. It loads `assets/theme.js` (`music` theme), `field.js` (`measures` art), `site.css` and `fonts.css` from here, so check it when changing those
@@ -58,7 +59,7 @@ Extract into a separate folder first. The archive is a full static site; review 
 
 ## Search engines
 - Every public page has a unique `<title>`, a meta description, a canonical link, Open Graph and Twitter card tags, and the favicons.
-- `index.html` and `about/` carry JSON-LD (`WebSite`, `Person`, `ProfilePage`) so Google knows the site is about Sathvik Chatta. Add new profile links to `sameAs` in both files.
+- `index.html` carries JSON-LD (`WebSite`, `Person`) so Google knows the site is about Sathvik Chatta. Add new profile links to `sameAs` there.
 - `sitemap.xml` lists every public page; update `lastmod` when a page changes meaningfully. `robots.txt` points to it.
 - `nba_game_input.html` and `projects/_template/` are `noindex` (an old duplicate and a template).
 - Social preview image: `assets/og-card.png` (1200×630). Icons: `assets/favicon.svg`, `favicon-48.png`, `apple-touch-icon.png`.

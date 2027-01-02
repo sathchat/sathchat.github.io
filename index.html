@@ -41,6 +41,7 @@
    "@id": "https://sathchat.github.io/#person",
    "name": "Sathvik Chatta",
    "url": "https://sathchat.github.io/",
+   "image": "https://sathchat.github.io/assets/about/blossoms-1600.webp",
    "description": "Graduate student in analytics who builds data science projects on forecasting, recommendation and data systems.",
    "sameAs": [
     "https://github.com/sathchat"
@@ -52,24 +53,175 @@
 <link rel="stylesheet" href="assets/fonts.css">
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="assets/theme.js"></script>
+<script>document.documentElement.classList.add('belt')</script>
 <link rel="stylesheet" href="assets/site.css">
-<script src="assets/field.js" defer></script>
+<link rel="stylesheet" href="assets/carousel.css">
 <script src="assets/square.js" defer></script>
+<script src="assets/carousel.js" defer onerror="document.documentElement.classList.remove('belt')"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="site"><div class="shell">
 <a class="brand" href="./">SC<span>.</span></a>
-<nav class="main" aria-label="Main"><a href="./" aria-current="page">Home</a><a href="projects/">Projects</a><a href="about/">About</a></nav>
+<nav class="main" aria-label="Main"><a href="./" aria-current="page">Home</a><a href="projects/">Projects</a></nav>
 </div></header>
 <main id="main">
-<div class="masthead masthead--home" data-playground>
-<div class="field" data-art="flow" aria-hidden="true"><canvas></canvas></div>
-<div class="shell">
-<h1>Curious about how things work.</h1>
-<p class="lead">I’m Sathvik Chatta. I pick apart problems, build things that are fun or useful, and put the projects I want to share right here.</p>
-<div class="actions"><a class="btn" href="projects/">See my projects</a><a class="btn ghost" href="about/">About me</a></div>
-<div class="art-hint"><span>✳ &nbsp; Move your mouse to stir the field · Click to send a wave</span><button type="button" class="motion-toggle" data-field-toggle aria-pressed="false">Pause motion</button></div>
+<div class="carousel" id="photos">
+<div class="story shell">
+<h1>Hi, I’m Sathvik Chatta.</h1>
+<p class="lead">I’m a graduate student studying analytics. Most of my work is in data systems, predictive modeling, and business problem solving.</p>
+</div>
+<div class="loop">
+<a href="assets/about/blossoms-1600.webp"><img src="assets/about/blossoms-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a light blue graduation gown under a pink cherry tree in bloom"></a>
+<a href="assets/about/dragon-1600.webp"><img src="assets/about/dragon-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Dragon statue breathing fire on top of a building under a cloudy sky"></a>
+<a href="assets/about/rocking-chair-800.webp"><img src="assets/about/rocking-chair-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik as a small boy in a red plaid shirt, sitting in a wooden rocking chair"></a>
+<a href="assets/about/temple-tower-1600.webp"><img src="assets/about/temple-tower-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Brightly painted temple tower covered in statues against a blue sky"></a>
+<a href="assets/about/wig-1600.webp"><img src="assets/about/wig-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik taking a selfie at a bar in a powdered white wig"></a>
+<a href="assets/about/mango-1600.webp"><img src="assets/about/mango-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik holding a whole peeled mango in his mouth"></a>
+<a href="assets/about/library-1600.webp"><img src="assets/about/library-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a light blue graduation gown, smiling down at a thick open book between library shelves"></a>
+<a href="assets/about/slot-canyon-1600.webp"><img src="assets/about/slot-canyon-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Wavy pink and purple walls inside a slot canyon"></a>
+<a href="assets/about/sparklers-1600.webp"><img src="assets/about/sparklers-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a bright pink and purple kurta, holding a lit sparkler in each hand at night"></a>
+<a href="assets/about/sponge-mural-1600.webp"><img src="assets/about/sponge-mural-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A yellow cartoon sponge in flower-shaped goggles, painted on a rock"></a>
+<a href="assets/about/maple-1600.webp"><img src="assets/about/maple-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Twisting dark maple branches against orange and gold leaves"></a>
+<a href="assets/about/pier-sunset-1600.webp"><img src="assets/about/pier-sunset-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="An orange and blue sunset over the ocean, with a pier on the horizon"></a>
+<a href="assets/about/swing-800.webp"><img src="assets/about/swing-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik mid-swing at the plate in a navy number 40 jersey"></a>
+<a href="assets/about/dog-1600.webp"><img src="assets/about/dog-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik holding a small, fluffy, cream-colored dog"></a>
+<a href="assets/about/stained-glass-1600.webp"><img src="assets/about/stained-glass-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik from behind, looking up at tall stained glass windows and a gilded altar"></a>
+<a href="assets/about/snow-globe-1600.webp"><img src="assets/about/snow-globe-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik as a small boy, smiling in a 2008 snow globe portrait"></a>
+<a href="assets/about/stadium-sunset-1600.webp"><img src="assets/about/stadium-sunset-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Empty blue seats at Kenan Stadium under an orange sunset"></a>
+<a href="assets/about/cows-1600.webp"><img src="assets/about/cows-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Cows crowding a fence behind a red bucket and a Danger, Bull in Field sign"></a>
+<a href="assets/about/snowy-road-1600.webp"><img src="assets/about/snowy-road-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik smiling on an empty road between snowbanks"></a>
+<a href="assets/about/glass-flowers-1600.webp"><img src="assets/about/glass-flowers-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A ceiling covered in colorful glass flowers"></a>
+<a href="assets/about/sloth-1600.webp"><img src="assets/about/sloth-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A shaggy, green-tinged sloth hugging a branch"></a>
+<a href="assets/about/knit-stall-1600.webp"><img src="assets/about/knit-stall-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Market stall full of colorful knitwear and hats, with Sathvik reflected in a mirror"></a>
+<a href="assets/about/night-grin-800.webp"><img src="assets/about/night-grin-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik grinning up at the camera at night in a patchwork sweater"></a>
+<a href="assets/about/shoulder-kitten-1600.webp"><img src="assets/about/shoulder-kitten-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik laughing with a cream kitten perched on his shoulder"></a>
+<a href="assets/about/reading-1600.webp"><img src="assets/about/reading-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik as a kid in red glasses and an Angry Birds shirt, smiling down at a book"></a>
+<a href="assets/about/red-eyes-1600.webp"><img src="assets/about/red-eyes-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A scaly creature puppet with red eyes and long claws"></a>
+<a href="assets/about/mirrors-1600.webp"><img src="assets/about/mirrors-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik taking a photo in a field of tall mirrors"></a>
+<a href="assets/about/not-for-sale-1600.webp"><img src="assets/about/not-for-sale-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik nose to nose with a furry, fanged monster costume tagged Not for Sale"></a>
+<a href="assets/about/gallery-1600.webp"><img src="assets/about/gallery-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a crochet shirt in front of a big blue and purple painting"></a>
+<a href="assets/about/shadows-1600.webp"><img src="assets/about/shadows-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Four shadows striking poses on a parking garage wall"></a>
+<a href="assets/about/patched-bricks-1600.webp"><img src="assets/about/patched-bricks-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="An old brick wall patched in red and streaked with white and yellow"></a>
+<a href="assets/about/butterfly-face-1600.webp"><img src="assets/about/butterfly-face-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A face with glasses and butterfly earrings, drawn in purple pen by Sathvik"></a>
+<a href="assets/about/petals-1600.webp"><img src="assets/about/petals-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Pink petals piled along the curved edge of a brick path"></a>
+<a href="assets/about/paris-1600.webp"><img src="assets/about/paris-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="The shadow of the Eiffel Tower stretching across Paris rooftops"></a>
+<a href="assets/about/danger-falls-1600.webp"><img src="assets/about/danger-falls-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A red danger sign on a fence in front of a waterfall"></a>
+<a href="assets/about/motmot-1600.webp"><img src="assets/about/motmot-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="An orange, green and blue bird on a branch, seen through a scope"></a>
+<a href="assets/about/blue-pane-1600.webp"><img src="assets/about/blue-pane-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="One bright blue pane in an old window, with a fence behind it"></a>
+<a href="assets/about/gold-chain-800.webp"><img src="assets/about/gold-chain-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Teenage Sathvik in a white shirt and a white and gold shawl, with a gold chain"></a>
+<a href="assets/about/wet-leaves-1600.webp"><img src="assets/about/wet-leaves-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Wet autumn leaves scattered across a dark wooden deck at night"></a>
+<a href="assets/about/brick-face-1600.webp"><img src="assets/about/brick-face-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Brick arches whose windows and doors look like surprised faces"></a>
+<a href="assets/about/columns-leaning-1600.webp"><img src="assets/about/columns-leaning-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a graduation gown with arms crossed, leaning on a white column"></a>
+<a href="assets/about/red-swirl-800.webp"><img src="assets/about/red-swirl-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Cloudy swirls of pink in deep red liquid"></a>
+<a href="assets/about/toy-unicorn-1600.webp"><img src="assets/about/toy-unicorn-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A pink toy unicorn with a purple mane"></a>
+<a href="assets/about/bumpy-fruit-1600.webp"><img src="assets/about/bumpy-fruit-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="The bumpy, bright green skin of a hedge apple"></a>
+<a href="assets/about/dog-tie-1600.webp"><img src="assets/about/dog-tie-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A black and white dog in a paisley tie giving a paw"></a>
+<a href="assets/about/marsh-1600.webp"><img src="assets/about/marsh-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A pond covered in bright green duckweed, ringed by trees"></a>
+<a href="assets/about/sunset-road-1600.webp"><img src="assets/about/sunset-road-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="The sun setting at the end of a wet mountain road"></a>
+<a href="assets/about/doughnuts-1600.webp"><img src="assets/about/doughnuts-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A dozen doughnuts on a diner counter, four of them iced to spell 2022"></a>
+<a href="assets/about/red-arch-1600.webp"><img src="assets/about/red-arch-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A tall red rock arch with snowy mountains in the distance"></a>
+<a href="assets/about/fire-truck-800.webp"><img src="assets/about/fire-truck-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik as a small boy on a couch in a white sweatshirt with a red fire engine on it"></a>
+<a href="assets/about/jungle-falls-1600.webp"><img src="assets/about/jungle-falls-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A tall waterfall dropping into a green pool ringed by jungle"></a>
+<a href="assets/about/shoreline-1600.webp"><img src="assets/about/shoreline-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A wave curling along the shore at sunset"></a>
+<a href="assets/about/steak-1600.webp"><img src="assets/about/steak-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sliced rare steak with chives, mushrooms and pink radish"></a>
+<a href="assets/about/orange-cat-800.webp"><img src="assets/about/orange-cat-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="An orange cat creeping across a wood floor"></a>
+<a href="assets/about/snow-800.webp"><img src="assets/about/snow-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik standing in deep snow in the woods, bundled in a hood and a mustard scarf"></a>
+<a href="assets/about/bouquet-1600.webp"><img src="assets/about/bouquet-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Roses, daisies and chrysanthemums packed together in a bouquet"></a>
+<a href="assets/about/framed-wall-1600.webp"><img src="assets/about/framed-wall-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Rows of framed paintings and prints hanging for sale outdoors"></a>
+<a href="assets/about/hedge-1600.webp"><img src="assets/about/hedge-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a graduation cap, shirt and tie, looking off to the side in front of a green hedge"></a>
+<a href="assets/about/frost-1600.webp"><img src="assets/about/frost-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Feathery frost crystals on a window at dawn"></a>
+<a href="assets/about/wood-dinosaurs-1600.webp"><img src="assets/about/wood-dinosaurs-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Dinosaur sculptures built from scrap wood in a grassy field"></a>
+<a href="assets/about/leaning-tower-1600.webp"><img src="assets/about/leaning-tower-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="The Leaning Tower of Pisa against a blue sky"></a>
+<a href="assets/about/chess-board-1600.webp"><img src="assets/about/chess-board-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="The end of a chess game on a roll-up board"></a>
+<a href="assets/about/fireworks-1600.webp"><img src="assets/about/fireworks-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Fireworks over a lake full of lit-up boats"></a>
+<a href="assets/about/tie-dye-1600.webp"><img src="assets/about/tie-dye-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik taking a selfie in a rust tie-dye shirt with leafy trees behind"></a>
+<a href="assets/about/fort-arches-1600.webp"><img src="assets/about/fort-arches-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Crumbling arches nested one inside another in an old fort"></a>
+<a href="assets/about/mural-800.webp"><img src="assets/about/mural-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a lavender shirt in front of a wild, colorful mural"></a>
+<a href="assets/about/table-graffiti-800.webp"><img src="assets/about/table-graffiti-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Spiky pink and green graffiti painted on a worn wooden table"></a>
+<a href="assets/about/charlotte-skyline-1600.webp"><img src="assets/about/charlotte-skyline-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="The Charlotte skyline lit up in red and purple at dusk, seen from the highway"></a>
+<a href="assets/about/vases-1600.webp"><img src="assets/about/vases-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Painted vases crowded together in an antique shop"></a>
+<a href="assets/about/stripes-1600.webp"><img src="assets/about/stripes-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik laughing at a table in a teal striped shirt, chin resting on one hand"></a>
+<a href="assets/about/red-concert-1600.webp"><img src="assets/about/red-concert-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Streaks of red light on a screen behind a band"></a>
+<a href="assets/about/disc-belt-1600.webp"><img src="assets/about/disc-belt-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A belt of studded black discs with a big oval buckle over faded jeans"></a>
+<a href="assets/about/sun-flare-1600.webp"><img src="assets/about/sun-flare-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A low red sun flaring behind a brick balcony building"></a>
+<a href="assets/about/cloudy-beach-1600.webp"><img src="assets/about/cloudy-beach-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sun breaking through clouds over a gray beach"></a>
+<a href="assets/about/spotted-lilies-1600.webp"><img src="assets/about/spotted-lilies-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Spotted orange lilies with curled petals"></a>
+<a href="assets/about/water-lilies-800.webp"><img src="assets/about/water-lilies-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Pink water lilies on a pond beside a small stone bridge"></a>
+<a href="assets/about/canyon-trail-1600.webp"><img src="assets/about/canyon-trail-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A trail winding down between orange rock walls"></a>
+<a href="assets/about/balanced-rock-1600.webp"><img src="assets/about/balanced-rock-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A dirt road leading to red rock towers, one with a boulder balanced on top"></a>
+<a href="assets/about/green-cocktail-1600.webp"><img src="assets/about/green-cocktail-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A bright green cocktail on a speckled bar"></a>
+<a href="assets/about/dinner-1600.webp"><img src="assets/about/dinner-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik smiling at a restaurant table in a sweater vest and tie"></a>
+<a href="assets/about/dusk-building-1600.webp"><img src="assets/about/dusk-building-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A long balconied building lit up at dusk under a red and blue sky"></a>
+<a href="assets/about/chess-800.webp"><img src="assets/about/chess-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik as a kid in a yellow tie-dye shirt, writing down his moves at a chess board"></a>
+<a href="assets/about/indian-meal-1600.webp"><img src="assets/about/indian-meal-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Curries, rice, papad and a mango drink seen from above"></a>
+<a href="assets/about/petal-plate-1600.webp"><img src="assets/about/petal-plate-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A long plate topped with purple petals beside a bowl of fried calamari"></a>
+<a href="assets/about/microphone-800.webp"><img src="assets/about/microphone-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in profile in an argyle sweater, speaking into a microphone"></a>
+<a href="assets/about/cauliflower-1600.webp"><img src="assets/about/cauliflower-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Yellow, green and purple cauliflower at a market stall, four dollars a pound"></a>
+<a href="assets/about/fire-escape-1600.webp"><img src="assets/about/fire-escape-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a light blue cap and gown on a black fire escape, seen from below"></a>
+<a href="assets/about/empanadas-1600.webp"><img src="assets/about/empanadas-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Empanadas with sliced avocado and a bowl of salsa"></a>
+<a href="assets/about/round-mirror-800.webp"><img src="assets/about/round-mirror-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A minivan reflected in a round roadside mirror in the woods"></a>
+<a href="assets/about/rusty-roof-1600.webp"><img src="assets/about/rusty-roof-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A doll head poking up behind a rusty metal roof beside a camouflage tube"></a>
+<a href="assets/about/gas-pumps-800.webp"><img src="assets/about/gas-pumps-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Two old gas pumps in front of a collapsing white gas station"></a>
+<a href="assets/about/hanuman-1600.webp"><img src="assets/about/hanuman-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A Hanuman murti dressed in garlands of leaves, hibiscus and marigolds"></a>
+<a href="assets/about/purple-flowers-1600.webp"><img src="assets/about/purple-flowers-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Spikes of purple flowers in a gravel garden"></a>
+<a href="assets/about/light-antlers-1600.webp"><img src="assets/about/light-antlers-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A snarling horned monster with string lights for antlers"></a>
+<a href="assets/about/big-cannon-1600.webp"><img src="assets/about/big-cannon-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A huge black cannon on a red iron mount against a blue sky"></a>
+<a href="assets/about/brown-jacket-1600.webp"><img src="assets/about/brown-jacket-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Teenage Sathvik taking a selfie in a brown leather jacket"></a>
+<a href="assets/about/iced-tea-1600.webp"><img src="assets/about/iced-tea-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A cup of iced tea held up against a cloudy sky"></a>
+<a href="assets/about/beach-grin-1600.webp"><img src="assets/about/beach-grin-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik laughing in a black track jacket on dark sand"></a>
+<a href="assets/about/fallen-house-1600.webp"><img src="assets/about/fallen-house-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A collapsed wooden building in the woods"></a>
+<a href="assets/about/chain-ridge-1600.webp"><img src="assets/about/chain-ridge-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A chain railing leading up a steep red rock ridge under a bright sun"></a>
+<a href="assets/about/track-1600.webp"><img src="assets/about/track-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik on a wooden deck with arms crossed, in a white and red track singlet and gray sweatpants"></a>
+<a href="assets/about/tarp-stall-1600.webp"><img src="assets/about/tarp-stall-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Shelves of records, books and figurines under a tarp at an outdoor stall"></a>
+<a href="assets/about/bare-hill-1600.webp"><img src="assets/about/bare-hill-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A bare gray hillside above a pond and tall grass"></a>
+<a href="assets/about/windshield-sunset-1600.webp"><img src="assets/about/windshield-sunset-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A streaky sunset over an open road"></a>
+<a href="assets/about/lily-pond-800.webp"><img src="assets/about/lily-pond-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A pond blanketed in pale green floating plants"></a>
+<a href="assets/about/at-bat-800.webp"><img src="assets/about/at-bat-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik from behind in a number 40 jersey, bat raised"></a>
+<a href="assets/about/sashimi-1600.webp"><img src="assets/about/sashimi-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Slices of tuna sashimi fanned out over crushed ice"></a>
+<a href="assets/about/antique-shop-1600.webp"><img src="assets/about/antique-shop-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="An antique shop wall packed with lamps, paintings and records"></a>
+<a href="assets/about/tunnel-tag-1600.webp"><img src="assets/about/tunnel-tag-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Red graffiti above a dark tunnel broken through a concrete wall"></a>
+<a href="assets/about/no-hunting-1600.webp"><img src="assets/about/no-hunting-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A No Hunting sign half buried in a snowy field at dusk"></a>
+<a href="assets/about/dog-lick-1600.webp"><img src="assets/about/dog-lick-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik holding the same dog, blurred mid-lick"></a>
+<a href="assets/about/bell-tower-1600.webp"><img src="assets/about/bell-tower-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A bell tower above the treeline under an orange and blue sunset"></a>
+<a href="assets/about/tower-night-1600.webp"><img src="assets/about/tower-night-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A lit bell tower at night under moonlit clouds"></a>
+<a href="assets/about/wall-corner-1600.webp"><img src="assets/about/wall-corner-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Cracked dark walls meeting in a corner above bright green ground cover"></a>
+<a href="assets/about/wall-side-1600.webp"><img src="assets/about/wall-side-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in profile in front of the same graffiti wall"></a>
+<a href="assets/about/picnic-1600.webp"><img src="assets/about/picnic-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A hand holding a small orange over a spread of candy"></a>
+<a href="assets/about/snowy-hill-1600.webp"><img src="assets/about/snowy-hill-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A snowy hillside dotted with pines under big clouds"></a>
+<a href="assets/about/columns-sitting-1600.webp"><img src="assets/about/columns-sitting-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a graduation gown sitting on stone steps below white columns"></a>
+<a href="assets/about/soaring-club-1600.webp"><img src="assets/about/soaring-club-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="The painted Post Mills Soaring Club sign, with a balloon and planes over hills"></a>
+<a href="assets/about/spider-plant-1600.webp"><img src="assets/about/spider-plant-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A spider plant glowing in the sun on a ledge"></a>
+<a href="assets/about/beach-camera-800.webp"><img src="assets/about/beach-camera-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik on a beach at night, holding a small camera up to his eye, with red lights on the building behind"></a>
+<a href="assets/about/spiral-stairs-1600.webp"><img src="assets/about/spiral-stairs-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A tiled archway opening onto a narrow spiral staircase"></a>
+<a href="assets/about/headphones-selfie-1600.webp"><img src="assets/about/headphones-selfie-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik taking a mirror selfie in headphones and a cap"></a>
+<a href="assets/about/fern-falls-1600.webp"><img src="assets/about/fern-falls-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A waterfall spilling out of a steep green hillside"></a>
+<a href="assets/about/green-face-1600.webp"><img src="assets/about/green-face-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A green wooden front in a brick arch whose windows and door look like a face"></a>
+<a href="assets/about/light-trails-1600.webp"><img src="assets/about/light-trails-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Boat lights smeared into colored streaks across a lake at dusk"></a>
+<a href="assets/about/gray-suit-1600.webp"><img src="assets/about/gray-suit-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Portrait of Sathvik in a gray suit and pink tie"></a>
+<a href="assets/about/bride-doll-1600.webp"><img src="assets/about/bride-doll-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A bride doll with wide green eyes propped up in a big white veil"></a>
+<a href="assets/about/canyon-light-1600.webp"><img src="assets/about/canyon-light-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Light falling across swirling canyon walls"></a>
+<a href="assets/about/yearbook-800.webp"><img src="assets/about/yearbook-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Yearbook portrait of Sathvik as a kid, smiling in glasses and an Angry Birds shirt"></a>
+<a href="assets/about/taco-1600.webp"><img src="assets/about/taco-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A taco with a lime wedge on a speckled blue plate"></a>
+<a href="assets/about/wall-front-1600.webp"><img src="assets/about/wall-front-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik in a black leather jacket and magenta scarf in front of a wall covered in graffiti"></a>
+<a href="assets/about/toy-monkey-1600.webp"><img src="assets/about/toy-monkey-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A brown toy monkey sitting on a granite counter"></a>
+<a href="assets/about/red-velvet-1600.webp"><img src="assets/about/red-velvet-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Small red velvet cake topped with swirls of white frosting"></a>
+<a href="assets/about/cola-1600.webp"><img src="assets/about/cola-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Teenage Sathvik drinking cola from a glass bottle under a tree"></a>
+<a href="assets/about/sticker-tower-1600.webp"><img src="assets/about/sticker-tower-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A tall stack of filing cabinets on a concrete base covered in stickers"></a>
+<a href="assets/about/noodle-bowl-1600.webp"><img src="assets/about/noodle-bowl-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A bowl of rice noodles, spring rolls, cucumber and bean sprouts"></a>
+<a href="assets/about/canyon-rim-1600.webp"><img src="assets/about/canyon-rim-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A wide canyon packed with orange rock spires"></a>
+<a href="assets/about/barred-gate-1600.webp"><img src="assets/about/barred-gate-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Daylight through a barred gate at the end of a dark room"></a>
+<a href="assets/about/dragonfly-lamp-1600.webp"><img src="assets/about/dragonfly-lamp-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Stained glass lamp with a dragonfly pattern glowing in a green-lit room"></a>
+<a href="assets/about/olympic-1600.webp"><img src="assets/about/olympic-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik smiling in a black track jacket, with a Go Trojans Olympic High School sticker"></a>
+<a href="assets/about/eggs-tortillas-1600.webp"><img src="assets/about/eggs-tortillas-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Two fried tortillas topped with eggs, cheese and cilantro"></a>
+<a href="assets/about/azaleas-1600.webp"><img src="assets/about/azaleas-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Pink and white azaleas in full bloom"></a>
+<a href="assets/about/cliff-tie-1600.webp"><img src="assets/about/cliff-tie-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik on a grassy cliff above the ocean in a dark shirt and a red floral tie"></a>
+<a href="assets/about/tea-hills-1600.webp"><img src="assets/about/tea-hills-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Green tea fields on a misty hillside"></a>
+<a href="assets/about/old-windows-1600.webp"><img src="assets/about/old-windows-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Weathered metal windows swung open onto leaves and an old fence"></a>
+<a href="assets/about/temple-gold-1600.webp"><img src="assets/about/temple-gold-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="Sathvik crouching with his hands pressed together in a golden temple hall"></a>
+<a href="assets/about/van-1600.webp"><img src="assets/about/van-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="An old white tea and coffee van parked in front of green hills"></a>
+<a href="assets/about/two-way-arrow-1600.webp"><img src="assets/about/two-way-arrow-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A yellow road sign with an arrow pointing both ways, snow and pines behind it"></a>
+<a href="assets/about/red-rock-1600.webp"><img src="assets/about/red-rock-tile.webp" width="320" height="320" loading="lazy" decoding="async" alt="A red rock tower against a deep blue sky"></a>
 </div>
 </div>
 <div class="shell">
@@ -79,13 +231,50 @@
 <li><a href="projects/nba/"><h3>NBA Market Lab</h3><p>Basketball forecasts, how sure they are, and whether they hold up against real markets.</p><span class="status">In progress</span></a></li>
 <li><a href="projects/letterboxd/"><h3>Letterboxd Recs</h3><p>Movie recommendations for your taste, built only on data people hand me on purpose.</p><span class="status">In progress</span></a></li>
 <li><a href="music-software/"><h3>Music Software</h3><p>A bot that drafts Ableton sets I can edit, learning how songs are built from DJs’ rekordbox files.</p><span class="status">In progress</span></a></li>
-
 </ul>
 </section>
-<section>
-<h2>Still a student.</h2>
-<p class="lead">I’m studying analytics, and I like where people, programs and problems overlap. My favorite projects start with a simple question and end up somewhere strange.</p>
-<a class="text-link" href="about/">More about me</a>
+<section class="timelines">
+<div class="panel">
+<h2>Hobbies</h2>
+<div class="timeline">
+<div class="bands" aria-hidden="true"><i style="left:0.0%;width:34.48%"><b>Elementary</b></i><i style="left:34.48%;width:17.24%"><b>Middle</b></i><i style="left:51.72%;width:22.99%"><b>High</b></i><i style="left:74.71%;width:22.99%"><b>College</b></i><i style="left:97.7%;width:2.3%"><b>Grad</b></i></div>
+<ul>
+<li><strong>Chess</strong><span>Since I was 5</span><div class="track" aria-hidden="true"><i class="now" style="left:0.00%;width:100.00%"></i></div></li>
+<li><strong>Watching movies</strong><span>2023 to today</span><div class="track" aria-hidden="true"><i class="now" style="left:77.01%;width:22.99%"></i></div></li>
+<li><strong>Cooking</strong><span>Sophomore year of college to today</span><div class="track" aria-hidden="true"><i class="now" style="left:80.46%;width:19.54%"></i></div></li>
+<li><strong>Music production</strong><span>Junior year of college to today</span><div class="track" aria-hidden="true"><i class="now" style="left:86.21%;width:13.79%"></i></div></li>
+<li><strong>Bartending</strong><span>January 2026 to today</span><div class="track" aria-hidden="true"><i class="now" style="left:94.37%;width:5.63%"></i></div></li>
+<li><strong>Brewing coffee</strong><span>August 2026 to today</span><div class="track" aria-hidden="true"><i class="now" style="left:97.70%;width:2.30%"></i></div></li>
+</ul>
+</div>
+</div>
+<div class="panel">
+<h2>Sports</h2>
+<div class="timeline">
+<div class="bands" aria-hidden="true"><i style="left:0.0%;width:34.48%"><b>Elementary</b></i><i style="left:34.48%;width:17.24%"><b>Middle</b></i><i style="left:51.72%;width:22.99%"><b>High</b></i><i style="left:74.71%;width:22.99%"><b>College</b></i><i style="left:97.7%;width:2.3%"><b>Grad</b></i></div>
+<ul>
+<li><strong>Ultimate frisbee</strong><span>Middle school recess, then a league in summer 2023</span><div class="track" aria-hidden="true"><i style="left:34.48%;width:16.38%"></i><i style="left:79.31%;width:1.15%"></i></div></li>
+<li><strong>Tennis</strong><span>7th to 10th grade, then again in 2026</span><div class="track" aria-hidden="true"><i style="left:40.23%;width:22.13%"></i><i class="now" style="left:94.25%;width:5.75%"></i></div></li>
+<li><strong>Football</strong><span>8th grade</span><div class="track" aria-hidden="true"><i style="left:45.98%;width:1.72%"></i></div></li>
+<li><strong>Running</strong><span>9th and 10th grade, then again since grad school</span><div class="track" aria-hidden="true"><i style="left:51.72%;width:10.63%"></i><i class="now" style="left:97.70%;width:2.30%"></i></div></li>
+<li><strong>Pickleball</strong><span>2021 to today</span><div class="track" aria-hidden="true"><i class="now" style="left:65.52%;width:34.48%"></i></div></li>
+<li><strong>Baseball</strong><span>May 2021 to May 2022, senior year of high school</span><div class="track" aria-hidden="true"><i style="left:67.53%;width:5.75%"></i></div></li>
+</ul>
+</div>
+</div>
+<div class="panel">
+<h2>Academics</h2>
+<div class="timeline">
+<div class="bands" aria-hidden="true"><i style="left:0.0%;width:34.48%"><b>Elementary</b></i><i style="left:34.48%;width:17.24%"><b>Middle</b></i><i style="left:51.72%;width:22.99%"><b>High</b></i><i style="left:74.71%;width:22.99%"><b>College</b></i><i style="left:97.7%;width:2.3%"><b>Grad</b></i></div>
+<ul>
+<li><strong>Kumon</strong><span>Elementary into middle school</span><div class="track" aria-hidden="true"><i style="left:0.00%;width:37.36%"></i></div></li>
+<li><strong>Chorus</strong><span>2nd to 8th grade, then 11th and 12th</span><div class="track" aria-hidden="true"><i style="left:11.49%;width:39.37%"></i><i style="left:63.22%;width:10.63%"></i></div></li>
+<li><strong>Science Olympiad</strong><span>3rd to 6th grade</span><div class="track" aria-hidden="true"><i style="left:17.24%;width:22.13%"></i></div></li>
+<li><strong>MathCounts</strong><span>Middle school into early high school</span><div class="track" aria-hidden="true"><i style="left:34.48%;width:22.13%"></i></div></li>
+<li><strong><a href="https://www.instagram.com/unchiphop/">Hip Hop Ensemble</a></strong><span>Spring 2025, junior year at UNC</span><div class="track" aria-hidden="true"><i style="left:88.62%;width:2.01%"></i></div></li>
+</ul>
+</div>
+</div>
 </section>
 </div>
 </main>
