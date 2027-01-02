@@ -109,3 +109,12 @@ language sql security definer set search_path = public as $$
   from lb_uploads u where u.username = lower(p_username)
   order by u.created_at desc limit 1;
 $$;
+
+-- Watch months (added Jan 2 2027): [{name, year, month: "YYYY-MM"}], the month each film was first watched, from the
+-- diary. Used to hide someone's later films and test whether the picks would have found them. Private: it's a separate
+-- column so that public_network(), which returns films, can't expose it. Keep it out of every public function.
+-- The check refuses anything more exact than a month.
+alter table public.lb_uploads add column if not exists watch_months jsonb
+  constraint lb_watch_months_ok check (watch_months is null or (
+    jsonb_typeof(watch_months) = 'array' and pg_column_size(watch_months) < 3000000
+    and not jsonb_path_exists(watch_months, '$[*] ? (!(@.month like_regex "^[0-9]{4}-(0[1-9]|1[0-2])$"))')));
