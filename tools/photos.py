@@ -35,7 +35,7 @@ def prepare(path, name, focus=(50, 40), box=None):
     tile.thumbnail((320, 320), Image.LANCZOS)
     tile.save(os.path.join(OUT, f'{name}-tile.webp'), quality=78, method=6)
     print(f'<a href="assets/about/{name}-{side}.webp"><img src="assets/about/{name}-tile.webp" width="320" height="320" '
-          f'decoding="async" fetchpriority="low" alt="ALT"></a>')
+          f'loading="lazy" decoding="async" alt="ALT"></a>')
 
 if __name__ == '__main__':
     numbers = lambda text: tuple(map(int, text.split(',')))

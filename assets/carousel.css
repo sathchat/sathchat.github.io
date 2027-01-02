@@ -13,7 +13,9 @@
 .belt .carousel { position: relative; overflow: hidden; height: clamp(440px, calc(100svh - 245px), 680px); }
 .belt .loop { position: absolute; inset: 0; display: block; padding: 0; overflow: hidden; touch-action: pan-y; visibility: hidden; }
 .belt .ready .loop { visibility: visible; }
-.belt .loop a { position: absolute; left: 0; top: 0; width: var(--tile); height: var(--tile); will-change: transform; }
+.belt .loop a { display: none; position: absolute; left: 0; top: 0; width: var(--tile); height: var(--tile); will-change: transform; transition: opacity .8s ease; }
+.belt .loop a.on { display: block; }
+.belt .loop a.faint { opacity: 0; pointer-events: none; }
 .loop a:hover img, .loop a:focus-visible img { transform: scale(1.06); }
 .loop a:focus-visible { outline-offset: -3px; }
 .belt .carousel .story { position: absolute; inset: var(--in-y, 130px) var(--in-x, 130px); max-width: none; margin: 0; padding: 0; z-index: 1;

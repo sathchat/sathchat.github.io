@@ -4,7 +4,8 @@
   Photos ride a belt around the greeting. The belt is a rounded box (a superellipse). Tiles are square and never
   turn, so spacing along the path is measured as max(|dx|, |dy|) instead of ordinary length: one tile of that is
   enough for two squares to sit side by side on a straight or a diagonal, and corners overlap only slightly.
-  Tile size follows from path length / number of photos, so adding a photo needs no other change.
+  About 20 photos ride at once. Every few seconds one of them fades into the next photo waiting its turn, so the
+  page can hold any number without shrinking them, and a photo is only downloaded when its turn comes.
 
   Hovering a photo stops the belt, dragging spins it, and clicking opens the photo large. Scrolling scrolls the page.
 */
@@ -62,7 +63,7 @@
   }
 
   // ---------- The path ----------
-  var N = photos.length, STEPS = 720, xs = [], ys = [], len = [], total = 1, tile = 100;
+  var N = 0, belt = [], leaving = [], waiting = photos.slice(), STEPS = 720, xs = [], ys = [], len = [], total = 1, tile = 100;
   function trace(a, b) {
     var x0, y0, sum = 0;
     for (var i = 0; i <= STEPS; i++) {
@@ -73,9 +74,17 @@
     }
     return sum;
   }
+  // Puts n photos on the belt, in the order of the page; the others wait.
+  function fill(n) {
+    if (n === N) return;
+    photos.forEach(function (p) { p.a.classList.remove('on', 'faint'); });
+    belt = photos.slice(0, n); waiting = photos.slice(n); leaving = []; N = n;
+    belt.forEach(function (p) { p.img.loading = 'eager'; p.a.classList.add('on'); });
+  }
   function layout() {
     var w = stage.clientWidth, h = stage.clientHeight, gap = Math.max(5, w / 130), edge = gap + 4;
     if (!w || !h) return;
+    fill(Math.min(photos.length, w > 760 ? 20 : 22));
     for (var k = 0; k < 12; k++) {
       total = trace((w - tile) / 2 - edge, (h - tile) / 2 - edge);
       tile = Math.max(36, Math.min(total / N - gap, h * 0.24, w * 0.24));
@@ -90,7 +99,7 @@
   var shift = 0, clock = 0;
   function place() {
     var w = stage.clientWidth / 2 - tile / 2, h = stage.clientHeight / 2 - tile / 2, i;
-    photos.forEach(function (p, n) {
+    function put(p, n) {
       var d = ((n / N * total + shift) % total + total) % total, lo = 0, hi = STEPS;
       while (hi - lo > 1) { i = (lo + hi) >> 1; if (len[i] > d) hi = i; else lo = i; }
       var f = (d - len[lo]) / ((len[hi] - len[lo]) || 1);
@@ -98,7 +107,9 @@
       // A slow swell in and out keeps the outline a little blobby.
       var swell = 1 - 0.012 * (1 + Math.sin(d / total * 6 * Math.PI + clock * 0.6));
       p.a.style.transform = 'translate3d(' + (w + x * swell) + 'px,' + (h + y * swell) + 'px,0)';
-    });
+    }
+    belt.forEach(put);
+    leaving.forEach(function (l) { put(l.p, l.n); });
   }
 
   // ---------- Motion ----------
@@ -113,6 +124,27 @@
     if (seen && (speed > 0.2 || push)) { shift += (speed + push) * dt; if (!still) clock += dt; place(); }
     requestAnimationFrame(frame);
   }
+  var turn = 0, busy = false;
+  function swap() {
+    if (still || held || !seen || box.open || drag || busy || !waiting.length || document.hidden) return;
+    var n = turn = (turn + 7) % N, next = waiting.shift();   // steps of 7 spread the changes around the belt
+    busy = true;
+    next.img.loading = 'eager';
+    next.img.decode().then(function () {
+      var old = belt[n];
+      if (!old || belt.indexOf(next) > -1) return;   // the belt was refilled meanwhile
+      belt[n] = next; leaving.push({ p: old, n: n }); waiting.push(old);
+      next.a.classList.add('on', 'faint');
+      place();
+      next.a.offsetWidth;   // start the fade from invisible
+      next.a.classList.remove('faint'); old.a.classList.add('faint');
+      setTimeout(function () {
+        leaving = leaving.filter(function (l) { return l.p !== old; });
+        if (belt.indexOf(old) < 0) old.a.classList.remove('on', 'faint');
+      }, 900);
+    }, function () { waiting.push(next); }).then(function () { busy = false; });
+  }
+  setInterval(swap, 2400);
   if (window.IntersectionObserver) new IntersectionObserver(function (e) { seen = e[e.length - 1].isIntersecting; }).observe(stage);
   loop.addEventListener('pointerover', function (e) { if (e.pointerType === 'mouse' && e.target.closest('a')) held = true; });
   loop.addEventListener('pointerout', function (e) { if (!e.relatedTarget || !loop.contains(e.relatedTarget) || !e.relatedTarget.closest('a')) held = false; });
@@ -139,7 +171,7 @@
   document.body.appendChild(box);
   var big = box.querySelector('img'), text = box.querySelector('p'), buttons = box.querySelectorAll('button'), open = 0;
   function look(i) {
-    var p = photos[open = (i + N) % N];
+    var p = photos[open = (i + photos.length) % photos.length];
     big.src = p.a.href; big.alt = p.img.alt; text.textContent = p.text;
   }
   photos.forEach(function (p, i) {
