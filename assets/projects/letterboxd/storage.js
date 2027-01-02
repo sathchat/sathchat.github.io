@@ -17,11 +17,11 @@
   }
   function code() { const a = new Uint8Array(9); crypto.getRandomValues(a); return [...a].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); }
 
-  async function save({ username, films, summary, showPublic }) {
+  async function save({ username, films, summary, showPublic, watchMonths }) {
     const id = crypto.randomUUID(), c = code();
     const r = await fetch(`${cfg.supabaseUrl}/rest/v1/lb_uploads`, {
       method: 'POST', headers: { ...H(), Prefer: 'return=minimal' },
-      body: JSON.stringify({ id, username, consent: true, delete_hash: await sha256(c), films, summary, client: 'v1', ...(showPublic ? { show_public: true } : {}) }),
+      body: JSON.stringify({ id, username, consent: true, delete_hash: await sha256(c), films, summary, client: 'v1', ...(watchMonths && watchMonths.length ? { watch_months: watchMonths } : {}), ...(showPublic ? { show_public: true } : {}) }),
     });
     if (!r.ok) throw new Error('save failed (' + r.status + ')');
     return { id, code: c, link: `${location.origin}${location.pathname}?delete=${id}.${c}` };

@@ -26,22 +26,22 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
 <!-- theme.js runs before first paint so there is no flash of the wrong colors -->
 <script src="../../assets/theme.js"></script>
-<link rel="stylesheet" href="../../assets/site.css?v=48">
-<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=48">
-<script src="../../assets/field.js?v=48" defer></script>
+<link rel="stylesheet" href="../../assets/site.css?v=49">
+<link rel="stylesheet" href="../../assets/projects/letterboxd.css?v=49">
+<script src="../../assets/field.js?v=49" defer></script>
 <script src="../../assets/square.js" defer></script>
 <!-- Change ?v= whenever these files change, so a browser never mixes old and new ones from its cache. -->
-<script src="../../assets/projects/letterboxd/match.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/wiki.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/network.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/backtest.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/top4.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/config.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/posters.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/storage.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/synopsis.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/viz.js?v=48" defer></script>
-<script src="../../assets/projects/letterboxd/profile.js?v=48" defer></script>
+<script src="../../assets/projects/letterboxd/match.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/wiki.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/network.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/backtest.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/top4.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/config.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/posters.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/storage.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/synopsis.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/viz.js?v=49" defer></script>
+<script src="../../assets/projects/letterboxd/profile.js?v=49" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -78,7 +78,7 @@
 <div class="results" id="results" aria-live="polite"></div>
 <div class="prose trynote">
 <p>You pick which files get read. Reviews, comments and deleted items are never opened. The first run takes a minute or two if you’ve logged a lot.</p>
-<p>Heads up: two boxes start ticked. “Save my upload” keeps your films, ratings and watchlist under your username to train the recommender, and lets anyone look up your summary and your 12. “Show my network publicly” lets anyone see your films and star ratings on this page. Movie nights need both boxes, from everyone in the group. Untick either one if you’d rather not. <a href="#data">What’s saved and how to remove it</a>.</p>
+<p>Heads up: two boxes start ticked. “Save my upload” keeps your films, ratings, watchlist and the month you watched each film under your username to train the recommender, and lets anyone look up your summary and your 12. “Show my network publicly” lets anyone see your films and star ratings on this page. Movie nights need both boxes, from everyone in the group. Untick either one if you’d rather not. <a href="#data">What’s saved and how to remove it</a>.</p>
 </div>
 <div class="pair forms">
 <div>
@@ -279,6 +279,7 @@
 <section>
 <h2>Status and changelog</h2>
 <ul class="changelog">
+<li><time datetime="2027-01-02">Jan 2, 2027</time><span>Saved uploads now keep the month you first watched each film, privately.</span></li>
 <li><time datetime="2026-12-30">Dec 30, 2026</time><span>Checks table cut down, and the whole page rewritten to be shorter and simpler.</span></li>
 <li><time datetime="2026-12-30">Dec 30, 2026</time><span>The dots at the top run from your mouse. Click and they burst into a hundred copies.</span></li>
 <li><time datetime="2026-12-30">Dec 30, 2026</time><span>Added answers to common questions, and the page loads faster.</span></li>
@@ -325,7 +326,9 @@
 <ul>
 <li>Everything is stored under the Letterboxd username you give.</li>
 <li>It stores each film you logged: title, year, stars, like, rewatch count and Wikidata match.</li>
-<li>Rewatches are counted from your diary, but the dates aren’t stored.</li>
+<li>If the diary is ticked, it stores the month you first watched each film, never the day. Nobody else can see those.</li>
+<li>Months let me test whether your picks would have found films you watched later.</li>
+<li>Rewatches are only counted, with no dates.</li>
 <li>It stores a summary: counts, average, top director, language and genre, and your 12.</li>
 <li>Anyone can look up your username and see that summary and your 12.</li>
 <li>It stores your watchlist too (title, year and Wikidata match), but it’s never shown to anyone.</li>

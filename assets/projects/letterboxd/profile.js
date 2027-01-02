@@ -23,7 +23,7 @@
     { path: 'likes/films.csv', label: 'Liked films', use: 'Films you hearted.', on: true },
     { path: 'watchlist.csv', label: 'Watchlist', use: 'Films you want to see: ranked on their own shelf, and kept out of “new to you”. If you save, saved privately to help the catalog find films early; never shown.', on: true },
     { path: 'profile.csv', label: 'Profile: username and favourite films only', use: 'Only two columns are read: your username (shown above, and used if you save) and your four favourites (to compare with the Top 4 picks). Your name, email, bio and everything else in this file are skipped. Only the username is ever saved.', on: true },
-    { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year, how often you rewatch each film (bigger dots in your network) and the backtest. Tags link films you gave the same tag: each one becomes a plain number as the file is read, so its text is never shown, saved or sent. Notes are skipped.', on: true },
+    { path: 'diary.csv', label: 'Diary', use: 'Watch dates, for your pace by year, how often you rewatch each film (bigger dots in your network) and the backtest. If you save, the month you first watched each film is saved privately, never the day. Tags link films you gave the same tag: each one becomes a plain number as the file is read, so its text is never shown, saved or sent. Notes are skipped.', on: true },
   ];
   const NEVER = ['reviews.csv', 'comments.csv', 'likes/reviews.csv', 'likes/lists.csv', 'lists/', 'deleted/', 'orphaned/'];
   const canon = p => {
@@ -144,7 +144,7 @@
     const pub = el('input', { type: 'checkbox', id: 'lb-pub' }); pub.checked = saveOn && PUBLIC_DEFAULT; pub.disabled = !saveOn;
     box.append(el('div', { class: 'savebox' },
       el('label', { for: 'lb-save' }, keep, el('span', {}, el('b', { text: 'Save my upload. ' }),
-        saveOn ? 'Stores your films, star ratings, likes, rewatch counts and watchlist (the watchlist privately: never shown to anyone) under your username to train the recommender. Anyone can look up your summary (counts, average, leading director, language and genre) and your 12 picks by username. On its own, this doesn’t get you into movie nights. Uncheck to keep everything on this device.'
+        saveOn ? 'Stores your films, star ratings, likes, rewatch counts, watchlist and the month you first watched each film (the watchlist and months privately: never shown to anyone) under your username to train the recommender. Anyone can look up your summary (counts, average, leading director, language and genre) and your 12 picks by username. On its own, this doesn’t get you into movie nights. Uncheck to keep everything on this device.'
           : 'Saving isn’t switched on yet, so everything stays on this device.')),
       el('label', { for: 'lb-pub', class: 'publine' }, pub, el('span', {}, el('b', { text: 'Show my network publicly. ' }),
         'Movie nights with friends need this box and the one above. Lists your username under “Whose network” on this page. Anyone can see every film of yours that matched Wikidata, with your star ratings, likes and how many times you rewatched each. Uncheck to keep your network private and skip movie nights.')),
@@ -314,7 +314,7 @@
     if (window.LBTop4) top4Panel(out, numbers, all, diary, cat, favUris);
     // Off the public page (Sathvik, Dec 24: too confusing for most people). Open the page with ?backtest to run it.
     if (params.has('backtest') && diary && cat && window.LBBacktest) backtestPanel(out, numbers, all, diary, cat);
-    if (saveReq) await saveUpload(top, saveReq, all, mean, checks, picks, wl);
+    if (saveReq) await saveUpload(top, saveReq, all, mean, checks, picks, wl, watchMonths(all, diary));
   }
 
   /* ---------- Top 4: five ways to pick your four favourites (see top4.js) ---------- */
@@ -446,7 +446,21 @@
     host.append(legend, el('div', { class: 'btplot' }, svg, tip));
   }
 
-  async function saveUpload(out, { u: username, pub, source }, all, mean, checks, picks, wl = []) {
+  // The month (never the day) each film was first watched, for testing picks against what people watched next.
+  // Only the diary's Watched Date counts: dates in watched.csv are when a film was logged. Goes in its own database
+  // column, which no public function reads, and the database refuses anything more exact than a month.
+  function watchMonths(films, diary) {
+    const mine = new Set(films.map(f => `${f.name}|${f.year}`)), first = new Map();
+    for (const r of diary || []) {
+      const k = `${r.Name}|${+r.Year}`, d = r['Watched Date'] || '';
+      if (r.Rewatch === 'Yes' || !mine.has(k) || !/^\d{4}-(0[1-9]|1[0-2])-\d{2}$/.test(d)) continue;
+      const m = d.slice(0, 7), e = first.get(k);
+      if (!e || m < e.month) first.set(k, { name: r.Name, year: +r.Year, month: m });
+    }
+    return [...first.values()];
+  }
+
+  async function saveUpload(out, { u: username, pub, source }, all, mean, checks, picks, wl = [], months = []) {
     const box = el('div', { class: 'saved', role: 'status' }, el('p', { text: 'Saving…' }));
     out.prepend(box);
     const films = all.map(f => ({ name: f.name, year: f.year, qid: f.qid || null, rating: f.rating || null, liked: !!f.liked, ...(f.rewatches ? { rewatches: f.rewatches } : {}) }));
@@ -457,7 +471,7 @@
     const summary = { films: all.length, rated: rated.length, mean: +mean.toFixed(2), liked: all.filter(f => f.liked).length,
       matched: all.filter(f => f.fac).length, leaders: Object.fromEntries(checks.map(c => [c.dim, c.ok ? c.order.slice(0, 3) : []])), picks: picks || [], source: source || 'typed' };
     try {
-      const r = await LBStore.save({ username, films, summary, showPublic: pub });
+      const r = await LBStore.save({ username, films, summary, showPublic: pub, watchMonths: months });
       savedUser(pub ? username : null);
       box.replaceChildren(el('p', {}, el('b', { text: `Saved as @${username}. ` }), pub ? 'Anyone can now look up your profile and picks by username, and your network (with your ratings) is listed under “Whose network”. To delete this upload later, keep this private link:'
           : 'Anyone can now look up your profile and picks by username (never your ratings). To delete this upload later, keep this private link:'),
